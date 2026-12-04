@@ -9,11 +9,16 @@ if (typeof document !== 'undefined') {
   <input id="installments">
   <div id="results"></div>
   <div class="recommendation-card"></div>
-  <span id="selicRate"></span>
-  <span id="selicDate"></span>
+  <input id="cdiPercent" value="100">
+  <input id="anticipateCount">
+  <input id="anticipateMonth">
+  <input id="anticipateOffer">
+  <span id="cdiRate"></span>
+  <span id="cdiDate"></span>
   <span id="cashPayment"></span>
   <span id="cashTotalCost"></span>
   <span id="installmentValue"></span>
+  <span id="installmentCount"></span>
   <span id="installmentTotal"></span>
   <span id="installmentTotalCost"></span>
   <span id="recommendationTitle"></span>
@@ -21,9 +26,26 @@ if (typeof document !== 'undefined') {
   <span id="savingsLabel"></span>
   <span id="savingsValue"></span>
   <span id="savingsPercent"></span>
-  <span id="monthlySelicRate"></span>
+  <span id="installmentGrossCost"></span>
+  <table><tbody><tr id="grossCostRow"></tr></tbody></table>
+  <span id="netReturn"></span>
+  <span id="irPaid"></span>
+  <span id="costNote"></span>
+  <span id="applicationRate"></span>
+  <span id="monthlyRate"></span>
   <span id="investmentPeriod"></span>
-  <span id="grossReturn"></span>
+  <div id="anticipationResult" hidden>
+    <span id="anticipationCaption"></span>
+    <span id="anticipationOffer"></span>
+    <span id="anticipationOfferNote"></span>
+    <span id="anticipationNeeded"></span>
+    <span id="anticipationNeededNote"></span>
+    <span id="anticipationRate"></span>
+    <span id="anticipationYield"></span>
+    <span id="planCost"></span>
+    <span id="planNote"></span>
+    <span id="anticipationVerdict"></span>
+  </div>
 `
 }
 // js/utils.js e carregado via <script> nas paginas, entao suas funcoes sao
@@ -39,3 +61,7 @@ global.applyMoneyMask = utils.applyMoneyMask
 global.parseISODateLocal = utils.parseISODateLocal
 global.formatDateISOLocal = utils.formatDateISOLocal
 global.diffInCalendarDays = utils.diffInCalendarDays
+
+// js/financeiro.js tambem e carregado via <script> e fica global no browser.
+const financeiro = require('./js/financeiro.js')
+Object.assign(global, financeiro)

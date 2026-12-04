@@ -6,16 +6,16 @@
 
     <!-- SEO Meta Tags -->
     <title>
-      Calculadora Financeira: À Vista vs Parcelado com Taxa Selic - Simulação
+      Calculadora Financeira: À Vista vs Parcelado com CDI e IR - Simulação
       Gratuita
     </title>
     <meta
       name="description"
-      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual. Descubra qual opção é mais vantajosa financeiramente."
+      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando o CDI atual e o imposto de renda. Descubra qual opção é mais vantajosa financeiramente."
     />
     <meta
       name="keywords"
-      content="calculadora financeira, à vista vs parcelado, taxa selic, simulação financeira, investimento, valor presente, economia, finanças pessoais, calculadora selic"
+      content="calculadora financeira, à vista vs parcelado, CDI, imposto de renda, antecipar parcelas, simulação financeira, valor presente, finanças pessoais"
     />
     <meta name="author" content="satinP" />
     <meta name="robots" content="index, follow" />
@@ -29,11 +29,11 @@
     />
     <meta
       property="og:title"
-      content="Calculadora Financeira: À Vista vs Parcelado com Taxa Selic"
+      content="Calculadora Financeira: À Vista vs Parcelado com CDI e IR"
     />
     <meta
       property="og:description"
-      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual. Descubra qual opção é mais vantajosa financeiramente."
+      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando o CDI atual e o imposto de renda. Descubra qual opção é mais vantajosa financeiramente."
     />
     <meta
       property="og:image"
@@ -50,11 +50,11 @@
     />
     <meta
       property="twitter:title"
-      content="Calculadora Financeira: À Vista vs Parcelado com Taxa Selic"
+      content="Calculadora Financeira: À Vista vs Parcelado com CDI e IR"
     />
     <meta
       property="twitter:description"
-      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual."
+      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando o CDI atual e o imposto de renda."
     />
     <meta
       property="twitter:image"
@@ -96,7 +96,7 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "Calculadora Financeira: À Vista vs Parcelado",
-        "description": "Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual",
+        "description": "Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando o CDI atual e o imposto de renda",
         "url": "https://pedrosatin.github.io/simulacoes/",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Web",
@@ -148,13 +148,13 @@
           </nav>
           <h1 class="page-title">À vista ou parcelado</h1>
           <p class="lede">
-            Compare o desconto à vista com o parcelamento sem juros. As parcelas
-            são trazidas a valor presente pela Selic, que é quanto o dinheiro
-            renderia enquanto você paga.
+            Compare o desconto à vista com o parcelamento sem juros. A conta
+            supõe que o dinheiro fica aplicado e paga cada parcela no
+            vencimento, com o imposto de renda descontado do rendimento.
           </p>
           <p class="meta">
-            Selic <span id="selicRate" class="num">Carregando...</span>
-            <span id="selicDate" class="meta__sep"></span>
+            CDI <span id="cdiRate" class="num">Carregando...</span>
+            <span id="cdiDate" class="meta__sep"></span>
           </p>
         </header>
 
@@ -232,6 +232,162 @@
                   >
                 </div>
               </div>
+
+              <div class="field">
+                <span id="firstInstallmentLabel" class="field__label"
+                  >Primeira parcela</span
+                >
+                <div
+                  class="choice"
+                  role="group"
+                  aria-labelledby="firstInstallmentLabel"
+                >
+                  <button type="button" data-first="30" aria-pressed="true">
+                    Em 30 dias
+                  </button>
+                  <button type="button" data-first="0" aria-pressed="false">
+                    No ato
+                  </button>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Onde o dinheiro fica</legend>
+
+              <div class="field">
+                <span id="investmentTypeLabel" class="field__label"
+                  >Aplicação</span
+                >
+                <div
+                  class="choice"
+                  role="group"
+                  aria-labelledby="investmentTypeLabel"
+                >
+                  <button
+                    type="button"
+                    data-investment="cdi"
+                    aria-pressed="true"
+                  >
+                    Com IR
+                  </button>
+                  <button
+                    type="button"
+                    data-investment="isento"
+                    aria-pressed="false"
+                  >
+                    Isenta de IR
+                  </button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="cdiPercent"
+                  >Rentabilidade</label
+                >
+                <div class="input">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="cdiPercent"
+                    value="100"
+                    autocomplete="off"
+                    aria-describedby="cdiPercent-help"
+                  />
+                  <span class="input__affix input__affix--end" aria-hidden="true"
+                    >% do CDI</span
+                  >
+                </div>
+                <span id="cdiPercent-help" class="field__hint"
+                  >CDB, Tesouro Selic ou conta que rende 100% do CDI. Isenta
+                  (LCI, LCA) costuma render 90%.</span
+                >
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Opcional</legend>
+              <details id="anticipation" class="disclosure">
+                <summary>
+                  Antecipar parcelas
+                  <span class="disclosure__summary"
+                    >desconto oferecido pelo app</span
+                  >
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="anticipateCount"
+                        >Últimas parcelas</label
+                      >
+                      <div class="input">
+                        <input
+                          type="number"
+                          inputmode="numeric"
+                          id="anticipateCount"
+                          placeholder="6"
+                          min="1"
+                          max="60"
+                          aria-describedby="anticipateCount-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >parcelas</span
+                        >
+                      </div>
+                      <span id="anticipateCount-help" class="field__hint"
+                        >Quantas das últimas você quer quitar.</span
+                      >
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="anticipateMonth"
+                        >Quando</label
+                      >
+                      <div class="input">
+                        <input
+                          type="number"
+                          inputmode="numeric"
+                          id="anticipateMonth"
+                          placeholder="0"
+                          min="0"
+                          max="59"
+                          aria-describedby="anticipateMonth-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >meses</span
+                        >
+                      </div>
+                      <span id="anticipateMonth-help" class="field__hint"
+                        >Meses a partir de hoje. 0 é hoje.</span
+                      >
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="anticipateOffer"
+                      >Valor com desconto</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="anticipateOffer"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="anticipateOffer-help"
+                      />
+                    </div>
+                    <span id="anticipateOffer-help" class="field__hint"
+                      >Total que o app cobra para quitar essas parcelas.</span
+                    >
+                  </div>
+                </div>
+              </details>
             </fieldset>
 
             <div class="actions">
@@ -277,7 +433,10 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <th scope="row">Valor da parcela</th>
+                    <th scope="row">
+                      Valor da parcela
+                      <span id="installmentCount" class="ledger__note"></span>
+                    </th>
                     <td class="muted">—</td>
                     <td id="installmentValue"></td>
                   </tr>
@@ -286,12 +445,28 @@
                     <td id="cashPayment"></td>
                     <td id="installmentTotal"></td>
                   </tr>
+                  <tr>
+                    <th scope="row">
+                      Rendimento líquido
+                      <span id="irPaid" class="ledger__note"></span>
+                    </th>
+                    <td class="muted">—</td>
+                    <td id="netReturn"></td>
+                  </tr>
+                  <tr id="grossCostRow">
+                    <th scope="row">
+                      Se fosse isento
+                      <span class="ledger__note">custo hoje sem o IR</span>
+                    </th>
+                    <td class="muted">—</td>
+                    <td id="installmentGrossCost"></td>
+                  </tr>
                 </tbody>
                 <tfoot>
                   <tr>
                     <th scope="row">
                       Custo hoje
-                      <span id="grossReturn" class="ledger__note"></span>
+                      <span id="costNote" class="ledger__note"></span>
                     </th>
                     <td id="cashTotalCost"></td>
                     <td id="installmentTotalCost"></td>
@@ -299,13 +474,59 @@
                 </tfoot>
               </table>
 
+              <div id="anticipationResult" class="anticipation" hidden>
+                <table class="ledger">
+                  <caption id="anticipationCaption" class="eyebrow">
+                    Antecipação
+                  </caption>
+                  <tbody>
+                    <tr>
+                      <th scope="row">
+                        Oferta do app
+                        <span id="anticipationOfferNote" class="ledger__note"></span>
+                      </th>
+                      <td id="anticipationOffer"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">
+                        Ponto de equilíbrio
+                        <span id="anticipationNeededNote" class="ledger__note"></span>
+                      </th>
+                      <td id="anticipationNeeded"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Taxa implícita do desconto</th>
+                      <td id="anticipationRate"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Taxa do ponto de equilíbrio</th>
+                      <td id="anticipationYield"></td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">
+                        Custo hoje com antecipação
+                        <span id="planNote" class="ledger__note"></span>
+                      </th>
+                      <td id="planCost"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+                <p class="note">
+                  <span class="note__tag">Antecipar</span>
+                  <span id="anticipationVerdict"></span>
+                </p>
+              </div>
+
               <p class="note">
                 <span class="note__tag">Base</span>
                 <span
-                  >Selic mensal de
-                  <span id="monthlySelicRate" class="num"></span> ao longo de
-                  <span id="investmentPeriod" class="num"></span>, sem imposto
-                  sobre o rendimento.</span
+                  ><span id="applicationRate"></span>, ou
+                  <span id="monthlyRate" class="num"></span> ao mês antes do
+                  IR, ao longo de
+                  <span id="investmentPeriod" class="num"></span>. IOF
+                  ignorado: é zero em resgates a partir de 30 dias.</span
                 >
               </p>
             </article>
@@ -316,22 +537,92 @@
           <div class="prose">
             <h2 id="howTitle">Como o cálculo funciona</h2>
             <p>
-              Pagar parcelado deixa o dinheiro aplicado por mais tempo. Para
-              comparar as duas opções na mesma data, cada parcela é descontada
-              pela Selic do mês em que vence: o resultado é o valor presente do
-              parcelamento, quanto ele custa em dinheiro de hoje.
+              Quem parcela não gasta o dinheiro de uma vez: deixa o valor
+              aplicado e resgata cada parcela no dia em que ela vence. A
+              pergunta é quanto precisa estar aplicado hoje para cobrir todas
+              as parcelas. Essa soma é o custo hoje do parcelado, e ela é
+              comparada com o preço à vista.
             </p>
             <p>
-              A Selic anual vem da API do Banco Central (série 432, meta
-              definida pelo Copom) e é convertida em taxa mensal composta. Se a
-              consulta falhar, a página usa 15% ao ano como referência e avisa
-              na linha da Selic.
+              Para a parcela P que vence daqui a k meses, o valor a aplicar
+              hoje é P ÷ [1 + ((1 + i)<sup>k</sup> − 1) × (1 − IR)], em que i é
+              a taxa mensal da aplicação. O imposto incide só sobre o
+              rendimento de cada resgate, com a alíquota do prazo dele, que
+              conta 30 dias por mês:
+            </p>
+            <table class="ref-table">
+              <caption>
+                IR regressivo da renda fixa
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Prazo da aplicação</th>
+                  <th scope="col">Alíquota</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Até 180 dias</th>
+                  <td>22,5%</td>
+                </tr>
+                <tr>
+                  <th scope="row">De 181 a 360 dias</th>
+                  <td>20%</td>
+                </tr>
+                <tr>
+                  <th scope="row">De 361 a 720 dias</th>
+                  <td>17,5%</td>
+                </tr>
+                <tr>
+                  <th scope="row">Acima de 720 dias</th>
+                  <td>15%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              A tabela é a da Lei 11.033/2004. Numa aplicação isenta, como LCI
+              e LCA, o imposto é zero e a conta usa só a taxa. A taxa parte do
+              CDI anual publicado pelo Banco Central (série 4389). Se a
+              consulta falhar, a página usa um CDI de referência e avisa na
+              linha do CDI.
             </p>
             <p>
-              Quando o valor presente das parcelas fica abaixo do preço à vista,
-              parcelar sai mais barato; quando fica acima, o desconto à vista
-              compensa. A conta não considera imposto de renda sobre o
-              rendimento nem juros embutidos no parcelamento.
+              O percentual do CDI incide sobre a taxa de cada dia útil, como
+              na metodologia do DI da B3, e não sobre a taxa anual. A taxa
+              diária é d = (1 + CDI)<sup>1/252</sup> − 1, e a do mês, com 21
+              dias úteis, é i = (1 + d × percentual)<sup>21</sup> − 1. Por
+              isso 120% de um CDI de 13,65% rendem 16,60% ao ano, e não
+              16,38%.
+            </p>
+            <p>
+              Com a primeira parcela no ato, ela sai do bolso hoje e as outras
+              vencem a cada 30 dias. O IOF fica de fora: ele só existe em
+              resgates com menos de 30 dias.
+            </p>
+            <h2>Antecipar parcelas</h2>
+            <p>
+              Alguns apps oferecem desconto para quitar as últimas parcelas
+              antes. A calculadora compara os dois planos pelo custo hoje, com
+              o dinheiro aplicado de uma vez hoje. Mantendo as parcelas, é
+              preciso aplicar o que paga todas elas no vencimento. Antecipando
+              no mês m pelo valor L, é preciso aplicar o que paga as parcelas
+              mantidas mais o que vira L no mês m, já sem o IR desse prazo. O
+              plano mais barato hoje vence.
+            </p>
+            <p>
+              O ponto de equilíbrio é o valor de L em que os dois planos
+              empatam: o custo hoje das parcelas antecipadas vezes
+              1 + ((1 + i)<sup>m</sup> − 1) × (1 − IR). Se o app cobrar menos
+              que isso, antecipar vale a pena. Contar o prazo das parcelas a
+              partir do mês da antecipação daria outro número, porque o
+              dinheiro já estaria aplicado desde hoje e o IR regressivo não
+              recomeça.
+            </p>
+            <p>
+              A taxa implícita é o juro mensal que o desconto representa, e a
+              taxa do ponto de equilíbrio é a mesma conta com o valor de
+              equilíbrio. Elas servem de referência: quando a primeira é maior,
+              a oferta está abaixo do equilíbrio.
             </p>
           </div>
         </section>
@@ -341,7 +632,7 @@
     <footer class="site-footer">
       <div class="container site-footer__inner">
         <p>
-          Ferramenta educativa. Os resultados dependem da Selic vigente e não
+          Ferramenta educativa. Os resultados dependem do CDI vigente e não
           são recomendação de investimento. Para decisões importantes, consulte
           um profissional qualificado.
         </p>
@@ -368,6 +659,7 @@
     </footer>
 
     <script src="../js/utils.js"></script>
+    <script src="../js/financeiro.js"></script>
     <script src="a-vista-vs-parcelado.js"></script>
   </body>
 </html>

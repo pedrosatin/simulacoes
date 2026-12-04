@@ -8,3 +8,9 @@
   font-weight: var(--weight-regular);
   color: var(--color-text-muted);
 }
+
+/* Bloco da antecipação: um segundo .ledger dentro do cartão, aberto pelo
+   mesmo fio que separa o comparativo do topo. */
+.anticipation {
+  border-top: var(--border-1) solid var(--color-rule);
+}

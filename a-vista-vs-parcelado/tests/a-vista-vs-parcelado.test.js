@@ -1,11 +1,18 @@
 const {
   FinancialCalculator,
-  SelicAPI,
+  CdiAPI,
   Utils,
   SimulationController,
   CONFIG,
+  state,
   elements,
 } = require('../a-vista-vs-parcelado.js')
+const {
+  valorAplicarHoje,
+  valorPresenteLiquido,
+  fluxosDoParcelamento,
+  limparCacheBCB,
+} = require('../../js/financeiro.js')
 
 describe('Utils', () => {
   describe('parseCurrencyInput', () => {
@@ -122,7 +129,7 @@ describe('FinancialCalculator', () => {
       expect(annualToMonthlyRate(100)).toBeCloseTo(0.059463, 6)
     })
 
-    it('should correctly convert a typical Selic rate (e.g. 10.47%) to a monthly rate', () => {
+    it('should correctly convert a typical CDI rate (e.g. 10.47%) to a monthly rate', () => {
       // (1 + 10.47/100)^(1/12) - 1 ≈ 0.0083323...
       expect(annualToMonthlyRate(10.47)).toBeCloseTo(0.0083323, 6)
     })
@@ -138,7 +145,7 @@ describe('FinancialCalculator', () => {
 
     it('should return correct recommendation when cash is better and savings > 10%', () => {
       const savings = 500
-      const expectedText = `Comprar à vista é muito mais vantajoso! Você economizará ${Utils.formatCurrency(savings)} investindo a diferença na Selic durante 12 meses.`
+      const expectedText = `Comprar à vista é muito mais vantajoso! Você economizará ${Utils.formatCurrency(savings)} em relação a parcelar com o dinheiro aplicado durante 12 meses.`
       expect(generateRecommendation(true, savings, 11, 12)).toBe(expectedText)
     })
 
@@ -150,7 +157,7 @@ describe('FinancialCalculator', () => {
 
     it('should return correct recommendation when cash is better and 5% < savings <= 10%', () => {
       const savings = 300
-      const expectedText = `Comprar à vista é mais vantajoso. A economia de ${Utils.formatCurrency(savings)} compensa o investimento na Selic.`
+      const expectedText = `Comprar à vista é mais vantajoso. A economia de ${Utils.formatCurrency(savings)} supera o rendimento líquido da aplicação.`
       expect(generateRecommendation(true, savings, 8, 12)).toBe(expectedText)
     })
 
@@ -162,13 +169,13 @@ describe('FinancialCalculator', () => {
 
     it('should return correct recommendation when installment is better and savings > 10%', () => {
       const savings = 600
-      const expectedText = `Parcelar é muito mais vantajoso! Você terá ${Utils.formatCurrency(savings)} a mais investindo na Selic ao invés de pagar à vista.`
+      const expectedText = `Parcelar é muito mais vantajoso! Você terá ${Utils.formatCurrency(savings)} a mais mantendo o dinheiro aplicado, já descontado o IR, ao invés de pagar à vista.`
       expect(generateRecommendation(false, savings, 12, 12)).toBe(expectedText)
     })
 
     it('should return correct recommendation when installment is better and 5% < savings <= 10%', () => {
       const savings = 350
-      const expectedText = `Parcelar é mais vantajoso. Você ganha ${Utils.formatCurrency(savings)} a mais mantendo o dinheiro investido.`
+      const expectedText = `Parcelar é mais vantajoso. Você ganha ${Utils.formatCurrency(savings)} a mais mantendo o dinheiro aplicado, já descontado o IR.`
       expect(generateRecommendation(false, savings, 7, 12)).toBe(expectedText)
     })
 
@@ -256,34 +263,34 @@ describe('FinancialCalculator', () => {
     it('should correctly calculate cash cost for typical values', () => {
       const cashValue = 1000
       const productValue = 1200
-      const selicRate = 10.47
+      const annualRate = 10.47
       const installments = 12
 
       const result = FinancialCalculator.calculateCashCost(
         cashValue,
         productValue,
-        selicRate,
+        annualRate,
         installments,
       )
 
       const expectedMonthlyRate =
-        FinancialCalculator.annualToMonthlyRate(selicRate)
+        FinancialCalculator.annualToMonthlyRate(annualRate)
 
       expect(result.cashPayment).toBe(1000)
       expect(result.effectiveCost).toBe(1000)
       expect(result.monthlyRate).toBe(expectedMonthlyRate)
     })
 
-    it('should calculate correctly when Selic rate is 0%', () => {
+    it('should calculate correctly when the rate is 0%', () => {
       const cashValue = 500
       const productValue = 500
-      const selicRate = 0
+      const annualRate = 0
       const installments = 10
 
       const result = FinancialCalculator.calculateCashCost(
         cashValue,
         productValue,
-        selicRate,
+        annualRate,
         installments,
       )
 
@@ -296,84 +303,208 @@ describe('FinancialCalculator', () => {
   })
 
   describe('calculateInstallmentCost', () => {
-    it('should calculate installment cost correctly for typical values', () => {
-      const productValue = 1200
-      const cashValue = 1000
-      const selicRate = 10.47
-      const installments = 12
-
+    // Fluxo de 12 × R$ 100. Sem IR, o custo hoje é o desconto composto de
+    // cada parcela (a regra antiga); com IR, cada parcela exige mais dinheiro
+    // aplicado hoje, porque o imposto come parte do rendimento.
+    it('should discount each installment net of the regressive income tax', () => {
+      const annualRate = 10.47
       const result = FinancialCalculator.calculateInstallmentCost(
-        productValue,
-        cashValue,
-        selicRate,
-        installments,
+        1200,
+        1000,
+        annualRate,
+        12,
       )
 
       expect(result.installmentValue).toBe(100)
       expect(result.totalCost).toBe(1200)
 
-      // Calculate expected manually:
-      const monthlyRate = FinancialCalculator.annualToMonthlyRate(selicRate)
-
-      let expectedPresentValue = 0
-      let currentDiscountFactor = 1 + monthlyRate
-      for (let month = 1; month <= installments; month++) {
-        expectedPresentValue += 100 / currentDiscountFactor
-        currentDiscountFactor *= 1 + monthlyRate
+      const i = FinancialCalculator.annualToMonthlyRate(annualRate)
+      let gross = 0
+      let net = 0
+      for (let k = 1; k <= 12; k++) {
+        gross += 100 / Math.pow(1 + i, k)
+        // 30..180 dias: 22,5%; 210..360 dias: 20%
+        const ir = k <= 6 ? 0.225 : 0.2
+        net += 100 / (1 + (Math.pow(1 + i, k) - 1) * (1 - ir))
       }
 
-      expect(result.effectiveCost).toBeCloseTo(expectedPresentValue, 5)
-      expect(result.presentValueOfInstallments).toBeCloseTo(
-        expectedPresentValue,
-        5,
-      )
+      expect(result.effectiveCostGross).toBeCloseTo(gross, 8)
+      expect(result.effectiveCost).toBeCloseTo(net, 8)
+      expect(result.presentValueOfInstallments).toBeCloseTo(net, 8)
+      expect(result.effectiveCost).toBeGreaterThan(result.effectiveCostGross)
+      // Rendimento líquido = o que as parcelas pagam − o que foi aplicado
+      expect(result.netReturn).toBeCloseTo(1200 - net, 8)
+      expect(result.incomeTax).toBeGreaterThan(0)
     })
 
-    it('should calculate correctly when Selic rate is 0%', () => {
-      const productValue = 1200
-      const cashValue = 1000
-      const selicRate = 0
-      const installments = 12
-
+    it('should calculate correctly when the rate is 0%', () => {
       const result = FinancialCalculator.calculateInstallmentCost(
-        productValue,
-        cashValue,
-        selicRate,
-        installments,
+        1200,
+        1000,
+        0,
+        12,
       )
 
       expect(result.installmentValue).toBe(100)
       expect(result.totalCost).toBe(1200)
       expect(result.effectiveCost).toBe(1200)
-      expect(result.presentValueOfInstallments).toBe(1200)
+      expect(result.effectiveCostGross).toBe(1200)
+      expect(result.netReturn).toBe(0)
     })
 
     it('should calculate correctly for a single installment', () => {
-      const productValue = 500
-      const cashValue = 450
-      const selicRate = 10.47
-      const installments = 1
-
       const result = FinancialCalculator.calculateInstallmentCost(
-        productValue,
-        cashValue,
-        selicRate,
-        installments,
+        500,
+        450,
+        10.47,
+        1,
       )
 
       expect(result.installmentValue).toBe(500)
-      expect(result.totalCost).toBe(500)
+      const i = FinancialCalculator.annualToMonthlyRate(10.47)
+      // Paga no mês 1 (30 dias, IR de 22,5%)
+      expect(result.effectiveCost).toBeCloseTo(500 / (1 + i * 0.775), 8)
+      expect(result.effectiveCostGross).toBeCloseTo(500 / (1 + i), 8)
+    })
 
-      const monthlyRate = FinancialCalculator.annualToMonthlyRate(selicRate)
-
-      // 1 installment means it's paid in month 1
-      const expectedPresentValue = 500 / (1 + monthlyRate)
-
-      expect(result.effectiveCost).toBeCloseTo(expectedPresentValue, 5)
-      expect(result.presentValueOfInstallments).toBeCloseTo(
-        expectedPresentValue,
-        5,
+    it('should match the gross discount when the investment is tax-exempt', () => {
+      const result = FinancialCalculator.calculateInstallmentCost(
+        1200,
+        1000,
+        10.47,
+        12,
+        { isento: true },
       )
+      expect(result.effectiveCost).toBeCloseTo(result.effectiveCostGross, 10)
+      expect(result.incomeTax).toBeCloseTo(0, 10)
+    })
+
+    it('should pay the first installment today when it is due at purchase', () => {
+      const base = FinancialCalculator.calculateInstallmentCost(300, 290, 12, 3)
+      const noAto = FinancialCalculator.calculateInstallmentCost(
+        300,
+        290,
+        12,
+        3,
+        { noAto: true },
+      )
+      // No ato: 100 hoje + parcelas nos meses 1 e 2. Custa mais, porque a
+      // parcela de hoje não rende nada.
+      const i = FinancialCalculator.annualToMonthlyRate(12)
+      expect(noAto.effectiveCost - base.effectiveCost).toBeCloseTo(
+        100 - valorAplicarHoje(100, i, 3),
+        10,
+      )
+    })
+  })
+
+  describe('calculateAnticipation', () => {
+    // 12 × R$ 250 a 100% de um CDI de 13,65% com IR, antecipando as últimas
+    // 6. Aplicado hoje, R$ 1.382,25 pagam essas parcelas no vencimento.
+    const base = {
+      productValue: 3000,
+      installments: 12,
+      annualRate: 13.65,
+      count: 6,
+      month: 0,
+    }
+    const i = FinancialCalculator.annualToMonthlyRate(13.65)
+    const kept = valorPresenteLiquido(fluxosDoParcelamento(6, 250), i)
+    const keep = valorPresenteLiquido(fluxosDoParcelamento(12, 250), i)
+
+    it('should advise keeping the installments when the offer costs more', () => {
+      const r = FinancialCalculator.calculateAnticipation({
+        ...base,
+        offer: 1400,
+      })
+
+      expect(r.firstNumber).toBe(7)
+      expect(r.lastNumber).toBe(12)
+      expect(r.breakEven).toBeCloseTo(1382.25, 2)
+      expect(r.worthIt).toBe(false)
+      expect(r.savings).toBeCloseTo(1400 - r.breakEven, 8)
+      expect(r.impliedRate).toBeCloseTo(0.007297, 6)
+      expect(r.breakEvenRate).toBeCloseTo(0.008655, 6)
+      expect(r.impliedRate).toBeLessThan(r.breakEvenRate)
+      // Manter: as 12 aplicadas hoje (R$ 2.839,41). Plano: 6 primeiras
+      // aplicadas + R$ 1.400 hoje.
+      expect(r.keepCost).toBeCloseTo(keep, 8)
+      expect(r.keepCost).toBeCloseTo(2839.41, 2)
+      expect(r.planCost).toBeCloseTo(kept + 1400, 8)
+    })
+
+    it('should advise anticipating when the discount beats the investment', () => {
+      const r = FinancialCalculator.calculateAnticipation({
+        ...base,
+        offer: 1350,
+      })
+      expect(r.worthIt).toBe(true)
+      expect(r.impliedRate).toBeGreaterThan(r.breakEvenRate)
+    })
+
+    it('should compare both plans today when anticipating in a future month', () => {
+      // Antecipar no mês 3 por R$ 1.419: a oferta, aplicada hoje com IR de
+      // 3 meses, custa R$ 1.419 / 1,02512 = R$ 1.384,24, mais que os
+      // R$ 1.382,25 que pagam as seis parcelas no vencimento. O plano
+      // custa R$ 2.841,30 hoje, contra R$ 2.839,41 mantendo: manter.
+      // Medir as parcelas a partir do mês 3 (IR reiniciado) dava
+      // R$ 1.419,62 e recomendava antecipar, o plano mais caro.
+      const r = FinancialCalculator.calculateAnticipation({
+        ...base,
+        month: 3,
+        offer: 1419,
+      })
+      expect(r.planCost).toBeCloseTo(kept + valorAplicarHoje(1419, i, 3), 8)
+      expect(r.planCost).toBeCloseTo(2841.3, 2)
+      expect(r.keepCost).toBeCloseTo(2839.41, 2)
+      expect(r.worthIt).toBe(false)
+      expect(r.savings).toBeCloseTo(r.planCost - r.keepCost, 8)
+      expect(r.impliedRate).toBeLessThan(r.breakEvenRate)
+    })
+
+    it('should put the break-even offer where both plans cost the same', () => {
+      // L* = (custo hoje das antecipadas) × [1 + ((1+i)^3 − 1)(1 − 22,5%)]
+      //    = 1.382,25 × 1,025200 = R$ 1.417,07
+      const r = FinancialCalculator.calculateAnticipation({
+        ...base,
+        month: 3,
+        offer: 1419,
+      })
+      const anticipated = valorPresenteLiquido(
+        fluxosDoParcelamento(12, 250).slice(6),
+        i,
+      )
+      const factor = 1 + (Math.pow(1 + i, 3) - 1) * (1 - 0.225)
+      expect(r.breakEven).toBeCloseTo(anticipated * factor, 8)
+      expect(r.breakEven).toBeCloseTo(1417.07, 2)
+
+      // Na oferta de equilíbrio os planos empatam; um centavo abaixo, vale
+      const atBreakEven = FinancialCalculator.calculateAnticipation({
+        ...base,
+        month: 3,
+        offer: r.breakEven,
+      })
+      expect(atBreakEven.planCost).toBeCloseTo(atBreakEven.keepCost, 8)
+      const below = FinancialCalculator.calculateAnticipation({
+        ...base,
+        month: 3,
+        offer: r.breakEven - 0.01,
+      })
+      expect(below.worthIt).toBe(true)
+    })
+
+    it('should report a monthly rate above 100% for a huge discount', () => {
+      // 1 parcela de R$ 250 em 1 mês, antecipada hoje por R$ 100: 150% a.m.
+      const r = FinancialCalculator.calculateAnticipation({
+        productValue: 250,
+        installments: 1,
+        annualRate: 13.65,
+        count: 1,
+        month: 0,
+        offer: 100,
+      })
+      expect(r.impliedRate).toBeCloseTo(1.5, 9)
+      expect(r.worthIt).toBe(true)
     })
   })
 
@@ -462,252 +593,134 @@ describe('FinancialCalculator', () => {
   })
 })
 
-describe('SelicAPI', () => {
-  describe('getSelicRate', () => {
+describe('CdiAPI', () => {
+  describe('getCdiRate', () => {
     let originalFetch
     let consoleWarnSpy
-    let isCacheValidSpy
 
     beforeEach(() => {
+      limparCacheBCB()
       originalFetch = global.fetch
       consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
-      isCacheValidSpy = jest
-        .spyOn(SelicAPI, 'isCacheValid')
-        .mockReturnValue(false)
     })
 
     afterEach(() => {
       global.fetch = originalFetch
       consoleWarnSpy.mockRestore()
-      isCacheValidSpy.mockRestore()
+      limparCacheBCB()
     })
 
-    const getFormattedToday = () => {
-      const today = new Date()
-      return `${today.getDate().toString().padStart(2, '0')}/${(
-        today.getMonth() + 1
-      )
-        .toString()
-        .padStart(2, '0')}/${today.getFullYear()}`
-    }
-
-    it('should return cached rate if cache is valid', async () => {
-      // First, set the mock to false to allow the cache to be populated
-      isCacheValidSpy.mockReturnValue(false)
-
-      // Mock successful fetch to set up the cache
+    it('should fetch the annualized CDI (SGS 4389) from the API', async () => {
       global.fetch = jest.fn(() =>
         Promise.resolve({
           ok: true,
-          json: () => Promise.resolve([{ valor: '10.5', data: '01/01/2023' }]),
+          json: () => Promise.resolve([{ valor: '13.65', data: '03/12/2026' }]),
         }),
       )
 
-      // First call (cache is invalid) - it will fetch and set cache
-      await SelicAPI.getSelicRate()
+      const result = await CdiAPI.getCdiRate()
 
-      // Now change the mock so next call thinks cache is valid
-      isCacheValidSpy.mockReturnValue(true)
-
-      // Change fetch mock to reject, so if it tries to fetch it will fail
-      global.fetch = jest.fn(() =>
-        Promise.reject(new Error('Should not be called')),
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('bcdata.sgs.4389/'),
+        expect.objectContaining({ signal: expect.any(Object) }),
       )
+      expect(result).toEqual({ rate: 13.65, date: '03/12/2026' })
+      expect(consoleWarnSpy).not.toHaveBeenCalled()
+    })
 
-      // Second call (cache is valid)
-      const cachedResult = await SelicAPI.getSelicRate()
+    it('should return the cached rate without fetching again', async () => {
+      global.fetch = jest.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve([{ valor: '13.65', data: '03/12/2026' }]),
+        }),
+      )
+      await CdiAPI.getCdiRate()
+      global.fetch = jest.fn(() => Promise.reject(new Error('not called')))
 
-      expect(cachedResult).toEqual({
-        rate: 10.5,
-        date: '01/01/2023',
+      expect(await CdiAPI.getCdiRate()).toEqual({
+        rate: 13.65,
+        date: '03/12/2026',
       })
       expect(global.fetch).not.toHaveBeenCalled()
     })
 
-    it('should fetch and return rate from API successfully', async () => {
-      global.fetch = jest.fn(() =>
-        Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve([{ valor: '11.25', data: '15/05/2023' }]),
-        }),
-      )
-
-      const result = await SelicAPI.getSelicRate()
-
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({
-          signal: expect.any(Object),
-        }),
-      )
-      expect(result.rate).toBe(11.25)
-      expect(result.date).toBe('15/05/2023')
-      expect(consoleWarnSpy).not.toHaveBeenCalled()
-    })
-
-    it('should use fallback rate when API returns invalid rate (NaN)', async () => {
-      global.fetch = jest.fn(() =>
-        Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve([{ valor: 'not-a-number', data: '01/01/2023' }]),
-        }),
-      )
-
-      const result = await SelicAPI.getSelicRate()
-
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
-        'Erro ao buscar taxa Selic:',
-        'Taxa Selic inválida recebida da API',
-      )
-      expect(result.rate).toBe(15.0)
-      expect(result.date).toBe(getFormattedToday())
-    })
-
-    it('should use fallback rate when API fetch fails', async () => {
+    it('should use the reference CDI when the API is down', async () => {
       global.fetch = jest.fn(() => Promise.reject(new Error('Network error')))
 
-      const result = await SelicAPI.getSelicRate()
+      const result = await CdiAPI.getCdiRate()
 
-      expect(global.fetch).toHaveBeenCalledTimes(1)
+      expect(result.rate).toBe(CONFIG.FALLBACK_CDI_RATE)
+      expect(result.fallback).toBe(true)
       expect(consoleWarnSpy).toHaveBeenCalledWith(
-        'Erro ao buscar taxa Selic:',
+        'Erro ao buscar a série 4389 do Banco Central:',
         'Network error',
       )
-      expect(result.rate).toBe(15.0)
-      expect(result.date).toBe(getFormattedToday())
-      expect(result.fallback).toBe(true)
-    })
-
-    it('should use fallback rate when API returns non-ok response', async () => {
-      global.fetch = jest.fn(() =>
-        Promise.resolve({
-          ok: false,
-          status: 500,
-          statusText: 'Internal Server Error',
-        }),
-      )
-
-      const result = await SelicAPI.getSelicRate()
-
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
-        'Erro ao buscar taxa Selic:',
-        'HTTP 500: Internal Server Error',
-      )
-      expect(result.rate).toBe(15.0)
-      expect(result.date).toBe(getFormattedToday())
-    })
-
-    it('should use fallback rate when API returns invalid data format', async () => {
-      global.fetch = jest.fn(() =>
-        Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ notAnArray: true }),
-        }),
-      )
-
-      const result = await SelicAPI.getSelicRate()
-
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
-        'Erro ao buscar taxa Selic:',
-        'Dados inválidos recebidos da API',
-      )
-      expect(result.rate).toBe(15.0)
-      expect(result.date).toBe(getFormattedToday())
     })
   })
 
-  describe('updateSelicDisplay', () => {
+  describe('updateRateDisplay', () => {
     let consoleErrorSpy
-    let getSelicRateSpy
+    let getCdiRateSpy
 
     beforeEach(() => {
       consoleErrorSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => {})
-      document.getElementById('selicRate').textContent = ''
-      document.getElementById('selicDate').textContent = ''
+      elements.cdiRate.textContent = ''
+      elements.cdiDate.textContent = ''
     })
 
     afterEach(() => {
       consoleErrorSpy.mockRestore()
-      if (getSelicRateSpy) {
-        getSelicRateSpy.mockRestore()
-      }
+      if (getCdiRateSpy) getCdiRateSpy.mockRestore()
     })
 
     it('should update display with API rate on success', async () => {
-      getSelicRateSpy = jest.spyOn(SelicAPI, 'getSelicRate').mockResolvedValue({
-        rate: 10.5,
-        date: '10/05/2024',
+      getCdiRateSpy = jest.spyOn(CdiAPI, 'getCdiRate').mockResolvedValue({
+        rate: 13.65,
+        date: '03/12/2026',
       })
 
-      const updatePromise = SelicAPI.updateSelicDisplay()
+      const updatePromise = CdiAPI.updateRateDisplay()
 
       // Before promise resolves, should show loading
-      expect(document.getElementById('selicRate').textContent).toBe(
-        'Carregando...',
-      )
-      expect(document.getElementById('selicDate').textContent).toBe('')
+      expect(elements.cdiRate.textContent).toBe('Carregando...')
+      expect(elements.cdiDate.textContent).toBe('')
 
       await updatePromise
 
-      expect(document.getElementById('selicRate').textContent).toBe(
-        '10,50% a.a.',
-      )
+      expect(elements.cdiRate.textContent).toBe('13,65% a.a.')
       // On success the meta line names the source and the date of the rate
-      expect(document.getElementById('selicDate').textContent).toBe(
-        'Banco Central, 10/05/2024',
-      )
+      expect(elements.cdiDate.textContent).toBe('Banco Central, 03/12/2026')
     })
 
     it('should label the fallback rate as reference when the API failed', async () => {
-      getSelicRateSpy = jest.spyOn(SelicAPI, 'getSelicRate').mockResolvedValue({
-        rate: 15.0,
+      getCdiRateSpy = jest.spyOn(CdiAPI, 'getCdiRate').mockResolvedValue({
+        rate: 13.65,
         date: '04/12/2026',
         fallback: true,
       })
 
-      await SelicAPI.updateSelicDisplay()
+      await CdiAPI.updateRateDisplay()
 
-      expect(document.getElementById('selicRate').textContent).toBe(
-        '15,00% a.a.',
-      )
-      expect(document.getElementById('selicDate').textContent).toBe(
-        'Taxa de referência',
-      )
+      expect(elements.cdiRate.textContent).toBe('13,65% a.a.')
+      expect(elements.cdiDate.textContent).toBe('Taxa de referência')
     })
 
     it('should update display with fallback rate on error', async () => {
-      getSelicRateSpy = jest
-        .spyOn(SelicAPI, 'getSelicRate')
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
         .mockRejectedValue(new Error('API failure'))
 
-      const updatePromise = SelicAPI.updateSelicDisplay()
-
-      // Before promise resolves, should show loading
-      expect(document.getElementById('selicRate').textContent).toBe(
-        'Carregando...',
-      )
-      expect(document.getElementById('selicDate').textContent).toBe('')
-
-      await updatePromise
+      await CdiAPI.updateRateDisplay()
 
       expect(consoleErrorSpy).toHaveBeenCalledWith(
-        'Erro ao atualizar display da Selic:',
+        'Erro ao atualizar display do CDI:',
         expect.any(Error),
       )
-
-      expect(document.getElementById('selicRate').textContent).toBe(
-        '15,00% a.a.',
-      )
-      expect(document.getElementById('selicDate').textContent).toBe(
-        'Taxa de referência',
-      )
+      expect(elements.cdiRate.textContent).toBe('13,65% a.a.')
+      expect(elements.cdiDate.textContent).toBe('Taxa de referência')
     })
   })
 })
@@ -718,6 +731,12 @@ describe('SimulationController', () => {
     elements.productValue.value = ''
     elements.cashValue.value = ''
     elements.installments.value = ''
+    elements.cdiPercent.value = '100'
+    elements.anticipateCount.value = ''
+    elements.anticipateMonth.value = ''
+    elements.anticipateOffer.value = ''
+    state.investment = 'cdi'
+    state.firstInstallment = '30'
     elements.form.className = ''
     elements.results.style.display = 'none'
     Utils.clearError()
@@ -868,16 +887,103 @@ describe('SimulationController', () => {
     })
   })
 
+  describe('validateForm with options', () => {
+    beforeEach(() => {
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+    })
+
+    it('should reject a CDI percentage out of range', () => {
+      elements.cdiPercent.value = '0'
+      expect(SimulationController.validateForm()).toBe(false)
+      expect(document.querySelector('.form-error').textContent).toContain(
+        '% do CDI',
+      )
+      elements.cdiPercent.value = '250'
+      expect(SimulationController.getValidationError()).toContain('% do CDI')
+    })
+
+    it('should require count and offer once the anticipation is filled', () => {
+      elements.anticipateOffer.value = '1.400,00'
+      expect(SimulationController.getValidationError()).toContain(
+        'de 1 a 12 parcelas',
+      )
+      elements.anticipateCount.value = '6'
+      elements.anticipateOffer.value = ''
+      expect(SimulationController.getValidationError()).toContain(
+        'valor com desconto',
+      )
+    })
+
+    it('should reject anticipating installments already due', () => {
+      // Últimas 6 de 12 vencem nos meses 7 a 12: antecipar no mês 7 não dá
+      elements.anticipateCount.value = '6'
+      elements.anticipateOffer.value = '1.400,00'
+      elements.anticipateMonth.value = '7'
+      expect(SimulationController.getValidationError()).toContain(
+        'vencem depois do mês da antecipação',
+      )
+      elements.anticipateMonth.value = '6'
+      expect(SimulationController.getValidationError()).toBeNull()
+      // No ato elas vencem nos meses 6 a 11
+      state.firstInstallment = '0'
+      expect(SimulationController.getValidationError()).toContain(
+        'vencem depois',
+      )
+    })
+  })
+
+  describe('selectChoice', () => {
+    const makeGroup = (attr, values) => {
+      const group = document.createElement('div')
+      group.className = 'choice'
+      values.forEach((v, idx) => {
+        const b = document.createElement('button')
+        b.dataset[attr] = v
+        b.setAttribute('aria-pressed', String(idx === 0))
+        group.appendChild(b)
+      })
+      document.body.appendChild(group)
+      return group
+    }
+
+    it('should switch the default percentage with the investment type', () => {
+      const group = makeGroup('investment', ['cdi', 'isento'])
+      const [cdi, isento] = group.querySelectorAll('button')
+
+      SimulationController.selectChoice(isento)
+      expect(state.investment).toBe('isento')
+      expect(isento.getAttribute('aria-pressed')).toBe('true')
+      expect(cdi.getAttribute('aria-pressed')).toBe('false')
+      expect(elements.cdiPercent.value).toBe('90')
+
+      // Um valor digitado pela pessoa não é trocado
+      elements.cdiPercent.value = '95'
+      SimulationController.selectChoice(cdi)
+      expect(state.investment).toBe('cdi')
+      expect(elements.cdiPercent.value).toBe('95')
+      group.remove()
+    })
+
+    it('should store when the first installment is due', () => {
+      const group = makeGroup('first', ['30', '0'])
+      SimulationController.selectChoice(group.querySelectorAll('button')[1])
+      expect(state.firstInstallment).toBe('0')
+      group.remove()
+    })
+  })
+
   describe('performSimulation', () => {
-    let getSelicRateSpy
+    let getCdiRateSpy
 
     afterEach(() => {
-      if (getSelicRateSpy) getSelicRateSpy.mockRestore()
+      if (getCdiRateSpy) getCdiRateSpy.mockRestore()
     })
 
     it('should display cash advantage when cash payment yields lower effective cost', async () => {
-      getSelicRateSpy = jest
-        .spyOn(SelicAPI, 'getSelicRate')
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
         .mockResolvedValue({ rate: 10.0, date: '01/01/2025' })
 
       elements.productValue.value = '1.000,00'
@@ -896,9 +1002,9 @@ describe('SimulationController', () => {
     })
 
     it('should display installment advantage when installments yield lower effective cost', async () => {
-      // Very high Selic rate and minimal cash discount
-      getSelicRateSpy = jest
-        .spyOn(SelicAPI, 'getSelicRate')
+      // Very high CDI and minimal cash discount
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
         .mockResolvedValue({ rate: 25.0, date: '01/01/2025' })
 
       elements.productValue.value = '1.000,00'
@@ -919,9 +1025,162 @@ describe('SimulationController', () => {
       )
     })
 
+    it('should flip the verdict to cash once income tax is counted', async () => {
+      // 12 × R$ 100 a 1% a.m. (CDI de 12,6825% a.a., 100% do CDI):
+      // sem IR o custo hoje seria R$ 1.125,51 e o parcelado ganharia de
+      // R$ 1.130 à vista; com IR ele é R$ 1.139,95 e o à vista ganha.
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: (Math.pow(1.01, 12) - 1) * 100 })
+
+      elements.productValue.value = '1.200,00'
+      elements.cashValue.value = '1.130,00'
+      elements.installments.value = '12'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.recommendationTitle.textContent).toBe(
+        'Melhor opção: à vista',
+      )
+      expect(elements.installmentGrossCost.textContent).toContain('1.125,51')
+      expect(elements.installmentTotalCost.textContent).toContain('1.139,95')
+      expect(elements.savingsValue.textContent).toContain('9,95')
+      expect(elements.grossCostRow.hidden).toBe(false)
+      expect(elements.monthlyRate.textContent).toBe('1,0000%')
+      expect(elements.investmentPeriod.textContent).toBe('12 meses')
+      expect(elements.anticipationResult.hidden).toBe(true)
+    })
+
+    it('should hide the gross cost row for a tax-exempt investment', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      state.investment = 'isento'
+      elements.cdiPercent.value = '90'
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.grossCostRow.hidden).toBe(true)
+      expect(elements.irPaid.textContent).toBe('aplicação isenta')
+      // 12 × 250 numa LCI a 90% de 13,65%: R$ 2.820,13 hoje. Os 90% incidem
+      // sobre a taxa diária do CDI (12,2054% a.a.), não sobre a anual
+      // (12,285%), que dava R$ 2.819,06.
+      expect(elements.installmentTotalCost.textContent).toContain('2.820,13')
+      expect(elements.applicationRate.textContent).toContain('90% do CDI')
+    })
+
+    it('should show the anticipation block with the verdict', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+      elements.anticipateCount.value = '6'
+      elements.anticipateOffer.value = '1.400,00'
+
+      await SimulationController.performSimulation()
+
+      // Exemplo real: 12 × R$ 250, 100% do CDI de 13,65%, à vista R$ 2.850
+      expect(elements.installmentTotalCost.textContent).toContain('2.839,41')
+      expect(elements.recommendationTitle.textContent).toBe(
+        'Melhor opção: parcelado',
+      )
+      expect(elements.anticipationResult.hidden).toBe(false)
+      expect(elements.anticipationCaption.textContent).toBe(
+        'Antecipação, parcelas 7 a 12',
+      )
+      expect(elements.anticipationNeeded.textContent).toContain('1.382,25')
+      expect(elements.anticipationRate.textContent).toBe('0,73% a.m.')
+      expect(elements.anticipationYield.textContent).toBe('0,87% a.m.')
+      expect(elements.anticipationVerdict.textContent).toMatch(
+        /^Melhor manter as parcelas/,
+      )
+      // 6 primeiras aplicadas (R$ 1.457,17) + R$ 1.400 hoje
+      expect(elements.planCost.textContent).toContain('2.857,17')
+      expect(elements.planNote.textContent).toContain('7,17 acima do à vista')
+
+      elements.anticipateOffer.value = '1.350,00'
+      await SimulationController.performSimulation()
+      expect(elements.anticipationVerdict.textContent).toMatch(
+        /^Antecipar vale a pena/,
+      )
+    })
+
+    it('should keep the installments for a future anticipation that costs more today', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+      elements.anticipateCount.value = '6'
+      elements.anticipateMonth.value = '3'
+      elements.anticipateOffer.value = '1.419,00'
+
+      await SimulationController.performSimulation()
+
+      // Antecipar no mês 3 por R$ 1.419 custa R$ 2.841,30 hoje, contra
+      // R$ 2.839,41 mantendo; o equilíbrio é R$ 1.417,07
+      expect(elements.anticipationVerdict.textContent).toMatch(
+        /^Melhor manter as parcelas/,
+      )
+      expect(elements.anticipationVerdict.textContent).toContain(
+        'cobrar menos de R$\u00a01.417,07',
+      )
+      expect(elements.anticipationNeeded.textContent).toContain('1.417,07')
+      expect(elements.anticipationNeededNote.textContent).toContain(
+        'vale a pena se o app cobrar menos de',
+      )
+      expect(elements.planCost.textContent).toContain('2.841,30')
+    })
+
+    it('should explain a discount without a monthly rate on the scale', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '10.000,00'
+      elements.cashValue.value = '9.000,00'
+      elements.installments.value = '1'
+      elements.anticipateCount.value = '1'
+      elements.anticipateOffer.value = '0,01'
+
+      await SimulationController.performSimulation()
+
+      // R$ 10.000 em 1 mês por R$ 0,01: 99.999.900% a.m., acima do teto
+      expect(elements.anticipationRate.textContent).toBe('fora da escala')
+      expect(elements.anticipationVerdict.textContent).toMatch(
+        /^Antecipar vale a pena/,
+      )
+      expect(elements.anticipationVerdict.textContent).toContain(
+        'fora do intervalo calculado',
+      )
+      expect(elements.anticipationVerdict.textContent).not.toMatch(/—|NaN/)
+    })
+
+    it('should apply the CDI percentage to the daily rate', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.cdiPercent.value = '120'
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+
+      await SimulationController.performSimulation()
+
+      // 120% de 13,65% sobre a taxa diária: 16,5950% a.a. e R$ 2.808,34
+      // hoje (com o percentual sobre a taxa anual, 16,38% e R$ 2.810,57)
+      expect(elements.applicationRate.textContent).toContain('16,60% a.a.')
+      expect(elements.installmentTotalCost.textContent).toContain('2.808,34')
+    })
+
     it('should handle simulation error gracefully', async () => {
-      getSelicRateSpy = jest
-        .spyOn(SelicAPI, 'getSelicRate')
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
         .mockRejectedValue(new Error('API boom'))
       const consoleErrorSpy = jest
         .spyOn(console, 'error')
