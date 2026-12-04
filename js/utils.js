@@ -114,6 +114,52 @@ function applyMoneyMask(input, { symbol = true } = {}) {
   return value
 }
 
+/**
+ * Lê o valor de um `<input type="date">` ("AAAA-MM-DD") como meia-noite no fuso
+ * local. `new Date('AAAA-MM-DD')` interpreta a string como UTC, e no Brasil
+ * (UTC−3) a data vira o dia anterior às 21h.
+ *
+ * Entrada fora do formato ou data inexistente ("2023-02-30") devolve uma
+ * Invalid Date, nunca uma data "rolada" para o mês seguinte.
+ */
+function parseISODateLocal(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ''))
+  if (!match) return new Date(NaN)
+
+  const [year, month, day] = match.slice(1).map(Number)
+  const date = new Date(2000, 0, 1)
+  // setFullYear em vez do construtor, que lê os anos 0–99 como 1900–1999
+  date.setFullYear(year, month - 1, day)
+
+  const exists =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  return exists ? date : new Date(NaN)
+}
+
+/** Data no formato de `<input type="date">`, pelo calendário local. */
+function formatDateISOLocal(date) {
+  const year = String(date.getFullYear()).padStart(4, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/**
+ * Dias de calendário de `start` até `end`, ignorando a hora. A conta é feita em
+ * UTC sobre ano, mês e dia, então o horário de verão (dias de 23h ou 25h) não
+ * interfere.
+ */
+function diffInCalendarDays(start, end) {
+  const toUTC = (date) => {
+    const utc = new Date(0)
+    utc.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate())
+    return utc.getTime()
+  }
+  return Math.round((toUTC(end) - toUTC(start)) / 86400000)
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     formatCurrency,
@@ -123,6 +169,9 @@ if (typeof module !== 'undefined' && module.exports) {
     setFitText,
     parseLocaleNumber,
     applyMoneyMask,
+    parseISODateLocal,
+    formatDateISOLocal,
+    diffInCalendarDays,
   }
 }
 
@@ -134,4 +183,7 @@ if (typeof window !== 'undefined') {
   window.setFitText = setFitText
   window.parseLocaleNumber = parseLocaleNumber
   window.applyMoneyMask = applyMoneyMask
+  window.parseISODateLocal = parseISODateLocal
+  window.formatDateISOLocal = formatDateISOLocal
+  window.diffInCalendarDays = diffInCalendarDays
 }

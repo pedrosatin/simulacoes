@@ -33,7 +33,8 @@ Then serve the repo root with any static file server (for example `npx serve .`)
 ## Scripts
 
 ```bash
-npm test              # run the Jest test suite
+npm test              # run the Jest test suite (America/Sao_Paulo unless TZ is set)
+npm run test:tz       # run the suite in America/Sao_Paulo and in UTC (used in CI)
 npm run lint           # lint with oxlint
 npm run lint:fix       # lint and auto-fix
 npm run format          # format JS/CSS with oxfmt

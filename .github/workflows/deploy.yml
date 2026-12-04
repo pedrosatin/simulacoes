@@ -30,8 +30,8 @@ jobs:
       - name: Instala dependências
         run: npm ci
 
-      - name: Testes
-        run: npm test
+      - name: Testes (fusos do Brasil e UTC)
+        run: npm run test:tz
 
       - name: Lint
         run: npm run lint

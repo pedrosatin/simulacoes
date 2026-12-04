@@ -9,6 +9,9 @@ const {
   setFitText,
   parseLocaleNumber,
   applyMoneyMask,
+  parseISODateLocal,
+  formatDateISOLocal,
+  diffInCalendarDays,
 } = require('./utils.js')
 
 // O Intl separa o simbolo do valor com espaco nao-quebravel
@@ -213,5 +216,91 @@ describe('setFitText', () => {
 
   it('should ignore a missing element', () => {
     expect(() => setFitText(null, 'R$ 0,00')).not.toThrow()
+  })
+})
+
+describe('parseISODateLocal', () => {
+  it('should build midnight of the same calendar day in the local timezone', () => {
+    const date = parseISODateLocal('2026-11-20')
+    expect(date).toEqual(new Date(2026, 10, 20))
+    expect(date.getDate()).toBe(20)
+  })
+
+  it('should keep the first day of the year in that year', () => {
+    const date = parseISODateLocal('2026-01-01')
+    expect([date.getFullYear(), date.getMonth(), date.getDate()]).toEqual([
+      2026, 0, 1,
+    ])
+  })
+
+  it('should accept a leap day and keep two-digit years as typed', () => {
+    expect(parseISODateLocal('2024-02-29').getDate()).toBe(29)
+    expect(parseISODateLocal('0026-03-10').getFullYear()).toBe(26)
+  })
+
+  it.each([
+    '',
+    undefined,
+    null,
+    'data-invalida',
+    '31/12/2024',
+    '2024-1-5',
+    '2024-01-05T00:00:00',
+    '2023-02-29',
+    '2024-13-01',
+    '2024-00-10',
+    '2024-04-31',
+    '275760-01-01',
+  ])('should return an Invalid Date for %p', (value) => {
+    const date = parseISODateLocal(value)
+    expect(date).toBeInstanceOf(Date)
+    expect(date.getTime()).toBeNaN()
+  })
+})
+
+describe('formatDateISOLocal', () => {
+  it('should use the local calendar day, even late at night', () => {
+    // Regressão: via toISOString, 21h no Brasil já saía como o dia seguinte
+    expect(formatDateISOLocal(new Date(2026, 10, 20, 23, 30))).toBe(
+      '2026-11-20',
+    )
+    expect(formatDateISOLocal(new Date(2026, 0, 5, 0, 15))).toBe('2026-01-05')
+  })
+
+  it('should round-trip with parseISODateLocal', () => {
+    expect(formatDateISOLocal(parseISODateLocal('2022-03-10'))).toBe(
+      '2022-03-10',
+    )
+  })
+})
+
+describe('diffInCalendarDays', () => {
+  it('should count calendar days regardless of the time of day', () => {
+    const start = new Date(2026, 0, 1, 23, 0)
+    expect(diffInCalendarDays(start, new Date(2026, 0, 2, 1, 0))).toBe(1)
+    expect(diffInCalendarDays(start, new Date(2026, 0, 1, 0, 0))).toBe(0)
+  })
+
+  it('should be negative when the end comes first', () => {
+    expect(
+      diffInCalendarDays(new Date(2026, 0, 10), new Date(2026, 0, 1)),
+    ).toBe(-9)
+  })
+
+  it('should not be affected by daylight saving transitions', () => {
+    // O Brasil adotou horário de verão até 2019: começou em 04/11/2018
+    // (a meia-noite não existiu) e terminou em 17/02/2019
+    expect(
+      diffInCalendarDays(
+        parseISODateLocal('2018-11-03'),
+        parseISODateLocal('2018-11-05'),
+      ),
+    ).toBe(2)
+    expect(
+      diffInCalendarDays(
+        parseISODateLocal('2019-02-16'),
+        parseISODateLocal('2019-02-18'),
+      ),
+    ).toBe(2)
   })
 })
