@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>FGTS: saque-aniversário ou saque-rescisão</title>
+    <meta
+      name="description"
+      content="Veja quanto entra de FGTS por mês, quanto o saldo deve ter daqui a alguns anos, quanto você saca por ano no saque-aniversário e o que fica retido numa demissão sem justa causa."
+    />
+    <meta
+      name="keywords"
+      content="FGTS, saque-aniversário, saque-rescisão, calculadora FGTS, multa de 40%, demissão sem justa causa, rendimento do FGTS"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pedrosatin.github.io/simulacoes/fgts/" />
+    <meta property="og:title" content="FGTS: saque-aniversário ou saque-rescisão" />
+    <meta
+      property="og:description"
+      content="Veja quanto entra de FGTS por mês, quanto o saldo deve ter daqui a alguns anos, quanto você saca por ano no saque-aniversário e o que fica retido numa demissão sem justa causa."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Online" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://pedrosatin.github.io/simulacoes/fgts/" />
+    <meta property="twitter:title" content="FGTS: saque-aniversário ou saque-rescisão" />
+    <meta
+      property="twitter:description"
+      content="Veja quanto entra de FGTS por mês, quanto o saldo deve ter daqui a alguns anos, quanto você saca por ano no saque-aniversário e o que fica retido numa demissão sem justa causa."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/fgts/" />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "FGTS: saque-aniversário ou saque-rescisão",
+        "description": "Veja quanto entra de FGTS por mês, quanto o saldo deve ter daqui a alguns anos, quanto você saca por ano no saque-aniversário e o que fica retido numa demissão sem justa causa.",
+        "url": "https://pedrosatin.github.io/simulacoes/fgts/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="fgts.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../irpf/" class="site-nav__link">Imposto de renda</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+              <li><a href="../fgts/" class="site-nav__link" aria-current="page">FGTS</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../irpf/" class="site-menu__link">Imposto de renda</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+                <li><a href="../seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+                <li><a href="../fgts/" class="site-menu__link" aria-current="page">FGTS</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">FGTS</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">FGTS: saque-aniversário ou saque-rescisão</h1>
+          <p class="lede">
+            Veja quanto entra de FGTS por mês, quanto o saldo deve ter daqui a
+            alguns anos e o que muda entre as duas formas de saque: o que você
+            saca todo ano no saque-aniversário e o que deixa de sacar se for
+            demitido sem justa causa.
+          </p>
+          <p class="meta">
+            TR <span id="fgtsTr" class="num">Carregando...</span>
+            (<span id="fgtsTrData" class="num"></span>)
+            <span id="fgtsFonte" class="meta__sep"></span>
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="fgtsForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Trabalho</legend>
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="salario"
+                    >Salário bruto mensal</label
+                  >
+                  <div class="input input--lg">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="salario"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      required
+                    />
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="vinculo"
+                    >Tipo de vínculo</label
+                  >
+                  <select
+                    id="vinculo"
+                    class="select"
+                    aria-describedby="vinculo-help"
+                  >
+                    <option value="clt">CLT (8%)</option>
+                    <option value="aprendiz">Aprendiz (2%)</option>
+                    <option value="domestico">Doméstico (8% + 3,2%)</option>
+                  </select>
+                  <span id="vinculo-help" class="field__hint"
+                    >O percentual incide sobre a remuneração do mês.</span
+                  >
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Conta do FGTS</legend>
+              <div class="field">
+                <label class="field__label" for="saldo"
+                  >Saldo da conta do emprego atual</label
+                >
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="saldo"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    aria-describedby="saldo-help"
+                    required
+                  />
+                </div>
+                <span id="saldo-help" class="field__hint"
+                  >A conta do contrato de hoje, no app FGTS. Informe 0 se ainda
+                  não houve depósito.</span
+                >
+                <p id="domesticoAviso" class="note note--warn" hidden>
+                  <span class="note__tag">Doméstico</span>
+                  <span
+                    >A reserva de 3,2% fica numa conta separada no app FGTS. Não
+                    some esse valor nos saldos.</span
+                  >
+                </p>
+              </div>
+              <div class="field">
+                <label class="field__label" for="saldoOutras"
+                  >Saldo de outras contas (empregos anteriores)</label
+                >
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="saldoOutras"
+                    placeholder="Opcional"
+                    autocomplete="off"
+                    aria-describedby="saldoOutras-help"
+                  />
+                </div>
+                <span id="saldoOutras-help" class="field__hint"
+                  >A soma das contas de contratos encerrados. Vazio conta como
+                  zero.</span
+                >
+              </div>
+              <div class="field">
+                <label class="field__label" for="baseRescisoria"
+                  >Valor para fins rescisórios</label
+                >
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="baseRescisoria"
+                    placeholder="Opcional"
+                    autocomplete="off"
+                    aria-describedby="baseRescisoria-help"
+                  />
+                </div>
+                <span id="baseRescisoria-help" class="field__hint"
+                  >Aparece no extrato da conta atual no app FGTS. É a base da
+                  multa rescisória (no doméstico, da indenização) e pode ser
+                  maior que o saldo quando já houve saques.
+                  Vazio, vale o saldo da conta atual.</span
+                >
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="mesAniversario"
+                    >Mês do seu aniversário</label
+                  >
+                  <select id="mesAniversario" class="select">
+                    <option value="1">Janeiro</option>
+                    <option value="2">Fevereiro</option>
+                    <option value="3">Março</option>
+                    <option value="4">Abril</option>
+                    <option value="5">Maio</option>
+                    <option value="6">Junho</option>
+                    <option value="7">Julho</option>
+                    <option value="8">Agosto</option>
+                    <option value="9">Setembro</option>
+                    <option value="10">Outubro</option>
+                    <option value="11">Novembro</option>
+                    <option value="12">Dezembro</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="anos">Horizonte em anos</label>
+                  <div class="stepper" data-stepper>
+                    <button
+                      type="button"
+                      data-step="-1"
+                      aria-label="Um ano a menos"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="anos"
+                      min="1"
+                      max="30"
+                      value="5"
+                      aria-describedby="anos-help"
+                    />
+                    <button type="button" data-step="1" aria-label="Um ano a mais">
+                      +
+                    </button>
+                  </div>
+                  <span id="anos-help" class="field__hint">De 1 a 30.</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="checkbox">
+                  <input
+                    type="checkbox"
+                    id="optante"
+                    aria-describedby="optante-help"
+                  />
+                  Já sou optante do saque-aniversário
+                </label>
+                <span id="optante-help" class="field__hint"
+                  >Sem marcar, a conta supõe a adesão hoje. Se o aniversário é
+                  neste mês, quem adere saca ainda neste mês; quem já é optante
+                  saca de novo só no ano que vem.</span
+                >
+              </div>
+            </fieldset>
+
+            <details class="disclosure">
+              <summary>
+                Rendimento
+                <span class="disclosure__summary">TR e distribuição de lucro</span>
+              </summary>
+              <div class="disclosure__body">
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="tr">TR ao mês</label>
+                    <div class="input">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="tr"
+                        value="0"
+                        autocomplete="off"
+                        aria-describedby="tr-help"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >%</span
+                      >
+                    </div>
+                    <span id="tr-help" class="field__hint"
+                      >Preenchida com a última TR do Banco Central e mantida
+                      igual todos os meses. Use 0 para projetar só os 3% ao
+                      ano.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="distribuicao"
+                      >Distribuição de lucro ao ano</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="distribuicao"
+                        placeholder="Opcional"
+                        autocomplete="off"
+                        aria-describedby="distribuicao-help"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >%</span
+                      >
+                    </div>
+                    <span id="distribuicao-help" class="field__hint"
+                      >Percentual do saldo de 31/12 creditado em agosto. Muda
+                      todo ano; em branco, fica fora.</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <p id="fgtsError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Calcular</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="resultTitle"
+            aria-live="polite"
+          >
+            <p id="fgtsEmpty" class="result-empty">
+              Preencha o salário e o saldo da conta atual e calcule para ver o depósito, os
+              saques e a comparação numa demissão.
+            </p>
+
+            <article id="fgtsResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="resultTitle" class="result__label">Depósito por mês</h2>
+                <p id="deposito" class="result__figure num fit-text"></p>
+                <p id="depositoNota" class="result__context"></p>
+                <p id="proximoSaque" class="result__verdict"></p>
+              </div>
+
+              <table class="ledger comparison">
+                <caption id="demissaoTitulo" class="eyebrow"></caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Item</span>
+                    </th>
+                    <th scope="col">Saque-rescisão</th>
+                    <th scope="col">Saque-aniversário</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      Já sacado
+                      <span class="ledger__note">saques anuais até lá</span>
+                    </th>
+                    <td id="rescisaoSacado"></td>
+                    <td id="aniversarioSacado"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Saldo nas contas</th>
+                    <td id="rescisaoSaldo"></td>
+                    <td id="aniversarioSaldo"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      <span id="multaRotulo">Multa de 40%</span>
+                      <span id="multaNota" class="ledger__note"
+                        >paga pelo empregador</span
+                      >
+                    </th>
+                    <td id="rescisaoMulta"></td>
+                    <td id="aniversarioMulta"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Saldo retido
+                      <span class="ledger__note">não sai nesta demissão</span>
+                    </th>
+                    <td id="rescisaoRetido"></td>
+                    <td id="aniversarioRetido"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Saca na demissão</th>
+                    <td id="rescisaoSacavel"></td>
+                    <td id="aniversarioSacavel"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div class="result__body">
+                <p id="resumo" class="fgts-summary"></p>
+              </div>
+
+              <p id="carencia" class="note" data-label="Para voltar"></p>
+            </article>
+          </section>
+        </div>
+
+        <section
+          id="anoAnoSection"
+          class="section year-table"
+          aria-labelledby="anoAnoTitle"
+          hidden
+        >
+          <h2 id="anoAnoTitle" class="section__title">Ano a ano</h2>
+          <div
+            class="table-scroll"
+            role="region"
+            aria-labelledby="anoAnoTitle"
+            tabindex="0"
+          >
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th scope="col">Fim de</th>
+                  <th scope="col">Saque no ano</th>
+                  <th scope="col">Saldo, aniversário</th>
+                  <th scope="col">Saldo, rescisão</th>
+                  <th id="multaColuna" scope="col">Multa</th>
+                </tr>
+              </thead>
+              <tbody id="anoAnoBody"></tbody>
+            </table>
+          </div>
+          <p id="anoAnoLegenda" class="ref__source"></p>
+        </section>
+
+        <section class="section" aria-labelledby="notasTitle">
+          <h2 id="notasTitle" class="section__title">Antes de decidir</h2>
+          <div class="fgts-notes">
+            <p class="note note--warn">
+              <span class="note__tag">Antecipação</span>
+              <span
+                >Bancos oferecem adiantar os próximos saques-aniversário. É um
+                empréstimo com juros, e o valor dos saques adiantados fica
+                bloqueado na conta como garantia: numa demissão, ele não sai.
+                Enquanto houver antecipação, também não dá para voltar ao
+                saque-rescisão. A calculadora não simula esse empréstimo.</span
+              >
+            </p>
+            <p class="note">
+              <span class="note__tag">Inflação</span>
+              <span
+                >Desde junho de 2024, o rendimento do FGTS (TR, 3% ao ano e
+                distribuição de lucro) precisa chegar ao menos ao IPCA de cada
+                ano, por decisão do STF na ADI 5.090. Quando não chega, o
+                Conselho Curador decide como compensar. A projeção não aplica
+                esse piso.</span
+              >
+            </p>
+            <p class="note">
+              <span class="note__tag">Extrato</span>
+              <span
+                >É uma estimativa. O saldo, os saques e a multa oficiais estão
+                no extrato do app FGTS e no atendimento da Caixa.</span
+              >
+            </p>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              O empregador deposita todo mês 8% da remuneração na conta do FGTS
+              (<a
+                href="https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Lei 8.036/1990</a
+              >, art. 15). No contrato de aprendizagem, 2% (art. 15, § 7º). O
+              empregador doméstico deposita 8% de FGTS e mais 3,2% de
+              indenização compensatória, numa subconta à parte, que substitui a
+              multa de 40% (<a
+                href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp150.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >LC 150/2015</a
+              >, arts. 22 e 34). Em dezembro a projeção soma o depósito do 13º.
+            </p>
+            <p>A cada mês da projeção, nesta ordem:</p>
+            <ul>
+              <li>
+                no mês do aniversário, o saque-aniversário sai do saldo do
+                começo do mês;
+              </li>
+              <li>
+                o saldo rende TR + 3% ao ano, ou 0,2466% ao mês mais a TR (art.
+                13);
+              </li>
+              <li>entra o depósito do mês;</li>
+              <li>
+                em agosto, se você informar, entra a distribuição de lucro
+                sobre o saldo de 31 de dezembro (art. 13, § 5º).
+              </li>
+            </ul>
+            <p>
+              A TR é a última da
+              <a
+                href="https://api.bcb.gov.br/dados/serie/bcdata.sgs.7811/dados/ultimos/12?formato=json"
+                target="_blank"
+                rel="noopener noreferrer"
+                >série 7811 do Banco Central</a
+              >, a TR mensal do período que começa no dia 1º. O FGTS credita os
+              juros uma vez por mês, e essa série tem um valor por mês. A
+              projeção repete a mesma TR em todos os meses.
+            </p>
+
+            <h2>Saque-aniversário</h2>
+            <p>
+              Todo ano, no mês do aniversário, você pode sacar uma parte do
+              saldo: uma alíquota sobre a soma das contas mais uma parcela
+              adicional (art. 20-D e Anexo). O dinheiro fica disponível do
+              primeiro dia útil do mês do aniversário até o último dia útil do
+              segundo mês seguinte (art. 20, § 24). A conta supõe que você saca
+              todo ano.
+            </p>
+            <div class="table-scroll">
+              <table class="ref-table">
+                <caption>
+                  Faixas do saque-aniversário (Anexo da Lei 8.036/1990)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Saldo</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Parcela adicional</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">até R$ 500,00</th>
+                    <td>50%</td>
+                    <td>—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">de R$ 500,01 a R$ 1.000,00</th>
+                    <td>40%</td>
+                    <td>R$ 50,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">de R$ 1.000,01 a R$ 5.000,00</th>
+                    <td>30%</td>
+                    <td>R$ 150,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">de R$ 5.000,01 a R$ 10.000,00</th>
+                    <td>20%</td>
+                    <td>R$ 650,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">de R$ 10.000,01 a R$ 15.000,00</th>
+                    <td>15%</td>
+                    <td>R$ 1.150,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">de R$ 15.000,01 a R$ 20.000,00</th>
+                    <td>10%</td>
+                    <td>R$ 1.900,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">acima de R$ 20.000,00</th>
+                    <td>5%</td>
+                    <td>R$ 2.900,00</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Exemplo: com R$ 8.000,00 na conta, o saque é 20% de R$ 8.000,00,
+              ou R$ 1.600,00, mais R$ 650,00: R$ 2.250,00.
+            </p>
+
+            <h2>Demissão sem justa causa</h2>
+            <p>
+              No saque-rescisão, você saca a conta do emprego atual e a multa de
+              40% (art. 20, I). As contas de empregos anteriores continuam
+              retidas: essa demissão não as libera. No saque-aniversário, você
+              saca só a multa, e o saldo de todas as contas fica retido (art.
+              20-D, § 7º): ele sai nos saques anuais seguintes ou em outras
+              situações previstas em lei, como aposentadoria e compra da casa
+              própria.
+            </p>
+            <p>
+              A multa é de 40% de todos os depósitos do contrato atual,
+              corrigidos e com juros, sem descontar os saques (art. 18, § 1º). A
+              distribuição de lucro fica fora dessa base (art. 13, § 7º). A
+              projeção parte do valor para fins rescisórios do extrato; se você
+              não informar, supõe que ele é igual ao saldo da conta atual. Para o
+              doméstico, no lugar da multa entram os 3,2% acumulados, que dão os
+              mesmos 40% dos depósitos.
+            </p>
+
+            <h2>Mudar de ideia</h2>
+            <p>
+              A adesão ao saque-aniversário vale na hora. A volta ao
+              saque-rescisão só vale no primeiro dia do 25º mês depois do
+              pedido, e não vale enquanto houver antecipação contratada (art.
+              20-C, § 1º, I). Nesse intervalo, uma demissão libera só a multa.
+              Na demissão, vale a forma de saque em que você estiver na data
+              dela (art. 20-C, § 2º).
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e não substituem o
+          extrato do FGTS nem a orientação da Caixa.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/financeiro.js"></script>
+    <script src="../js/fgts.js"></script>
+    <script src="fgts.js"></script>
+  </body>
+</html>

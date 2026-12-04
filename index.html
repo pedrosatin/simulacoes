@@ -7,11 +7,11 @@
     <title>Simulações Online - Calculadoras Gratuitas</title>
     <meta
       name="description"
-      content="Treze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão trabalhista, seguro-desemprego, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três. O cálculo roda no seu navegador."
+      content="Quatorze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão trabalhista, seguro-desemprego, FGTS e saque-aniversário, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três. O cálculo roda no seu navegador."
     />
     <meta
       name="keywords"
-      content="calculadoras online, à vista vs parcelado, salário líquido, rescisão trabalhista, regra de três, porcentagem, simulação financeira, ferramentas matemáticas, economia, finanças pessoais"
+      content="calculadoras online, à vista vs parcelado, salário líquido, rescisão trabalhista, FGTS, saque-aniversário, regra de três, porcentagem, simulação financeira, ferramentas matemáticas, economia, finanças pessoais"
     />
     <meta name="author" content="satinP" />
     <meta name="robots" content="index, follow" />
@@ -26,7 +26,7 @@
     />
     <meta
       property="og:description"
-      content="Treze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão, seguro-desemprego, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três."
+      content="Quatorze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão, seguro-desemprego, FGTS, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três."
     />
     <meta
       property="og:image"
@@ -47,7 +47,7 @@
     />
     <meta
       property="twitter:description"
-      content="Treze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão, seguro-desemprego, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três."
+      content="Quatorze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão, seguro-desemprego, FGTS, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três."
     />
     <meta
       property="twitter:image"
@@ -155,6 +155,12 @@
             "description": "Veja se há direito ao seguro-desemprego, o número de parcelas e o valor de cada uma"
           },
           {
+            "@type": "WebApplication",
+            "name": "Calculadora de FGTS e Saque-Aniversário",
+            "url": "https://pedrosatin.github.io/simulacoes/fgts/",
+            "description": "Projete o saldo do FGTS e compare saque-aniversário e saque-rescisão numa demissão sem justa causa"
+          },
+          {
             "@type": "SoftwareApplication",
             "name": "Calculadora de Regra de Três e Porcentagens",
             "url": "https://pedrosatin.github.io/simulacoes/regra-de-tres/",
@@ -184,6 +190,7 @@
               <li><a href="./decimo-terceiro/" class="site-nav__link">13º salário</a></li>
               <li><a href="./rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
               <li><a href="./seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+              <li><a href="./fgts/" class="site-nav__link">FGTS</a></li>
             </ul>
             <ul class="site-nav__list" aria-label="Dinheiro">
               <li><a href="./juros-compostos/" class="site-nav__link">Juros compostos</a></li>
@@ -210,6 +217,7 @@
                 <li><a href="./decimo-terceiro/" class="site-menu__link">13º salário</a></li>
                 <li><a href="./rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
                 <li><a href="./seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+                <li><a href="./fgts/" class="site-menu__link">FGTS</a></li>
               </ul>
             </div>
             <div class="site-menu__group">
@@ -240,7 +248,7 @@
         <div class="home-intro">
           <h1 class="page-title">Contas do dia a dia, sem planilha.</h1>
           <p class="lede">
-            Treze calculadoras gratuitas com as regras brasileiras de 2026. O
+            Quatorze calculadoras gratuitas com as regras brasileiras de 2026. O
             cálculo roda no seu navegador e nada é enviado.
           </p>
           <p class="meta">
@@ -321,6 +329,17 @@
                     valor de cada uma.</span
                   >
                   <span class="index__tag">Tabela MTE 2026</span>
+                </a>
+              </li>
+              <li class="index__item">
+                <a href="./fgts/" class="index__link">
+                  <span class="index__n" aria-hidden="true">07</span>
+                  <span class="index__title">FGTS</span>
+                  <span class="index__desc"
+                    >Depósito do mês, saldo projetado e o que muda entre
+                    saque-aniversário e saque-rescisão numa demissão.</span
+                  >
+                  <span class="index__tag">Lei 8.036</span>
                   <span class="index__go" aria-hidden="true">→</span>
                 </a>
               </li>
@@ -328,10 +347,10 @@
           </section>
           <section class="index-group" aria-labelledby="index-dinheiro">
             <h2 id="index-dinheiro" class="eyebrow index-group__title">Dinheiro</h2>
-            <ol class="index" start="7">
+            <ol class="index" start="8">
               <li class="index__item">
                 <a href="./juros-compostos/" class="index__link">
-                  <span class="index__n" aria-hidden="true">07</span>
+                  <span class="index__n" aria-hidden="true">08</span>
                   <span class="index__title">Juros compostos</span>
                   <span class="index__desc"
                     >Quanto um valor rende com aportes mensais e quanto falta para
@@ -343,7 +362,7 @@
               </li>
               <li class="index__item">
                 <a href="./a-vista-vs-parcelado/" class="index__link">
-                  <span class="index__n" aria-hidden="true">08</span>
+                  <span class="index__n" aria-hidden="true">09</span>
                   <span class="index__title">À vista ou parcelado</span>
                   <span class="index__desc"
                     >Se o desconto à vista compensa frente a deixar o dinheiro
@@ -355,7 +374,7 @@
               </li>
               <li class="index__item">
                 <a href="./renda-fixa/" class="index__link">
-                  <span class="index__n" aria-hidden="true">09</span>
+                  <span class="index__n" aria-hidden="true">10</span>
                   <span class="index__title">Renda fixa líquida</span>
                   <span class="index__desc"
                     >CDB, LCI, Tesouro Selic e poupança lado a lado, depois do
@@ -367,7 +386,7 @@
               </li>
               <li class="index__item">
                 <a href="./financiamento/" class="index__link">
-                  <span class="index__n" aria-hidden="true">10</span>
+                  <span class="index__n" aria-hidden="true">11</span>
                   <span class="index__title">Financiamento: SAC × Price</span>
                   <span class="index__desc"
                     >Parcelas, juros, custo efetivo e tabela de amortização de
@@ -379,7 +398,7 @@
               </li>
               <li class="index__item">
                 <a href="./correcao-inflacao/" class="index__link">
-                  <span class="index__n" aria-hidden="true">11</span>
+                  <span class="index__n" aria-hidden="true">12</span>
                   <span class="index__title">Correção pela inflação</span>
                   <span class="index__desc"
                     >Quanto um valor de antes vale hoje e se o reajuste do
@@ -391,7 +410,7 @@
               </li>
               <li class="index__item">
                 <a href="./quitar-dividas/" class="index__link">
-                  <span class="index__n" aria-hidden="true">12</span>
+                  <span class="index__n" aria-hidden="true">13</span>
                   <span class="index__title">Quitar dívidas</span>
                   <span class="index__desc"
                     >Em quanto tempo você sai das dívidas e quanto paga de juros,
@@ -405,10 +424,10 @@
           </section>
           <section class="index-group" aria-labelledby="index-matematica">
             <h2 id="index-matematica" class="eyebrow index-group__title">Matemática</h2>
-            <ol class="index" start="13">
+            <ol class="index" start="14">
               <li class="index__item">
                 <a href="./regra-de-tres/" class="index__link">
-                  <span class="index__n" aria-hidden="true">13</span>
+                  <span class="index__n" aria-hidden="true">14</span>
                   <span class="index__title">Regra de três e porcentagem</span>
                   <span class="index__desc"
                     >Proporção simples, aumento, desconto e variação
