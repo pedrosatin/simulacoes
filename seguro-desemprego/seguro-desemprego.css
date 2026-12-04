@@ -1,0 +1,33 @@
+/* Seguro-desemprego: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* Escolha entre informar os 3 salários ou só a média. */
+.sd-mode {
+  margin-bottom: var(--space-5);
+}
+
+/* As faixas de valor são texto corrido: deixa a conta quebrar. */
+#sdBrackets td:first-child {
+  white-space: normal;
+}
+
+/* Prazo e impedimentos dentro do resultado. */
+.sd-deadline,
+.sd-warning {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.sd-deadline + .eyebrow {
+  margin-top: var(--space-6);
+}
+
+.sd-warning {
+  color: var(--color-text-muted);
+}
+
+/* A carência é texto: fica alinhada à esquerda, junto do pedido. */
+.sd-installments th:nth-child(2),
+.sd-installments td:nth-child(2) {
+  text-align: left;
+}
