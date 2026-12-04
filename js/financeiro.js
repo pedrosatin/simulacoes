@@ -235,7 +235,7 @@ function aniversariosPoupanca(dataAplicacao, resgate) {
  *   tributado = [(1 + G)^(1/du) − 1] ÷ d
  * IR e IOF pelos dias corridos. A regra prática isento ÷ (1 − IR) não
  * empata: 90% do CDI de 13,65% em 12 meses (252 dias úteis, 365 corridos,
- * IR de 17,5%) pedem 110,99% do CDI, e não 109,09%.
+ * IR de 17,5%) pedem 107,83% do CDI, e não 109,09%.
  */
 function percentualCDIEquivalente({
   cdiAnual,
