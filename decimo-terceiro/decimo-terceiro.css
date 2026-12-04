@@ -1,0 +1,8 @@
+/* 13º salário: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* A tabela do redutor tem a regra por extenso na segunda coluna: deixa a
+   faixa do 13º sem quebra e a regra quebrar quando faltar espaço. */
+#irrfReductionBrackets td:first-child {
+  white-space: nowrap;
+}

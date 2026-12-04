@@ -7,7 +7,7 @@
     <title>Simulações Online - Calculadoras Gratuitas</title>
     <meta
       name="description"
-      content="Seis calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, rescisão trabalhista, juros compostos, à vista ou parcelado e regra de três. O cálculo roda no seu navegador."
+      content="Sete calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão trabalhista, juros compostos, à vista ou parcelado e regra de três. O cálculo roda no seu navegador."
     />
     <meta
       name="keywords"
@@ -26,7 +26,7 @@
     />
     <meta
       property="og:description"
-      content="Seis calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, rescisão, juros compostos, à vista ou parcelado e regra de três."
+      content="Sete calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão, juros compostos, à vista ou parcelado e regra de três."
     />
     <meta
       property="og:image"
@@ -47,7 +47,7 @@
     />
     <meta
       property="twitter:description"
-      content="Seis calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, rescisão, juros compostos, à vista ou parcelado e regra de três."
+      content="Sete calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão, juros compostos, à vista ou parcelado e regra de três."
     />
     <meta
       property="twitter:image"
@@ -108,6 +108,12 @@
           },
           {
             "@type": "SoftwareApplication",
+            "name": "Calculadora de 13º Salário",
+            "url": "https://pedrosatin.github.io/simulacoes/decimo-terceiro/",
+            "description": "Calcule o 13º proporcional, a 1ª e a 2ª parcela, com INSS e IRRF"
+          },
+          {
+            "@type": "SoftwareApplication",
             "name": "Calculadora de Rescisão Trabalhista",
             "url": "https://pedrosatin.github.io/simulacoes/rescisao-trabalhista/",
             "description": "Calcule valores de rescisão trabalhista para todos os tipos de demissão"
@@ -138,6 +144,7 @@
             <ul class="site-nav__list" aria-label="Trabalho">
               <li><a href="./salario-liquido/" class="site-nav__link">Salário líquido</a></li>
               <li><a href="./ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="./decimo-terceiro/" class="site-nav__link">13º salário</a></li>
               <li><a href="./rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
             </ul>
             <ul class="site-nav__list" aria-label="Dinheiro">
@@ -157,6 +164,7 @@
               <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
                 <li><a href="./salario-liquido/" class="site-menu__link">Salário líquido</a></li>
                 <li><a href="./ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="./decimo-terceiro/" class="site-menu__link">13º salário</a></li>
                 <li><a href="./rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
               </ul>
             </div>
@@ -184,7 +192,7 @@
         <div class="home-intro">
           <h1 class="page-title">Contas do dia a dia, sem planilha.</h1>
           <p class="lede">
-            Seis calculadoras gratuitas com as regras brasileiras de 2026. O
+            Sete calculadoras gratuitas com as regras brasileiras de 2026. O
             cálculo roda no seu navegador e nada é enviado.
           </p>
           <p class="meta">
@@ -221,8 +229,20 @@
                 </a>
               </li>
               <li class="index__item">
-                <a href="./rescisao-trabalhista/" class="index__link">
+                <a href="./decimo-terceiro/" class="index__link">
                   <span class="index__n" aria-hidden="true">03</span>
+                  <span class="index__title">13º salário</span>
+                  <span class="index__desc"
+                    >Valor proporcional por avos, 1ª e 2ª parcela, com INSS e
+                    IRRF do 13º.</span
+                  >
+                  <span class="index__tag">IRRF exclusivo</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li class="index__item">
+                <a href="./rescisao-trabalhista/" class="index__link">
+                  <span class="index__n" aria-hidden="true">04</span>
                   <span class="index__title">Rescisão trabalhista</span>
                   <span class="index__desc"
                     >Saldo, aviso prévio, férias, 13º e FGTS para cada tipo de
@@ -236,10 +256,10 @@
           </section>
           <section class="index-group" aria-labelledby="index-dinheiro">
             <h2 id="index-dinheiro" class="eyebrow index-group__title">Dinheiro</h2>
-            <ol class="index" start="4">
+            <ol class="index" start="5">
               <li class="index__item">
                 <a href="./juros-compostos/" class="index__link">
-                  <span class="index__n" aria-hidden="true">04</span>
+                  <span class="index__n" aria-hidden="true">05</span>
                   <span class="index__title">Juros compostos</span>
                   <span class="index__desc"
                     >Quanto um valor rende com aportes mensais e quanto falta para
@@ -251,7 +271,7 @@
               </li>
               <li class="index__item">
                 <a href="./a-vista-vs-parcelado/" class="index__link">
-                  <span class="index__n" aria-hidden="true">05</span>
+                  <span class="index__n" aria-hidden="true">06</span>
                   <span class="index__title">À vista ou parcelado</span>
                   <span class="index__desc"
                     >Se o desconto à vista compensa frente a deixar o dinheiro
@@ -265,10 +285,10 @@
           </section>
           <section class="index-group" aria-labelledby="index-matematica">
             <h2 id="index-matematica" class="eyebrow index-group__title">Matemática</h2>
-            <ol class="index" start="6">
+            <ol class="index" start="7">
               <li class="index__item">
                 <a href="./regra-de-tres/" class="index__link">
-                  <span class="index__n" aria-hidden="true">06</span>
+                  <span class="index__n" aria-hidden="true">07</span>
                   <span class="index__title">Regra de três e porcentagem</span>
                   <span class="index__desc"
                     >Proporção simples, aumento, desconto e variação
