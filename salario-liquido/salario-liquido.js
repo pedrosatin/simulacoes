@@ -127,6 +127,65 @@ function getIRRFRate(taxableBase, grossIncome) {
   return 0
 }
 
+// Linhas do card "Informações das Tabelas", geradas a partir das mesmas
+// constantes do cálculo para o texto nunca sair de sincronia com elas.
+function buildTaxTableLines() {
+  const rate = (value) => formatPercent(value * 100, 1).replace(',0%', '%')
+  const lastInss = inssTable[inssTable.length - 1]
+
+  const inss = inssTable.map((bracket, index) =>
+    index === 0
+      ? `Até ${formatCurrency(bracket.max)}: ${rate(bracket.rate)}`
+      : `De ${formatCurrency(bracket.min)} a ${formatCurrency(bracket.max)}: ${rate(bracket.rate)}`,
+  )
+  inss.push(
+    `Acima de ${formatCurrency(lastInss.max)}: contribuição limitada ao teto de ${formatCurrency(inssCeiling)}`,
+  )
+
+  const irrf = irrfTable.map((bracket, index) => {
+    if (bracket.rate === 0) return `Até ${formatCurrency(bracket.max)}: isento`
+    const range =
+      bracket.max === Infinity
+        ? `Acima de ${formatCurrency(irrfTable[index - 1].max)}`
+        : `De ${formatCurrency(bracket.min)} a ${formatCurrency(bracket.max)}`
+    return `${range}: ${rate(bracket.rate)} (parcela a deduzir ${formatCurrency(bracket.deduction)})`
+  })
+  irrf.push(
+    `Base de cálculo: salário bruto menos o maior valor entre as deduções legais (INSS, ${formatCurrency(dependentDeduction)} por dependente e plano de saúde) e o desconto simplificado de ${formatCurrency(simplifiedDiscount)}`,
+  )
+
+  const reduction = [
+    `Salário bruto até ${formatCurrency(REDUCTION_FULL_EXEMPTION_LIMIT)}: IRRF zerado`,
+    `De ${formatCurrency(REDUCTION_FULL_EXEMPTION_LIMIT + 0.01)} a ${formatCurrency(REDUCTION_UPPER_LIMIT)}: redução de ${formatCurrency(REDUCTION_BASE)} − ${formatNumber(REDUCTION_COEFFICIENT, 6)} × salário bruto`,
+    `Acima de ${formatCurrency(REDUCTION_UPPER_LIMIT)}: sem redução`,
+  ]
+
+  return { inss, irrf, reduction }
+}
+
+// Preenche o card de tabelas. Containers ausentes são ignorados.
+function renderTaxTables(doc) {
+  const lines = buildTaxTableLines()
+  const containers = {
+    inss: doc.getElementById('inssBrackets'),
+    irrf: doc.getElementById('irrfBrackets'),
+    reduction: doc.getElementById('irrfReductionBrackets'),
+  }
+  Object.entries(containers).forEach(([key, container]) => {
+    if (!container) return
+    container.replaceChildren(
+      ...lines[key].map((text) => {
+        const bracket = doc.createElement('div')
+        bracket.className = 'tax-bracket'
+        const span = doc.createElement('span')
+        span.textContent = text
+        bracket.appendChild(span)
+        return bracket
+      }),
+    )
+  })
+}
+
 // Validar vale transporte (máximo 6% do salário bruto)
 function validateTransportVoucher(transportValue, grossSalary) {
   const maxTransport = grossSalary * 0.06
@@ -367,6 +426,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Inicializar campos com valores padrão
   document.getElementById('dependents').value = '0'
+
+  // Card de tabelas gerado a partir das constantes do cálculo
+  renderTaxTables(document)
 })
 
 // Exportar para testes (apenas se estiver em ambiente Node.js)
@@ -375,7 +437,16 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateINSS,
     getINSSRate,
     inssTable,
+    inssCeiling,
     irrfTable,
+    dependentDeduction,
+    simplifiedDiscount,
+    REDUCTION_FULL_EXEMPTION_LIMIT,
+    REDUCTION_UPPER_LIMIT,
+    REDUCTION_BASE,
+    REDUCTION_COEFFICIENT,
+    buildTaxTableLines,
+    renderTaxTables,
     calculateProgressiveIRRF,
     calculateIRRFReduction,
     calculateNetSalary,
