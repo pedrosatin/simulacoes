@@ -1,0 +1,204 @@
+/* =====================================================================
+   TOKENS
+   Duas camadas:
+   1. Primitivos (--paper-*, --ink-*, --pen-*, --amber-*, --red-*): valores
+      brutos. Nenhum componente lê estes nomes.
+   2. Semânticos (--color-*, --text-*, --space-*, ...): o que os
+      componentes usam. O tema escuro troca só esta camada.
+   Carregado antes de assets/global.css em todas as páginas.
+   ===================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* --- Primitivos de cor ------------------------------------------- */
+  --paper-0: #ffffff;
+  --paper-1: #f6f6f3;
+  --paper-2: #ecece8;
+  --paper-3: #dcdcd6;
+
+  --ink-0: #ececea;
+  --ink-1: #c9cbcf;
+  --ink-2: #9c9fa6;
+  --ink-3: #7d8189;
+  --ink-4: #5a5e66;
+  --ink-5: #3a3d43;
+  --ink-6: #2a2c31;
+  --ink-7: #18191c;
+  --ink-8: #111214;
+  --ink-9: #0c0d0e;
+
+  /* Azul de caneta: o único acento do site. */
+  --pen-500: #1d4ed8;
+  --pen-300: #8aa8ff;
+
+  --amber-50: #fbf3e6;
+  --amber-200: #e3c48f;
+  --amber-300: #f0b96a;
+  --amber-700: #8a4a00;
+  --amber-800: #6b4e1f;
+  --amber-900: #2a2114;
+
+  --red-300: #ff9a8f;
+  --red-600: #b42318;
+
+  /* --- Cor semântica (tema claro, a base) -------------------------- */
+  --color-bg: var(--paper-1);
+  --color-surface: var(--paper-0);
+  --color-surface-sunken: var(--paper-2);
+  --color-text: var(--ink-8);
+  --color-text-muted: var(--ink-4);
+  --color-rule: var(--paper-3);
+  /* Fio de total e borda de abertura do índice, como no holerite. */
+  --color-rule-strong: var(--ink-8);
+  /* Borda de controle (input, select, stepper): 3:1 contra a superfície. */
+  --color-control-border: var(--ink-3);
+  --color-control-bg: var(--paper-0);
+  --color-accent: var(--pen-500);
+  --color-accent-contrast: var(--paper-0);
+  --color-focus: var(--pen-500);
+  /* Botão primário: sólido na cor da tinta. */
+  --color-primary: var(--ink-8);
+  --color-primary-hover: var(--ink-5);
+  --color-on-primary: var(--paper-1);
+  --color-warn-bg: var(--amber-50);
+  --color-warn-text: var(--amber-700);
+  --color-warn-border: var(--amber-200);
+  --color-error: var(--red-600);
+
+  /* --- Tipografia -------------------------------------------------- */
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono:
+    ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas,
+    monospace;
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.875rem; /* 14 */
+  --text-base: 1rem; /* 16 */
+  --text-md: 1.125rem; /* 18 */
+  --text-lg: 1.375rem; /* 22 */
+  --text-title: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem); /* h1: 28 a 40 */
+  --text-display: clamp(2.25rem, 6vw, 3.25rem); /* manchete: 36 a 52 */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-body: 1.55;
+  --tracking-tight: -0.02em;
+  --tracking-label: 0.04em;
+
+  /* --- Espaço (base 4px) ------------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* --- Forma ------------------------------------------------------- */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --border-1: 1px;
+  --border-2: 2px;
+  --control-height: 3rem; /* 48px: alvo de toque */
+  --control-height-lg: 3.5rem;
+  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus);
+
+  /* --- Layout e camadas -------------------------------------------- */
+  --container: 70rem; /* 1120px */
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem); /* 16 a 40 */
+  --measure: 38rem; /* largura confortável de leitura */
+  --header-height: 3.5rem;
+  --z-header: 20;
+
+  /* --- Movimento ----------------------------------------------------
+     Uma curva e poucas durações para o site inteiro. Só transform e
+     opacity, nada acima de 300ms, nunca ease-in. Com
+     prefers-reduced-motion, distância e escala viram zero. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-press: 160ms;
+  --duration-state: 150ms;
+  --duration-enter: 240ms;
+  --duration-exit: 200ms;
+  --press-scale: 0.98;
+  --press-scale-card: 0.98;
+  --enter-distance: 6px;
+  --nudge-distance: 4px;
+  /* Legado das páginas ainda não migradas: o novo design não tem lift. */
+  --hover-lift: 0px;
+  --hover-lift-card: 0px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --press-scale-card: 1;
+    --enter-distance: 0px;
+    --nudge-distance: 0px;
+  }
+}
+
+/* --- Tema escuro: redefine só os semânticos -------------------------
+   Os dois blocos têm o mesmo conteúdo: o primeiro segue o sistema, o
+   segundo força o tema por [data-theme="dark"] no <html>. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: var(--ink-8);
+    --color-surface: var(--ink-7);
+    --color-surface-sunken: var(--ink-9);
+    --color-text: var(--ink-0);
+    --color-text-muted: var(--ink-2);
+    --color-rule: var(--ink-6);
+    --color-rule-strong: var(--ink-0);
+    --color-control-border: var(--ink-3);
+    --color-control-bg: var(--ink-9);
+    --color-accent: var(--pen-300);
+    --color-accent-contrast: var(--ink-8);
+    --color-focus: var(--pen-300);
+    --color-primary: var(--ink-0);
+    --color-primary-hover: var(--ink-1);
+    --color-on-primary: var(--ink-8);
+    --color-warn-bg: var(--amber-900);
+    --color-warn-text: var(--amber-300);
+    --color-warn-border: var(--amber-800);
+    --color-error: var(--red-300);
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: var(--ink-8);
+  --color-surface: var(--ink-7);
+  --color-surface-sunken: var(--ink-9);
+  --color-text: var(--ink-0);
+  --color-text-muted: var(--ink-2);
+  --color-rule: var(--ink-6);
+  --color-rule-strong: var(--ink-0);
+  --color-control-border: var(--ink-3);
+  --color-control-bg: var(--ink-9);
+  --color-accent: var(--pen-300);
+  --color-accent-contrast: var(--ink-8);
+  --color-focus: var(--pen-300);
+  --color-primary: var(--ink-0);
+  --color-primary-hover: var(--ink-1);
+  --color-on-primary: var(--ink-8);
+  --color-warn-bg: var(--amber-900);
+  --color-warn-text: var(--amber-300);
+  --color-warn-border: var(--amber-800);
+  --color-error: var(--red-300);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
