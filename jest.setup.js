@@ -74,3 +74,6 @@ Object.assign(global, require('./js/dividas.js'))
 
 // js/seguro-desemprego.js (regras do seguro-desemprego) tambem vem via <script>.
 Object.assign(global, require('./js/seguro-desemprego.js'))
+
+// js/irpf.js (declaração anual do IRPF) tambem vem via <script>.
+Object.assign(global, require('./js/irpf.js'))

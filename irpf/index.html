@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Calculadora de IRPF 2027: Declaração Completa ou Simplificada</title>
+    <meta
+      name="description"
+      content="Calculadora de IRPF 2027 (ano-calendário 2026): compare a declaração completa e a simplificada, com o redutor da Lei 15.270/2025, e veja se há restituição ou imposto a pagar."
+    />
+    <meta
+      name="keywords"
+      content="calculadora imposto de renda 2027, IRPF 2027, declaração completa ou simplificada, restituição imposto de renda, redutor Lei 15.270, tabela IRPF anual 2026"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/irpf/"
+    />
+    <meta property="og:title" content="Calculadora de IRPF 2027: completa ou simplificada" />
+    <meta
+      property="og:description"
+      content="Calculadora de IRPF 2027 (ano-calendário 2026): compare a declaração completa e a simplificada, com o redutor da Lei 15.270/2025, e veja se há restituição ou imposto a pagar."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Financeiras" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/irpf/"
+    />
+    <meta
+      property="twitter:title"
+      content="Calculadora de IRPF 2027: completa ou simplificada"
+    />
+    <meta
+      property="twitter:description"
+      content="Calculadora de IRPF 2027 (ano-calendário 2026): compare a declaração completa e a simplificada, com o redutor da Lei 15.270/2025, e veja se há restituição ou imposto a pagar."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxYTFhMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTYyMTNlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJpY29uR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBkNGFhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzdjM2FlZCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgCiAgPCEtLSBCYWNrZ3JvdW5kIGNpcmNsZSAtLT4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OCIgZmlsbD0idXJsKCNiZ0dyYWRpZW50KSIgc3Ryb2tlPSIjMDBkNGFhIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8IS0tIENhbGN1bGF0b3IgaWNvbiAtLT4KICA8cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9InVybCgjaWNvbkdyYWRpZW50KSIgb3BhY2l0eT0iMC45Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjI1IiB3aWR0aD0iNDQiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjMWExYTJlIi8+CiAgPCEtLSBEb2xsYXIgc2lnbiAtLT4KICA8dGV4dCB4PSI1MCIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwZDRhYSI+UiQ8L3RleHQ+CiAgPCEtLSBDYWxjdWxhdG9yIGJ1dHRvbnMgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjQ1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTkiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjY4IiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNDEiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1OSIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNjgiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI2NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI2OCIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+Cjwvc3ZnPg=="
+    />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/irpf/"
+    />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Calculadora de IRPF 2027: completa ou simplificada",
+        "description": "Calculadora de IRPF 2027 (ano-calendário 2026): compare a declaração completa e a simplificada, com o redutor da Lei 15.270/2025, e veja se há restituição ou imposto a pagar.",
+        "url": "https://pedrosatin.github.io/simulacoes/irpf/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="irpf.css" />
+  </head>
+    <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../irpf/" class="site-nav__link" aria-current="page">Imposto de renda</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../irpf/" class="site-menu__link" aria-current="page">Imposto de renda</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+                <li><a href="../seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Imposto de renda</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">IRPF 2027: completa ou simplificada</h1>
+          <p class="lede">
+            Informe os rendimentos e as deduções de 2026. A calculadora compara
+            os dois modelos da declaração de 2027, com o redutor da Lei
+            15.270/2025, aponta o mais vantajoso e mostra se você tem
+            restituição ou imposto a pagar.
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="irForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Rendimentos de 2026</legend>
+
+              <div class="field">
+                <label class="field__label" for="irRendimentos"
+                  >Rendimentos tributáveis do ano</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="irRendimentos"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="irRendimentos-help"
+                  />
+                </div>
+                <span id="irRendimentos-help" class="field__hint"
+                  >Some os informes de rendimentos: salários, férias, aluguéis e
+                  outros tributáveis. O 13º e a PLR ficam de fora.</span
+                >
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="irPrevidencia"
+                    >Previdência oficial (INSS)</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="irPrevidencia"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="irPrevidencia-help"
+                    />
+                  </div>
+                  <span id="irPrevidencia-help" class="field__hint"
+                    >INSS ou regime próprio do ano, sem o do 13º.</span
+                  >
+                </div>
+                <div class="field">
+                  <label class="field__label" for="irIrrf"
+                    >Imposto retido na fonte</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="irIrrf"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="irIrrf-help"
+                    />
+                  </div>
+                  <span id="irIrrf-help" class="field__hint"
+                    >IRRF somado dos informes, sem o do 13º.</span
+                  >
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="irDependentes"
+                  >Dependentes</label
+                >
+                <div class="stepper" data-stepper>
+                  <button
+                    type="button"
+                    data-step="-1"
+                    aria-label="Remover dependente"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    id="irDependentes"
+                    min="0"
+                    max="20"
+                    value="0"
+                    aria-describedby="irDependentes-help"
+                  />
+                  <button
+                    type="button"
+                    data-step="1"
+                    aria-label="Adicionar dependente"
+                  >
+                    +
+                  </button>
+                </div>
+                <span id="irDependentes-help" class="field__hint"
+                  >Cada um deduz <span class="num">R$ 2.275,08</span> na
+                  completa.</span
+                >
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">
+                Deduções da declaração completa
+              </legend>
+              <details class="disclosure">
+                <summary>
+                  Deduções da completa
+                  <span class="disclosure__summary"
+                    >saúde, instrução, pensão, PGBL</span
+                  >
+                </summary>
+                <div class="disclosure__body field-row">
+                  <div class="field">
+                    <label class="field__label" for="irMedicas"
+                      >Despesas médicas</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="irMedicas"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="irMedicas-help"
+                      />
+                    </div>
+                    <span id="irMedicas-help" class="field__hint"
+                      >Sem limite: médicos, dentistas, plano de saúde. Tire o
+                      que foi reembolsado.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="irPensao"
+                      >Pensão alimentícia judicial</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="irPensao"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="irPensao-help"
+                      />
+                    </div>
+                    <span id="irPensao-help" class="field__hint"
+                      >Paga por decisão judicial ou escritura pública.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="irPgbl"
+                      >Previdência privada (PGBL)</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="irPgbl"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="irPgbl-help"
+                      />
+                    </div>
+                    <span id="irPgbl-help" class="field__hint"
+                      >Até 12% dos rendimentos, para quem paga INSS. VGBL não
+                      entra.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="irInstrucao0"
+                      >Instrução: você</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="irInstrucao0"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="irInstrucao-help"
+                        data-instrucao
+                      />
+                    </div>
+                    <span id="irInstrucao-help" class="field__hint"
+                      >Escola e faculdade, até
+                      <span class="num">R$ 3.561,50</span> por pessoa.</span
+                    >
+                  </div>
+                  <!-- Um campo por dependente, criado pelo JS -->
+                  <div id="irInstrucaoDependentes" class="ir-instrucao"></div>
+                </div>
+              </details>
+            </fieldset>
+
+            <p id="irError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="irTitle"
+            aria-live="polite"
+          >
+            <p id="irEmpty" class="result-empty">
+              Preencha os rendimentos e o imposto retido para comparar a
+              declaração completa e a simplificada e ver a restituição ou o
+              imposto a pagar.
+            </p>
+
+            <article id="irResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="irTitle" class="result__label">Declaração</h2>
+                <p id="irFigure" class="result__figure num fit-text">
+                  R$ 0,00
+                </p>
+                <p id="irContext" class="result__context"></p>
+              </div>
+
+              <table class="ledger comparison">
+                <caption class="eyebrow">
+                  Os dois modelos
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Item</span>
+                    </th>
+                    <th scope="col">
+                      Simplificada
+                      <span id="irSimplificadaTag" class="ledger__note" hidden
+                        >melhor</span
+                      >
+                    </th>
+                    <th scope="col">
+                      Completa
+                      <span id="irCompletaTag" class="ledger__note" hidden
+                        >melhor</span
+                      >
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Rendimentos</th>
+                    <td id="irSRendimentos"></td>
+                    <td id="irCRendimentos"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Deduções
+                      <span id="irDeducoesNote" class="ledger__note"></span>
+                    </th>
+                    <td id="irSDeducoes"></td>
+                    <td id="irCDeducoes"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Base de cálculo</th>
+                    <td id="irSBase"></td>
+                    <td id="irCBase"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Imposto pela tabela
+                    </th>
+                    <td id="irSTabela"></td>
+                    <td id="irCTabela"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Redutor
+                      <span class="ledger__note">Lei 15.270/2025</span>
+                    </th>
+                    <td id="irSRedutor"></td>
+                    <td id="irCRedutor"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Imposto devido</th>
+                    <td id="irSDevido"></td>
+                    <td id="irCDevido"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Retido na fonte</th>
+                    <td id="irSIrrf"></td>
+                    <td id="irCIrrf"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">
+                      Saldo
+                      <span class="ledger__note"
+                        >+ restituição, − a pagar</span
+                      >
+                    </th>
+                    <td id="irSSaldo"></td>
+                    <td id="irCSaldo"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <table id="irDeducoesTable" class="ledger">
+                <caption class="eyebrow">
+                  Deduções da completa
+                </caption>
+                <tbody>
+                  <tr id="irItemPrevidencia">
+                    <th scope="row">Previdência oficial</th>
+                    <td></td>
+                  </tr>
+                  <tr id="irItemDependentes">
+                    <th scope="row">
+                      Dependentes
+                      <span class="ledger__note"></span>
+                    </th>
+                    <td></td>
+                  </tr>
+                  <tr id="irItemMedicas">
+                    <th scope="row">Despesas médicas</th>
+                    <td></td>
+                  </tr>
+                  <tr id="irItemInstrucao">
+                    <th scope="row">
+                      Instrução
+                      <span class="ledger__note"></span>
+                    </th>
+                    <td></td>
+                  </tr>
+                  <tr id="irItemPensao">
+                    <th scope="row">Pensão alimentícia</th>
+                    <td></td>
+                  </tr>
+                  <tr id="irItemPgbl">
+                    <th scope="row">
+                      PGBL
+                      <span class="ledger__note"></span>
+                    </th>
+                    <td></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    <td id="irDeducoesTotal"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p
+                id="irWarning"
+                class="note note--warn"
+                data-label="Aviso"
+                role="status"
+              ></p>
+
+              <p class="note">
+                <span class="note__tag">Estimativa</span>
+                <span
+                  >A conta não substitui o
+                  <a
+                    href="https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/download/pgd/dirpf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >programa da Receita Federal</a
+                  >, que faz a apuração oficial. Ficam de fora o 13º, a PLR, os
+                  isentos, o ganho de capital, o exterior, o carnê-leão e o
+                  imposto mínimo das altas rendas; veja abaixo.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="tablesTitle">
+          <h2 id="tablesTitle" class="section__title">
+            Tabelas usadas no cálculo
+          </h2>
+          <!-- Linhas preenchidas pelo JS a partir das constantes de js/irpf.js -->
+          <div class="ref__grid">
+            <div>
+              <table class="ref-table">
+                <caption>
+                  Tabela progressiva anual (ano-calendário 2026)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Base de cálculo</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Dedução</th>
+                  </tr>
+                </thead>
+                <tbody id="irBrackets"></tbody>
+              </table>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  Limites das deduções
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Dedução</th>
+                    <th scope="col">Limite anual</th>
+                  </tr>
+                </thead>
+                <tbody id="irLimits"></tbody>
+              </table>
+            </div>
+
+            <div class="ref__wide">
+              <table class="ref-table ir-reduction">
+                <caption>
+                  Redutor anual (Lei 15.270/2025)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rendimentos tributáveis</th>
+                    <th scope="col">Redução do imposto</th>
+                  </tr>
+                </thead>
+                <tbody id="irReduction"></tbody>
+              </table>
+              <p class="ref__source">
+                A redução nunca passa do imposto calculado pela tabela. Fonte:
+                <a
+                  href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >tabelas de 2026 da Receita Federal</a
+                >, para o exercício 2027.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              Na declaração simplificada, um desconto de 20% dos rendimentos
+              tributáveis, até R$ 17.640,00, substitui todas as deduções. Na
+              completa, entram as deduções legais: previdência oficial,
+              R$ 2.275,08 por dependente, despesas médicas sem limite, instrução
+              até R$ 3.561,50 por pessoa, pensão alimentícia judicial e PGBL até
+              12% dos rendimentos, só para quem também contribui ao INSS ou a
+              regime próprio.
+            </p>
+            <p>
+              Em cada modelo, os rendimentos menos as deduções formam a base de
+              cálculo, e a tabela progressiva anual dá o imposto. A partir da
+              declaração de 2027, a Lei 15.270/2025 reduz esse imposto conforme
+              os rendimentos tributáveis, não a base: quem recebeu até
+              R$ 60.000,00 no ano tem até R$ 2.694,15 de redução, o que zera o
+              imposto na simplificada; entre R$ 60.000,01 e R$ 88.200,00, a
+              redução diminui em linha reta até zerar.
+            </p>
+            <p>
+              O modelo recomendado é o de menor imposto devido; no empate, a
+              simplificada, que é mais fácil de preencher. A diferença entre o
+              imposto retido na fonte durante o ano e o imposto devido é a
+              restituição, quando positiva, ou o imposto a pagar.
+            </p>
+            <p>
+              Fontes:
+              <a
+                href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Lei 15.270/2025</a
+              >,
+              <a
+                href="https://www.planalto.gov.br/ccivil_03/leis/l9250.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Lei 9.250/1995, arts. 8º, 10 e 11-A</a
+              >,
+              <a
+                href="https://www.planalto.gov.br/ccivil_03/leis/l9532.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Lei 9.532/1997, art. 11</a
+              >
+              e
+              <a
+                href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026"
+                target="_blank"
+                rel="noopener noreferrer"
+                >tabelas de 2026 da Receita Federal</a
+              >.
+            </p>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="scopeTitle">
+          <div class="prose">
+            <h2 id="scopeTitle">O que fica de fora</h2>
+            <p>
+              A calculadora cobre os rendimentos tributáveis sujeitos ao ajuste
+              anual. Não entram:
+            </p>
+            <ul class="list">
+              <li>
+                o imposto mínimo de quem recebe mais de R$ 600.000,00 no ano
+                (IRPFM, Lei 15.270/2025), que soma até os rendimentos isentos;
+              </li>
+              <li>
+                os rendimentos de tributação exclusiva na fonte, como o 13º
+                salário e a PLR, que não mudam o ajuste;
+              </li>
+              <li>o ganho de capital na venda de bens e de ações;</li>
+              <li>
+                os rendimentos isentos, como poupança, LCI e LCA, e a parcela
+                isenta de aposentadoria de quem tem 65 anos ou mais;
+              </li>
+              <li>os rendimentos recebidos acumuladamente (RRA);</li>
+              <li>
+                os rendimentos do exterior e os de pessoa física, pagos pelo
+                carnê-leão;
+              </li>
+              <li>o livro-caixa de autônomos;</li>
+              <li>
+                as despesas de instrução e médicas dos alimentandos, que a
+                declaração aceita na completa.
+              </li>
+            </ul>
+            <p>
+              Para declarar, use o
+              <a
+                href="https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/download/pgd/dirpf"
+                target="_blank"
+                rel="noopener noreferrer"
+                >programa da Receita Federal</a
+              >
+              ou a declaração pré-preenchida no
+              <a
+                href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Meu Imposto de Renda</a
+              >.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. O resultado é uma estimativa e não substitui o
+          programa da Receita Federal, que faz a apuração oficial da
+          declaração.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/irpf.js"></script>
+    <script src="irpf.js"></script>
+  </body>
+</html>
