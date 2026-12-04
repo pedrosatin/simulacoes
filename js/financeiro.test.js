@@ -2,6 +2,7 @@ const {
   SERIES_BCB,
   aliquotaIRRegressivo,
   taxaMensalDeAnual,
+  taxaMensalDoCDI,
   valorAplicarHoje,
   detalharAplicacao,
   valorPresenteLiquido,
@@ -162,6 +163,31 @@ describe('detalharAplicacao', () => {
   })
 })
 
+describe('taxaMensalDoCDI', () => {
+  it('aplica o percentual sobre a taxa diária do CDI (metodologia do DI)', () => {
+    // CDI 13,65%: d = 1,1365^(1/252) − 1 = 0,0508073% ao dia.
+    // 120%: (1 + 1,2 d)^252 − 1 = 16,5950% a.a., e não 13,65 × 1,2 = 16,38%.
+    const d = Math.pow(1.1365, 1 / 252) - 1
+    const mensal = taxaMensalDoCDI(0.1365, 1.2)
+    expect(mensal).toBeCloseTo(Math.pow(1 + 1.2 * d, 21) - 1, 15)
+    expect((Math.pow(1 + mensal, 12) - 1) * 100).toBeCloseTo(16.595, 3)
+  })
+
+  it('com 100% do CDI é a taxa mensal equivalente ao CDI anual', () => {
+    expect(taxaMensalDoCDI(0.1365, 1)).toBeCloseTo(
+      taxaMensalDeAnual(0.1365),
+      12,
+    )
+  })
+
+  it('12 × R$ 250 a 120% de um CDI de 13,65% custam R$ 2.808,34 hoje', () => {
+    // Com o percentual sobre a taxa anual (16,38% a.a.), seriam 2.810,57.
+    const i = taxaMensalDoCDI(0.1365, 1.2)
+    const custo = valorPresenteLiquido(fluxosDoParcelamento(12, 250), i)
+    expect(custo).toBeCloseTo(2808.34, 2)
+  })
+})
+
 describe('taxaImplicita', () => {
   it('acha a taxa de um fluxo único com tolerância de 1e-6', () => {
     // 1.000 daqui a 2 meses por 1.000 / 1,01^2 = 980,2960 hoje: 1% a.m.
@@ -210,6 +236,13 @@ describe('taxaImplicita', () => {
       100 / 110 - 1,
       6,
     )
+  })
+
+  it('amplia o limite superior quando a raiz passa de 100% a.m.', () => {
+    // R$ 250 em 1 mês antecipados por R$ 100: 250 / 100 − 1 = 150% a.m.
+    expect(taxaImplicita([{ valor: 250, mes: 1 }], 100)).toBeCloseTo(1.5, 9)
+    // 10.000 em 1 mês por 1: 999.900% a.m., acima do teto de 100.000%
+    expect(taxaImplicita([{ valor: 10000, mes: 1 }], 1)).toBeNaN()
   })
 
   it('devolve NaN sem raiz no intervalo', () => {
@@ -273,6 +306,21 @@ describe('fetchSerieBCB', () => {
       'valor não numérico',
       { ok: true, json: () => Promise.resolve([{ valor: 'x', data: '' }]) },
     ],
+    ...[
+      ['valor infinito', { valor: 'Infinity', data: '03/12/2026' }],
+      ['valor com sobra', { valor: '13.65oops', data: '03/12/2026' }],
+      ['valor vazio', { valor: '', data: '03/12/2026' }],
+      ['valor zero', { valor: '0', data: '03/12/2026' }],
+      ['valor negativo', { valor: '-1', data: '03/12/2026' }],
+      ['valor fora da faixa', { valor: '1365', data: '03/12/2026' }],
+      ['data ausente', { valor: '13.65' }],
+      ['data em outro formato', { valor: '13.65', data: '2026-12-03' }],
+      ['data inexistente', { valor: '13.65', data: '31/02/2026' }],
+      ['item nulo', null],
+    ].map(([nome, item]) => [
+      nome,
+      { ok: true, json: () => Promise.resolve([item]) },
+    ]),
   ])('usa o fallback com %s', async (_, response) => {
     global.fetch = jest.fn(() => Promise.resolve(response))
     const r = await fetchSerieBCB(SERIES_BCB.SELIC_META, { fallback: 15 })

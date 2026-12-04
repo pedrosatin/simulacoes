@@ -37,6 +37,22 @@ function taxaMensalDeAnual(anual) {
   return Math.pow(1 + anual, 1 / 12) - 1
 }
 
+/** Dias úteis num mês, na convenção base 252 (252 ÷ 12). */
+const DIAS_UTEIS_MES = 21
+
+/**
+ * Taxa mensal de uma aplicação que rende `percentual` do CDI. O percentual
+ * contratual incide sobre a taxa diária, como na metodologia do DI da B3:
+ *   d = (1 + CDI)^(1/252) − 1
+ *   mensal = (1 + d × percentual)^21 − 1
+ * Com percentual 1 (100%), é a mesma taxa de taxaMensalDeAnual(CDI).
+ * Exemplo: 120% de um CDI de 13,65% equivale a 16,5950% a.a., e não 16,38%.
+ */
+function taxaMensalDoCDI(cdiAnual, percentual) {
+  const diaria = Math.pow(1 + cdiAnual, 1 / 252) - 1
+  return Math.pow(1 + diaria * percentual, DIAS_UTEIS_MES) - 1
+}
+
 /**
  * Quanto aplicar hoje para resgatar `parcela` líquida de IR daqui a `meses`:
  *   x = P / [1 + ((1 + i)^k − 1) × (1 − IR(k × 30))]
@@ -100,12 +116,17 @@ function fluxosDoParcelamento(numero, valorParcela, { noAto = false } = {}) {
   }))
 }
 
+/** Maior taxa mensal que taxaImplicita procura: 100.000% ao mês. */
+const TAXA_IMPLICITA_MAX = 1000
+
 /**
  * Taxa mensal r que iguala o valor presente dos fluxos ao valor pago:
  *   Σ valor / (1 + r)^mes = valorPago
- * Resolvida por bisseção entre −90% e 100% ao mês. O valor presente cai
- * quando r sobe, então o sinal da diferença diz de que lado está a raiz.
- * Devolve NaN se não houver raiz nesse intervalo.
+ * Resolvida por bisseção a partir do intervalo de −90% a 100% ao mês. Se a
+ * raiz estiver acima de 100%, o limite superior dobra até achar a mudança de
+ * sinal, até TAXA_IMPLICITA_MAX. O valor presente cai quando r sobe, então o
+ * sinal da diferença diz de que lado está a raiz.
+ * Devolve NaN se não houver raiz entre −90% e o teto.
  */
 function taxaImplicita(fluxos, valorPago, { tolerancia = 1e-12 } = {}) {
   const diferenca = (r) =>
@@ -116,8 +137,17 @@ function taxaImplicita(fluxos, valorPago, { tolerancia = 1e-12 } = {}) {
   let alto = 1
   let fBaixo = diferenca(baixo)
   if (fBaixo === 0) return baixo
-  if (diferenca(alto) === 0) return alto
-  if (Math.sign(fBaixo) === Math.sign(diferenca(alto))) return NaN
+  let fAlto = diferenca(alto)
+  while (
+    Math.sign(fBaixo) === Math.sign(fAlto) &&
+    fAlto > 0 &&
+    alto < TAXA_IMPLICITA_MAX
+  ) {
+    alto = Math.min(alto * 2, TAXA_IMPLICITA_MAX)
+    fAlto = diferenca(alto)
+  }
+  if (fAlto === 0) return alto
+  if (Math.sign(fBaixo) === Math.sign(fAlto)) return NaN
 
   for (let i = 0; i < 200 && alto - baixo > tolerancia; i++) {
     const meio = (baixo + alto) / 2
@@ -133,6 +163,33 @@ function taxaImplicita(fluxos, valorPago, { tolerancia = 1e-12 } = {}) {
   return (baixo + alto) / 2
 }
 
+/** Faixa plausível de uma taxa de juros do SGS, em % a.a. */
+const BCB_FAIXA_TAXA = { min: 0, max: 100 }
+
+/** Número completo de uma resposta do SGS ("13.65"), ou NaN. */
+function numeroDoSGS(texto) {
+  if (typeof texto !== 'string' && typeof texto !== 'number') return NaN
+  const limpo = String(texto).trim()
+  if (limpo === '') return NaN
+  const valor = Number(limpo)
+  return Number.isFinite(valor) ? valor : NaN
+}
+
+/** true se `texto` for uma data de calendário válida em dd/mm/aaaa. */
+function dataDDMMAAAAValida(texto) {
+  const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(
+    typeof texto === 'string' ? texto : '',
+  )
+  if (!partes) return false
+  const [dia, mes, ano] = partes.slice(1).map(Number)
+  const data = new Date(ano, mes - 1, dia)
+  return (
+    data.getFullYear() === ano &&
+    data.getMonth() === mes - 1 &&
+    data.getDate() === dia
+  )
+}
+
 function hojeDDMMAAAA() {
   const hoje = new Date()
   const dd = String(hoje.getDate()).padStart(2, '0')
@@ -143,13 +200,16 @@ function hojeDDMMAAAA() {
 /**
  * Último valor de uma série do SGS do Banco Central, em % a.a. para as
  * séries de juros: { valor, data } com data em dd/mm/aaaa.
+ * O valor precisa ser um número completo (nada de "13.65abc" ou "Infinity")
+ * dentro de `faixa` (padrão: acima de 0 e até 100% a.a.), e a data precisa
+ * existir em dd/mm/aaaa.
  * Se a API falhar (rede, HTTP, formato ou tempo esgotado), devolve
  * { valor: fallback, data: hoje, fallback: true } e avisa no console.
  * O resultado, inclusive o de fallback, fica em cache por uma hora.
  */
 async function fetchSerieBCB(
   codigo,
-  { fallback, timeoutMs = BCB_TIMEOUT_MS } = {},
+  { fallback, timeoutMs = BCB_TIMEOUT_MS, faixa = BCB_FAIXA_TAXA } = {},
 ) {
   const cache = bcbCache.get(codigo)
   if (cache && Date.now() - cache.timestamp < BCB_CACHE_MS) {
@@ -173,9 +233,12 @@ async function fetchSerieBCB(
       throw new Error('Dados inválidos recebidos da API')
     }
 
-    const valor = parseFloat(dados[0].valor)
-    if (isNaN(valor)) {
+    const valor = numeroDoSGS(dados[0]?.valor)
+    if (!(valor > faixa.min && valor <= faixa.max)) {
       throw new Error('Valor inválido recebido da API')
+    }
+    if (!dataDDMMAAAAValida(dados[0].data)) {
+      throw new Error('Data inválida recebida da API')
     }
 
     resultado = { valor, data: dados[0].data }
@@ -202,6 +265,7 @@ const financeiro = {
   SERIES_BCB,
   aliquotaIRRegressivo,
   taxaMensalDeAnual,
+  taxaMensalDoCDI,
   valorAplicarHoje,
   detalharAplicacao,
   valorPresenteLiquido,
