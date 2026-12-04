@@ -128,13 +128,44 @@
       <div class="container site-header__inner">
         <a href="./" class="wordmark">Simulações</a>
         <nav class="site-nav" aria-label="Calculadoras">
-          <ul class="site-nav__list">
-            <li><a href="./salario-liquido/" class="site-nav__link">Salário líquido</a></li>
-            <li><a href="./rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
-            <li><a href="./juros-compostos/" class="site-nav__link">Juros compostos</a></li>
-            <li><a href="./a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
-            <li><a href="./regra-de-tres/" class="site-nav__link">Regra de três</a></li>
-          </ul>
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="./salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="./rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="./juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="./a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="./regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="./salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="./rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="./juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="./a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="./regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
         </nav>
       </div>
     </header>
@@ -153,68 +184,83 @@
           </p>
         </div>
 
-        <ol class="index" aria-label="Calculadoras">
-          <li class="index__item">
-            <a href="./salario-liquido/" class="index__link">
-              <span class="index__n" aria-hidden="true">01</span>
-              <span class="index__title">Salário líquido</span>
-              <span class="index__desc"
-                >Quanto sobra do bruto depois de INSS, IRRF e descontos da
-                folha.</span
-              >
-              <span class="index__tag">INSS · IRRF 2026</span>
-              <span class="index__go" aria-hidden="true">→</span>
-            </a>
-          </li>
-          <li class="index__item">
-            <a href="./rescisao-trabalhista/" class="index__link">
-              <span class="index__n" aria-hidden="true">02</span>
-              <span class="index__title">Rescisão trabalhista</span>
-              <span class="index__desc"
-                >Saldo, aviso prévio, férias, 13º e FGTS para cada tipo de
-                desligamento.</span
-              >
-              <span class="index__tag">CLT</span>
-              <span class="index__go" aria-hidden="true">→</span>
-            </a>
-          </li>
-          <li class="index__item">
-            <a href="./juros-compostos/" class="index__link">
-              <span class="index__n" aria-hidden="true">03</span>
-              <span class="index__title">Juros compostos</span>
-              <span class="index__desc"
-                >Quanto um valor rende com aportes mensais e quanto falta para
-                viver de renda.</span
-              >
-              <span class="index__tag">Investimentos</span>
-              <span class="index__go" aria-hidden="true">→</span>
-            </a>
-          </li>
-          <li class="index__item">
-            <a href="./a-vista-vs-parcelado/" class="index__link">
-              <span class="index__n" aria-hidden="true">04</span>
-              <span class="index__title">À vista ou parcelado</span>
-              <span class="index__desc"
-                >Se o desconto à vista compensa frente a deixar o dinheiro
-                rendendo no CDI, já com o IR.</span
-              >
-              <span class="index__tag">CDI BCB</span>
-              <span class="index__go" aria-hidden="true">→</span>
-            </a>
-          </li>
-          <li class="index__item">
-            <a href="./regra-de-tres/" class="index__link">
-              <span class="index__n" aria-hidden="true">05</span>
-              <span class="index__title">Regra de três e porcentagem</span>
-              <span class="index__desc"
-                >Proporção simples, aumento, desconto e variação
-                percentual.</span
-              >
-              <span class="index__tag">Matemática</span>
-              <span class="index__go" aria-hidden="true">→</span>
-            </a>
-          </li>
-        </ol>
+        <div class="index-groups">
+          <section class="index-group" aria-labelledby="index-trabalho">
+            <h2 id="index-trabalho" class="eyebrow index-group__title">Trabalho</h2>
+            <ol class="index" start="1">
+              <li class="index__item">
+                <a href="./salario-liquido/" class="index__link">
+                  <span class="index__n" aria-hidden="true">01</span>
+                  <span class="index__title">Salário líquido</span>
+                  <span class="index__desc"
+                    >Quanto sobra do bruto depois de INSS, IRRF e descontos da
+                    folha.</span
+                  >
+                  <span class="index__tag">INSS · IRRF 2026</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li class="index__item">
+                <a href="./rescisao-trabalhista/" class="index__link">
+                  <span class="index__n" aria-hidden="true">02</span>
+                  <span class="index__title">Rescisão trabalhista</span>
+                  <span class="index__desc"
+                    >Saldo, aviso prévio, férias, 13º e FGTS para cada tipo de
+                    desligamento.</span
+                  >
+                  <span class="index__tag">CLT</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
+            </ol>
+          </section>
+          <section class="index-group" aria-labelledby="index-dinheiro">
+            <h2 id="index-dinheiro" class="eyebrow index-group__title">Dinheiro</h2>
+            <ol class="index" start="3">
+              <li class="index__item">
+                <a href="./juros-compostos/" class="index__link">
+                  <span class="index__n" aria-hidden="true">03</span>
+                  <span class="index__title">Juros compostos</span>
+                  <span class="index__desc"
+                    >Quanto um valor rende com aportes mensais e quanto falta para
+                    viver de renda.</span
+                  >
+                  <span class="index__tag">Investimentos</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li class="index__item">
+                <a href="./a-vista-vs-parcelado/" class="index__link">
+                  <span class="index__n" aria-hidden="true">04</span>
+                  <span class="index__title">À vista ou parcelado</span>
+                  <span class="index__desc"
+                    >Se o desconto à vista compensa frente a deixar o dinheiro
+                    rendendo no CDI, já com o IR.</span
+                  >
+                  <span class="index__tag">CDI BCB</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
+            </ol>
+          </section>
+          <section class="index-group" aria-labelledby="index-matematica">
+            <h2 id="index-matematica" class="eyebrow index-group__title">Matemática</h2>
+            <ol class="index" start="5">
+              <li class="index__item">
+                <a href="./regra-de-tres/" class="index__link">
+                  <span class="index__n" aria-hidden="true">05</span>
+                  <span class="index__title">Regra de três e porcentagem</span>
+                  <span class="index__desc"
+                    >Proporção simples, aumento, desconto e variação
+                    percentual.</span
+                  >
+                  <span class="index__tag">Matemática</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
+            </ol>
+          </section>
+        </div>
       </div>
 
       <div class="container">
