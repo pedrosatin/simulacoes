@@ -189,3 +189,12 @@ describe('simularQuitacao: demais casos', () => {
     ).toBe(140)
   })
 })
+
+describe('simularQuitacao: arredondamento dos juros', () => {
+  it('rounds half a cent up instead of losing it to binary noise', () => {
+    // R$ 106,25 a 0,24% a.m. = R$ 0,255 de juros -> R$ 0,26.
+    const r = simularQuitacao([divida('A', 106.25, 0.0024, 0)], 200, AVALANCHE)
+    expect(r.totalJuros).toBe(0.26)
+    expect(r.totalPago).toBe(106.51)
+  })
+})

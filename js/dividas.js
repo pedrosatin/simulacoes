@@ -27,7 +27,10 @@ const SALDO_LIMITE = 1e14
 
 const emCentavos = (reais) => Math.round(reais * 100)
 const emReais = (centavos) => centavos / 100
-const jurosDoMes = (saldo, taxa) => Math.round(saldo * taxa)
+// toFixed(6) tira o ruído binário antes de arredondar: 10.625 centavos a
+// 0,24% dão 25,5 centavos, que viram 26, e não 25 por ser 25,4999... na memória.
+const jurosDoMes = (saldo, taxa) =>
+  Math.round(Number((saldo * taxa).toFixed(6)))
 
 /**
  * Quanto os mínimos pedem no primeiro mês: cada um limitado ao saldo já com
