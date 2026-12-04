@@ -110,22 +110,25 @@ const Utils = {
     return this.parseCurrencyInput(input.value)
   },
 
-  // Mostrar erro
+  // Mostrar erro. A mensagem tem classe própria: `.error` sozinho também
+  // marca inputs inválidos, e removê-la apagava o campo do formulário.
+  // Ela entra depois do botão, onde não empurra nenhum campo, e fica até o
+  // próximo envio: sumir sozinha depois de 5s movia a página sem o usuário
+  // ter feito nada.
   showError(message) {
-    const existingError = document.querySelector('.error')
-    if (existingError) {
-      existingError.remove()
-    }
+    this.clearError()
 
     const errorDiv = document.createElement('div')
-    errorDiv.className = 'error'
+    errorDiv.className = 'error form-error'
+    errorDiv.setAttribute('role', 'alert')
     errorDiv.textContent = message
 
-    elements.form.insertAdjacentElement('beforebegin', errorDiv)
+    elements.form.insertAdjacentElement('beforeend', errorDiv)
+  },
 
-    setTimeout(() => {
-      errorDiv.remove()
-    }, 5000)
+  // Remover a mensagem de erro do formulário, se houver
+  clearError() {
+    document.querySelector('.form-error')?.remove()
   },
 }
 
@@ -442,6 +445,7 @@ const SimulationController = {
   // Tratar envio do formulário
   async handleFormSubmit(e) {
     e.preventDefault()
+    Utils.clearError()
 
     if (!this.validateForm()) {
       return

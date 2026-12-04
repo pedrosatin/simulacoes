@@ -227,3 +227,11 @@
     font-size: 1.2rem;
   }
 }
+
+/* Mensagem de validação, logo abaixo do botão de calcular */
+.form-error {
+  margin-top: 16px;
+  color: #f44336;
+  font-size: 0.95rem;
+  text-align: center;
+}

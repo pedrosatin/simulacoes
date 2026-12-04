@@ -700,8 +700,7 @@ describe('SimulationController', () => {
     elements.installments.value = ''
     elements.form.className = ''
     elements.results.style.display = 'none'
-    const err = document.querySelector('.error')
-    if (err) err.remove()
+    Utils.clearError()
   })
 
   describe('validateForm', () => {
@@ -769,6 +768,31 @@ describe('SimulationController', () => {
       elements.installments.value = '10'
 
       expect(SimulationController.validateForm()).toBe(true)
+    })
+
+    it('should keep an input marked as invalid when showing the message', () => {
+      // O formulário real contém os inputs; no setup do Jest eles ficam fora.
+      elements.form.appendChild(elements.cashValue)
+      elements.cashValue.classList.add('error')
+
+      Utils.showError('Primeira mensagem')
+      Utils.showError('Segunda mensagem')
+
+      expect(elements.form.contains(elements.cashValue)).toBe(true)
+      expect(document.querySelectorAll('.form-error')).toHaveLength(1)
+      elements.cashValue.classList.remove('error')
+    })
+
+    it('should place the message after the form fields and keep it', () => {
+      jest.useFakeTimers()
+      Utils.showError('Mensagem')
+      jest.advanceTimersByTime(10000)
+
+      const message = document.querySelector('.form-error')
+      expect(message).not.toBeNull()
+      expect(message.parentElement).toBe(elements.form)
+      expect(elements.form.lastElementChild).toBe(message)
+      jest.useRealTimers()
     })
   })
 
