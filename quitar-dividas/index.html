@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Quitar dívidas: avalanche ou bola de neve</title>
+    <meta
+      name="description"
+      content="Liste suas dívidas, informe quanto pode pagar por mês e compare as estratégias avalanche e bola de neve: prazo, juros pagos e ordem de quitação."
+    />
+    <meta
+      name="keywords"
+      content="quitar dívidas, avalanche, bola de neve, rotativo do cartão, cheque especial, empréstimo consignado, calculadora de dívidas"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pedrosatin.github.io/simulacoes/quitar-dividas/" />
+    <meta property="og:title" content="Quitar dívidas: avalanche ou bola de neve" />
+    <meta
+      property="og:description"
+      content="Liste suas dívidas, informe quanto pode pagar por mês e compare as estratégias avalanche e bola de neve: prazo, juros pagos e ordem de quitação."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Online" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://pedrosatin.github.io/simulacoes/quitar-dividas/" />
+    <meta property="twitter:title" content="Quitar dívidas: avalanche ou bola de neve" />
+    <meta
+      property="twitter:description"
+      content="Liste suas dívidas, informe quanto pode pagar por mês e compare as estratégias avalanche e bola de neve: prazo, juros pagos e ordem de quitação."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/quitar-dividas/" />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Quitar dívidas: avalanche ou bola de neve",
+        "description": "Liste suas dívidas, informe quanto pode pagar por mês e compare as estratégias avalanche e bola de neve: prazo, juros pagos e ordem de quitação.",
+        "url": "https://pedrosatin.github.io/simulacoes/quitar-dividas/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="quitar-dividas.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link" aria-current="page">Quitar dívidas</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link" aria-current="page">Quitar dívidas</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Quitar dívidas</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Quitar dívidas: avalanche ou bola de neve</h1>
+          <p class="lede">
+            Liste o que você deve, informe quanto consegue pagar por mês e veja
+            em quanto tempo quita tudo e quanto paga de juros em cada
+            estratégia.
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="debtForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Suas dívidas</legend>
+              <div id="debtList" class="debts"></div>
+              <button type="button" id="addDebt" class="btn debts__add">
+                Adicionar dívida
+              </button>
+              <span id="debtLimit" class="field__hint" role="status"></span>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Orçamento</legend>
+              <div class="field">
+                <label class="field__label" for="budget"
+                  >Quanto você paga por mês, no total</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="budget"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    aria-describedby="budget-help"
+                    required
+                  />
+                </div>
+                <span id="budget-help" class="field__hint"
+                  >Precisa cobrir a soma dos mínimos. O que passar disso é a
+                  sobra, que acelera uma dívida de cada vez. Cada mínimo fica
+                  fixo em reais na simulação; na fatura do cartão ele costuma
+                  cair junto com o saldo.</span
+                >
+              </div>
+            </fieldset>
+
+            <p id="debtError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="resultTitle"
+            aria-live="polite"
+          >
+            <p id="debtEmpty" class="result-empty">
+              Preencha as dívidas e o orçamento e compare para ver o prazo, os
+              juros e a ordem de quitação.
+            </p>
+
+            <article id="debtResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="resultTitle" class="result__label">
+                  Comparação das estratégias
+                </h2>
+                <p
+                  id="headline"
+                  class="result__verdict result__verdict--headline"
+                ></p>
+                <p id="headlineNote" class="result__context"></p>
+              </div>
+
+              <table class="ledger comparison">
+                <caption class="eyebrow">
+                  Avalanche e bola de neve
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Item</span>
+                    </th>
+                    <th scope="col">Avalanche</th>
+                    <th scope="col">Bola de neve</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      Prazo
+                      <span class="ledger__note">até quitar tudo</span>
+                    </th>
+                    <td id="avalancheMonths"></td>
+                    <td id="snowballMonths"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Juros pagos</th>
+                    <td id="avalancheInterest"></td>
+                    <td id="snowballInterest"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Primeira quitação
+                    </th>
+                    <td id="avalancheFirst"></td>
+                    <td id="snowballFirst"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total pago</th>
+                    <td id="avalancheTotal"></td>
+                    <td id="snowballTotal"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div class="result__body">
+                <h3 class="eyebrow">Ordem de quitação, avalanche</h3>
+                <ol id="avalancheOrder" class="payoff"></ol>
+                <h3 class="eyebrow payoff__title">
+                  Ordem de quitação, bola de neve
+                </h3>
+                <ol id="snowballOrder" class="payoff"></ol>
+              </div>
+
+              <p
+                id="debtWarning"
+                class="note note--warn"
+                data-label="Atenção"
+              ></p>
+            </article>
+          </section>
+        </div>
+
+        <section
+          id="timelineSection"
+          class="section timeline"
+          aria-labelledby="timelineTitle"
+          hidden
+        >
+          <h2 id="timelineTitle" class="section__title">Linha do tempo</h2>
+          <div class="choice" role="group" aria-label="Estratégia da tabela">
+            <button type="button" data-strategy="avalanche" aria-pressed="true">
+              Avalanche
+            </button>
+            <button
+              type="button"
+              data-strategy="bola-de-neve"
+              aria-pressed="false"
+            >
+              Bola de neve
+            </button>
+          </div>
+          <h3 id="tableTitle" class="timeline__title"></h3>
+          <div
+            id="timelineScroll"
+            class="table-scroll"
+            role="region"
+            aria-labelledby="tableTitle"
+            tabindex="0"
+          >
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th id="periodHeader" scope="col">Mês</th>
+                  <th scope="col">Pago</th>
+                  <th scope="col">Juros</th>
+                  <th scope="col">Saldo</th>
+                  <th scope="col">Quitou</th>
+                </tr>
+              </thead>
+              <tbody id="timelineBody"></tbody>
+            </table>
+          </div>
+          <p class="ref__source">
+            Valores em reais. O saldo é a soma do que ainda falta no fim do
+            período.
+          </p>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>A cada mês, nesta ordem:</p>
+            <ul>
+              <li>o saldo de cada dívida é multiplicado por (1 + juros ao mês);</li>
+              <li>cada dívida recebe o pagamento mínimo, limitado ao saldo;</li>
+              <li>
+                o que resta do orçamento vai para uma dívida só, a dívida-alvo.
+                Se ela acabar, o restante segue para a próxima no mesmo mês.
+              </li>
+            </ul>
+            <p>
+              O orçamento e cada pagamento mínimo ficam iguais todos os meses,
+              em reais. No cartão, o mínimo da fatura costuma ser um percentual
+              do saldo e cai com ele, o que muda a sobra; aqui ele não muda.
+              Quando uma dívida é quitada,
+              o mínimo que ia para ela passa a reforçar a sobra, nas duas
+              estratégias.
+            </p>
+            <h2>Avalanche e bola de neve</h2>
+            <p>
+              Na avalanche, o alvo é a dívida de maior juros. No empate, a de
+              menor saldo. É a ordem que ataca primeiro o dinheiro mais caro.
+            </p>
+            <p>
+              Na bola de neve, o alvo é a dívida de menor saldo, e ele não muda
+              até ela ser quitada. No empate, vale a de maior juros. O saldo
+              que decide é o do começo do mês, antes dos juros. A primeira
+              quitação costuma chegar antes, em geral ao preço de mais juros.
+              Se o empate for total, vale a ordem em que você listou.
+            </p>
+            <p>
+              Os valores são contados em centavos e os juros de cada dívida são
+              arredondados todo mês. A simulação para em 600 meses (50 anos): se
+              ainda houver saldo, a dívida é mostrada como não quitada.
+            </p>
+            <h2>Rotativo do cartão</h2>
+            <p>
+              Em dívidas de rotativo e de parcelamento de fatura
+              <a
+                href="https://www.gov.br/secom/pt-br/acompanhe-a-secom/noticias/2024/01/novo-teto-de-juros-do-cartao-de-credito-passa-a-valer-a-partir-desta-quarta"
+                target="_blank"
+                rel="noopener noreferrer"
+                >contraídas a partir de 03/01/2024</a
+              >, o total de juros e encargos não pode passar do valor original da
+              dívida, ou seja, 100% dele. É o que fixam a
+              <a
+                href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14690.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Lei 14.690/2023, art. 28</a
+              >, e a
+              <a
+                href="https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20CMN&amp;numero=5112"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Resolução CMN 5.112/2023</a
+              >.
+            </p>
+            <p>
+              A calculadora não aplica esse teto. Ele é contado sobre o valor
+              que entrou no rotativo ou no parcelamento e considera o que já foi
+              cobrado desde então, e o saldo de hoje não informa nenhum dos
+              dois. Se a simulação mostrar, para o cartão, juros que somados aos
+              já cobrados passam do valor original, o excesso não é devido:
+              confira na fatura e com o emissor.
+            </p>
+            <h2>O que fica de fora</h2>
+            <ul>
+              <li>
+                renegociação com desconto, como o Desenrola e os feirões de
+                dívidas;
+              </li>
+              <li>multa e juros de mora de dívidas em atraso;</li>
+              <li>IOF, tarifas e seguros;</li>
+              <li>
+                desconto por antecipar parcelas: o saldo informado é tratado
+                como o valor para quitar hoje, e a sobra o abate direto.
+              </li>
+            </ul>
+            <p>
+              Antes de trocar uma dívida por outra, compare o custo efetivo
+              total (CET) das propostas, que junta juros, impostos, tarifas e
+              seguros.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <template id="debtTemplate">
+      <fieldset class="debt">
+        <legend class="debt__legend"></legend>
+        <div class="field">
+          <label class="field__label" data-for="name">Nome</label>
+          <div class="input">
+            <input
+              type="text"
+              data-field="name"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="Opcional"
+            />
+          </div>
+        </div>
+        <div class="debt__values">
+          <div class="field">
+            <label class="field__label" data-for="balance">Saldo devedor</label>
+            <div class="input">
+              <span class="input__affix" aria-hidden="true">R$</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                data-field="balance"
+                data-money
+                placeholder="0,00"
+                autocomplete="off"
+                required
+              />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" data-for="rate">Juros ao mês</label>
+            <div class="input">
+              <input
+                type="text"
+                inputmode="decimal"
+                data-field="rate"
+                placeholder="0,00"
+                autocomplete="off"
+                required
+              />
+              <span class="input__affix input__affix--end" aria-hidden="true"
+                >%</span
+              >
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" data-for="minimum"
+              >Pagamento mínimo</label
+            >
+            <div class="input">
+              <span class="input__affix" aria-hidden="true">R$</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                data-field="minimum"
+                data-money
+                placeholder="0,00"
+                autocomplete="off"
+                required
+              />
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn--ghost debt__remove">
+          Remover
+        </button>
+      </fieldset>
+    </template>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e não são proposta de
+          crédito nem de renegociação. Confira os saldos e as taxas com cada
+          credor.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/dividas.js"></script>
+    <script src="quitar-dividas.js"></script>
+  </body>
+</html>

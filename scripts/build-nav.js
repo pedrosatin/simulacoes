@@ -40,6 +40,7 @@ const GROUPS = [
       { dir: 'renda-fixa', label: 'Renda fixa' },
       { dir: 'financiamento', label: 'Financiamento' },
       { dir: 'correcao-inflacao', label: 'Correção pela inflação' },
+      { dir: 'quitar-dividas', label: 'Quitar dívidas' },
     ],
   },
   {
