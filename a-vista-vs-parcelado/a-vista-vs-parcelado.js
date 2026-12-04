@@ -611,7 +611,14 @@ const SimulationController = {
 
     // Mostrar resultados
     elements.results.style.display = 'block'
-    elements.results.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // Sem rolagem animada para quem pediu menos movimento
+    const reduceMotion = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    elements.results.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    })
   },
 }
 

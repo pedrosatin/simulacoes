@@ -205,9 +205,6 @@ class RegraDeTresCalculadora {
 
     // Exibir resultado formatado
     resultadoInput.value = this.formatNumber(resultado)
-
-    // Adicionar animação visual
-    this.animateResult(resultadoInput)
   }
 
   /**
@@ -298,9 +295,6 @@ class RegraDeTresCalculadora {
     if (this.elements.resultadoPorcentagem) {
       this.elements.resultadoPorcentagem.textContent =
         this.formatNumber(porcentagem, 1) + '%'
-
-      // Animar resultado
-      this.animateResult(this.elements.resultadoPorcentagem)
     }
 
     // Atualizar explicação
@@ -310,18 +304,6 @@ class RegraDeTresCalculadora {
         2,
       )} representa ${this.formatNumber(porcentagem, 1)}% de ${this.formatNumber(valorTotal, 2)}`
     }
-  }
-
-  /**
-   * Animar resultado quando calculado
-   */
-  animateResult(element) {
-    element.style.transform = 'scale(1.05)'
-    element.style.transition = 'transform 0.2s ease'
-
-    setTimeout(() => {
-      element.style.transform = 'scale(1)'
-    }, 200)
   }
 }
 

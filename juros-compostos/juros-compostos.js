@@ -218,7 +218,14 @@ class JurosCompostosCalculadora {
     if (el) {
       el.style.display = 'block'
       if (typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+        // Sem rolagem animada para quem pediu menos movimento
+        const reduceMotion = window.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        ).matches
+        el.scrollIntoView({
+          behavior: reduceMotion ? 'auto' : 'smooth',
+          block: 'nearest',
+        })
       }
     }
   }

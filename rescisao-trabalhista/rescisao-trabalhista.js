@@ -578,8 +578,11 @@ function displayResults(verbas, periodo, dados) {
   // Atualiza observações específicas do tipo de rescisão
   updateObservations(dados)
 
-  // Scroll para o resultado
-  resultSection.scrollIntoView({ behavior: 'smooth' })
+  // Scroll para o resultado, sem animação para quem pediu menos movimento
+  const reduceMotion = window.matchMedia?.(
+    '(prefers-reduced-motion: reduce)',
+  ).matches
+  resultSection.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })
 }
 
 /**
