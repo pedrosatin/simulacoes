@@ -11,6 +11,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - **Regra de Três** (`regra-de-tres/`): a simple/compound rule-of-three (cross-multiplication) calculator for proportions and percentages.
 - **Juros Compostos** (`juros-compostos/`): projects compound interest and investment growth over time, with optional monthly contributions.
 - **À Vista vs Parcelado** (`a-vista-vs-parcelado/`): compares paying in cash versus in installments, assuming the money stays invested at a percentage of the CDI and pays each installment on its due date, net of the regressive income tax. Also checks whether an early-payment discount on the last installments is worth it.
+- **Financiamento SAC × Price** (`financiamento/`): compares the two amortization systems for a home or car loan, with first and last installment, total interest, an approximate total effective cost (CET), and the amortization table. Annual rates can be entered as effective or nominal, and an optional assumed monthly TR indexes the balance.
 
 ## Stack
 
@@ -20,7 +21,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - Node.js 24 (see `.nvmrc`)
 - GitHub Actions for CI (tests, lint, format check, nav check) and deployment to GitHub Pages
 
-Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator; component behavior that needs JavaScript (the stepper) lives in `js/ui.js`; financial math (regressive income tax, monthly rates, present value net of tax, implied rate) and the Banco Central rate lookup live in `js/financeiro.js`. Design tokens (light and dark themes, type, spacing, motion) live in `assets/tokens.css`, and `assets/global.css` holds the shared components and reads only the semantic tokens. The header shared across the home and the five calculators is generated from a single source by `scripts/build-nav.js`.
+Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator; component behavior that needs JavaScript (the stepper) lives in `js/ui.js`; financial math (regressive income tax, monthly rates, present value net of tax, implied rate, SAC and Price tables, total effective cost) and the Banco Central rate lookup live in `js/financeiro.js`. Design tokens (light and dark themes, type, spacing, motion) live in `assets/tokens.css`, and `assets/global.css` holds the shared components and reads only the semantic tokens. The header shared across the home and the calculators is generated from a single source by `scripts/build-nav.js`.
 
 ## Running locally
 

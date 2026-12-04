@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Financiamento SAC × Price: simulador de imóvel e veículo</title>
+    <meta
+      name="description"
+      content="Compare SAC e Tabela Price para financiar imóvel ou veículo: primeira e última parcela, total de juros, custo efetivo total e a tabela de amortização mês a mês."
+    />
+    <meta
+      name="keywords"
+      content="simulador de financiamento, SAC, tabela Price, amortização, CET, financiamento imobiliário, financiamento de veículo"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pedrosatin.github.io/simulacoes/financiamento/" />
+    <meta property="og:title" content="Financiamento SAC × Price: simulador de imóvel e veículo" />
+    <meta
+      property="og:description"
+      content="Compare SAC e Tabela Price para financiar imóvel ou veículo: primeira e última parcela, total de juros, custo efetivo total e a tabela de amortização mês a mês."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Online" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://pedrosatin.github.io/simulacoes/financiamento/" />
+    <meta property="twitter:title" content="Financiamento SAC × Price: simulador de imóvel e veículo" />
+    <meta
+      property="twitter:description"
+      content="Compare SAC e Tabela Price para financiar imóvel ou veículo: primeira e última parcela, total de juros, custo efetivo total e a tabela de amortização mês a mês."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/financiamento/" />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Financiamento SAC × Price: simulador de imóvel e veículo",
+        "description": "Compare SAC e Tabela Price para financiar imóvel ou veículo: primeira e última parcela, total de juros, custo efetivo total e a tabela de amortização mês a mês.",
+        "url": "https://pedrosatin.github.io/simulacoes/financiamento/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="financiamento.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../financiamento/" class="site-nav__link" aria-current="page">Financiamento</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../financiamento/" class="site-menu__link" aria-current="page">Financiamento</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Financiamento</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Financiamento: SAC × Price</h1>
+          <p class="lede">
+            Compare os dois sistemas de amortização para o mesmo valor, taxa e
+            prazo, de um imóvel ou de um veículo, e veja a tabela mês a mês.
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="loanForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Dados do financiamento</legend>
+
+              <div class="field">
+                <label class="field__label" for="assetValue">Valor do bem</label>
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="assetValue"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    aria-describedby="assetValue-help"
+                    required
+                  />
+                </div>
+                <span id="assetValue-help" class="field__hint"
+                  >Preço do imóvel ou do veículo.</span
+                >
+              </div>
+              <div class="field">
+                <label class="field__label" for="downPayment">Entrada</label>
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="downPayment"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    aria-describedby="downPayment-help"
+                  />
+                </div>
+                <span id="downPayment-help" class="field__hint"
+                  >Opcional. O financiado é o valor do bem menos a entrada.</span
+                >
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="rate">Taxa de juros</label>
+                <div class="rate-row">
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="rate"
+                      placeholder="11,00"
+                      autocomplete="off"
+                      required
+                      aria-describedby="rate-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <select
+                    id="ratePeriod"
+                    class="select"
+                    aria-label="Período da taxa"
+                  >
+                    <option value="ano" selected>ao ano</option>
+                    <option value="mes">ao mês</option>
+                  </select>
+                </div>
+                <span id="rate-help" class="field__hint"
+                  >Juros do contrato, sem seguros nem tarifas.</span
+                >
+                <span
+                  id="ratePreview"
+                  class="field__hint num rate-preview"
+                  aria-live="polite"
+                  hidden
+                ></span>
+              </div>
+
+              <div id="conventionField" class="field">
+                <label class="field__label" for="rateConvention"
+                  >Taxa anual informada</label
+                >
+                <select
+                  id="rateConvention"
+                  class="select"
+                  aria-describedby="rateConvention-help"
+                >
+                  <option value="efetiva" selected>efetiva</option>
+                  <option value="nominal">nominal</option>
+                </select>
+                <span id="rateConvention-help" class="field__hint"
+                  >No contrato aparecem as duas; a nominal dividida por 12 dá a
+                  taxa do mês.</span
+                >
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="term">Prazo</label>
+                <div class="input">
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    id="term"
+                    placeholder="360"
+                    min="1"
+                    max="420"
+                    required
+                    aria-describedby="term-help"
+                  />
+                  <span
+                    class="input__affix input__affix--end"
+                    aria-hidden="true"
+                    >meses</span
+                  >
+                </div>
+                <span id="term-help" class="field__hint"
+                  >De 1 a 420. Trinta anos são 360 meses.</span
+                >
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">Custos mensais e TR, opcionais</legend>
+              <details class="disclosure">
+                <summary>
+                  Custos mensais e TR
+                  <span class="disclosure__summary"
+                    >seguros, administração e TR</span
+                  >
+                </summary>
+                <div class="disclosure__body field-row">
+                <div class="field">
+                  <label class="field__label" for="insurance">Seguros MIP e DFI</label>
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="insurance"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="insurance-help"
+                    />
+                  </div>
+                  <span id="insurance-help" class="field__hint"
+                    >Valor por mês, somado a cada parcela.</span
+                  >
+                </div>
+                <div class="field">
+                  <label class="field__label" for="adminFee">Taxa de administração</label>
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="adminFee"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="adminFee-help"
+                    />
+                  </div>
+                  <span id="adminFee-help" class="field__hint"
+                    >Valor por mês, se o contrato cobrar.</span
+                  >
+                </div>
+                <div class="field">
+                  <label class="field__label" for="trRate">TR presumida ao mês (%)</label>
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="trRate"
+                      value="0"
+                      autocomplete="off"
+                      aria-describedby="trRate-help trLast"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <span id="trRate-help" class="field__hint"
+                    >Só para contrato com TR. A mesma em todos os meses.</span
+                  >
+                  <span id="trLast" class="field__hint" hidden></span>
+                </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <p id="loanError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="resultTitle"
+            aria-live="polite"
+          >
+            <p id="loanEmpty" class="result-empty">
+              Preencha o valor, a taxa e o prazo e compare para ver as parcelas,
+              os juros e o custo efetivo de cada sistema.
+            </p>
+
+            <article id="loanResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="resultTitle" class="result__label">
+                  Comparação dos sistemas
+                </h2>
+                <p
+                  id="headline"
+                  class="result__verdict result__verdict--headline"
+                ></p>
+                <p class="result__context">
+                  <strong id="financedValue" class="num"></strong> financiados
+                  em <strong id="termValue" class="num"></strong> a
+                  <span id="rateValue" class="num"></span>.
+                  <span id="headlineNote"></span>
+                </p>
+              </div>
+
+              <table class="ledger comparison">
+                <caption class="eyebrow">
+                  SAC e Price
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Item</span>
+                    </th>
+                    <th scope="col">SAC</th>
+                    <th scope="col">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      Primeira parcela
+                    </th>
+                    <td id="sacFirst"></td>
+                    <td id="priceFirst"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Última parcela
+                    </th>
+                    <td id="sacLast"></td>
+                    <td id="priceLast"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Total de juros
+                    </th>
+                    <td id="sacInterest"></td>
+                    <td id="priceInterest"></td>
+                  </tr>
+                  <tr id="costsRow" hidden>
+                    <th scope="row">
+                      Seguros e taxas
+                    </th>
+                    <td id="sacCosts"></td>
+                    <td id="priceCosts"></td>
+                  </tr>
+                  <tr id="trRow" hidden>
+                    <th scope="row">
+                      Correção pela TR
+                    </th>
+                    <td id="sacTR"></td>
+                    <td id="priceTR"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      CET ao ano
+                      <span class="ledger__note">aproximado</span>
+                    </th>
+                    <td id="sacCetYear"></td>
+                    <td id="priceCetYear"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      CET ao mês
+                      <span class="ledger__note">aproximado</span>
+                    </th>
+                    <td id="sacCetMonth"></td>
+                    <td id="priceCetMonth"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">
+                      Total pago
+                      <span class="ledger__note">sem a entrada</span>
+                    </th>
+                    <td id="sacTotal"></td>
+                    <td id="priceTotal"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">TR</span>
+                <span
+                  >Contratos com TR, como parte dos da
+                  <a
+                    href="https://www.caixa.gov.br/voce/habitacao/financiamento/perguntas-frequentes/Paginas/default.aspx"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Caixa</a
+                  >, corrigem o saldo devedor todo mês, antes da amortização.
+                  <span id="trNote"></span
+                ></span>
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section
+          id="amortizationSection"
+          class="section amortization"
+          aria-labelledby="amortizationTitle"
+          hidden
+        >
+          <h2 id="amortizationTitle" class="section__title">
+            Tabela de amortização
+          </h2>
+          <div
+            class="segmented page-tabs"
+            role="tablist"
+            aria-label="Sistema de amortização"
+          >
+            <button
+              type="button"
+              class="tab-button active"
+              role="tab"
+              id="tabSAC"
+              aria-controls="amortizationPanel"
+              aria-selected="true"
+              data-system="sac"
+            >
+              SAC
+            </button>
+            <button
+              type="button"
+              class="tab-button"
+              role="tab"
+              id="tabPrice"
+              aria-controls="amortizationPanel"
+              aria-selected="false"
+              data-system="price"
+            >
+              Price
+            </button>
+          </div>
+
+          <div id="amortizationPanel" role="tabpanel" aria-labelledby="tabSAC">
+            <div id="yearlyBlock" class="amortization__block" hidden>
+              <h3 id="yearlyTitle" class="amortization__title">
+                Resumo por ano
+              </h3>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-labelledby="yearlyTitle"
+                tabindex="0"
+              >
+                <table class="ref-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ano</th>
+                      <th scope="col">Pago</th>
+                      <th scope="col">Juros</th>
+                      <th scope="col">Amortização</th>
+                      <th id="yearlyTrHeader" scope="col" hidden>TR</th>
+                      <th scope="col">Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="yearlyBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="amortization__block">
+              <h3 id="monthlyTitle" class="amortization__title">Mês a mês</h3>
+              <div
+                id="monthlyScroll"
+                class="table-scroll"
+                role="region"
+                aria-labelledby="monthlyTitle"
+                tabindex="0"
+              >
+                <table class="ref-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Mês</th>
+                      <th scope="col">Parcela</th>
+                      <th scope="col">Juros</th>
+                      <th scope="col">Amortização</th>
+                      <th id="costsHeader" scope="col" hidden>Custos</th>
+                      <th id="trHeader" scope="col" hidden>TR</th>
+                      <th scope="col">Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monthlyBody"></tbody>
+                </table>
+              </div>
+              <p class="ref__source">
+                Valores em reais. O saldo é o que resta depois do pagamento do
+                mês.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              Em toda parcela há duas partes: os juros do mês, que são o saldo
+              devedor vezes a taxa mensal i, e a amortização, que abate o saldo.
+              O valor financiado P é o preço do bem menos a entrada, e n é o
+              prazo em meses.
+            </p>
+            <p>
+              No SAC, a amortização é constante: A = P ÷ n. Os juros do mês k
+              são i × [P − (k − 1) × A], então a parcela A + juros cai todo mês.
+            </p>
+            <p>
+              Na Tabela Price, com TR zero, a parcela é constante: PMT = P × i ÷ [1 − (1 +
+              i)<sup>−n</sup>]. A amortização é PMT menos os juros e cresce a
+              cada mês. Como o saldo cai mais devagar que no SAC, os juros
+              somados são maiores, em troca de uma primeira parcela menor. Sem
+              juros, ou com uma parcela só, os dois sistemas dão o mesmo
+              resultado.
+            </p>
+            <p>
+              A taxa anual efetiva vira mensal por capitalização composta: i =
+              (1 + a)<sup>1/12</sup> − 1. A taxa anual nominal é dividida por
+              12: i = a ÷ 12. Assim, 12% ao ano são 0,9489% ao mês se a taxa for
+              efetiva e 1% se for nominal. Contratos imobiliários costumam
+              informar as duas: escolha a que corresponde ao número digitado.
+            </p>
+            <p>
+              Os valores são arredondados ao centavo e a última parcela quita o
+              resíduo, por isso ela pode diferir em centavos ou, em prazos
+              longos no SAC, em poucos reais.
+            </p>
+            <h2>Custo efetivo total</h2>
+            <p>
+              O CET aproximado é a taxa mensal r que iguala o valor liberado à
+              soma das parcelas, com os custos, trazidas a hoje: P = Σ
+              parcela<sub>k</sub> ÷ (1 + r)<sup>k</sup>. Ao ano, é
+              (1 + r)<sup>12</sup> − 1. Sem custos adicionais e com TR zero, ele
+              é a própria taxa de juros; com TR, ele inclui a correção do
+              saldo. O CET do banco também inclui IOF, tarifas e seguros que
+              variam com o saldo e a idade, e conta os dias corridos de cada
+              parcela: peça a planilha dele antes de contratar.
+            </p>
+            <h2>Seguros e TR</h2>
+            <p>
+              Os seguros por morte e invalidez (MIP) e por danos ao imóvel (DFI)
+              e a taxa de administração entram aqui como um valor fixo por mês.
+              No contrato real, o MIP costuma mudar com o saldo e a idade.
+            </p>
+            <p>
+              Contratos com TR corrigem o saldo devedor todos os meses, antes de
+              a amortização ser abatida, como descreve a
+              <a
+                href="https://www.caixa.gov.br/voce/habitacao/financiamento/perguntas-frequentes/Paginas/default.aspx"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Caixa</a
+              >. A calculadora só inclui a TR se você informar uma TR presumida
+              ao mês. Nesse caso, a cada mês o saldo é multiplicado por (1 + TR)
+              antes dos juros; no SAC, a amortização passa a ser o saldo
+              corrigido dividido pelas parcelas que faltam, e na Price a parcela
+              é recalculada pelo saldo corrigido e pelo prazo restante. O total
+              pago e o CET passam a incluir essa correção. Os valores publicados
+              estão na
+              <a
+                href="https://api.bcb.gov.br/dados/serie/bcdata.sgs.7811/dados/ultimos/12?formato=json"
+                target="_blank"
+                rel="noopener noreferrer"
+                >série 7811 do Banco Central</a
+              >. Contratos prefixados não têm essa correção.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e não são proposta de
+          crédito. Para decidir, compare o CET informado por cada banco.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/financeiro.js"></script>
+    <script src="financiamento.js"></script>
+  </body>
+</html>

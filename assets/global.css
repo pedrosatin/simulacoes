@@ -211,12 +211,11 @@ a {
   white-space: nowrap;
 }
 
-/* Navegação: os links por grupo aparecem em linha quando cabem (telas a
-   partir de 1200px) e, abaixo disso, no menu "Calculadoras". O HTML traz
-   as duas formas (scripts/build-nav.js); o CSS mostra uma só. Ao passar
-   de 7 calculadoras, confira se a linha ainda cabe em 1200px.
-   Sem suporte a popover, o menu nunca aparece: os links ficam em linha,
-   com rolagem horizontal no header, em qualquer largura. */
+/* Navegação: o botão "Calculadoras" abre o menu em qualquer largura, porque
+   os links não cabem mais em linha no container. O HTML traz também a lista
+   em linha (scripts/build-nav.js), que é o recurso sem suporte a popover: o
+   menu nunca aparece e os links ficam no fluxo do header, com rolagem
+   horizontal. */
 .site-nav {
   display: flex;
   align-items: center;
@@ -410,20 +409,6 @@ a {
 @media (hover: hover) and (pointer: fine) {
   .site-menu__link:hover {
     color: var(--color-accent);
-  }
-}
-
-/* Telas largas: os grupos em linha no lugar do menu. Fica depois das
-   regras do menu para vencer na cascata. */
-@media (min-width: 1200px) {
-  .site-nav__inline {
-    display: flex;
-    align-items: center;
-  }
-
-  .site-menu__toggle,
-  .site-menu {
-    display: none;
   }
 }
 
