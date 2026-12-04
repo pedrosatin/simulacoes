@@ -144,9 +144,13 @@ describe('valorDaParcela (tabela de 2026)', () => {
     })
   })
 
-  it('arredonda a média ao centavo antes de escolher a faixa', () => {
-    expect(valorDaParcela(2222.174).faixa).toBe(1)
-    expect(valorDaParcela(2222.176).faixa).toBe(2)
+  it('escolhe a faixa pela média exata, e a tabela é contínua na fronteira', () => {
+    // 2.222,174 passa do limite da 1ª faixa: 80% dá 1.777,7392 e a 2ª faixa
+    // dá 1.777,74 + 50% de 0,004; as duas arredondam para R$ 1.777,74.
+    expect(valorDaParcela(2222.17).faixa).toBe(1)
+    expect(valorDaParcela(2222.174).faixa).toBe(2)
+    expect(valorDaParcela(2222.174).valor).toBe(1777.74)
+    expect(valorDaParcela(2222.176).valor).toBe(1777.74)
   })
 
   it('devolve null sem média positiva', () => {
@@ -159,8 +163,16 @@ describe('valorDaParcela (tabela de 2026)', () => {
 describe('mediaDosSalarios', () => {
   it('tira a média aritmética ao centavo', () => {
     expect(mediaDosSalarios([3000, 3200, 3400])).toBe(3200)
-    expect(mediaDosSalarios([1000, 1000, 1000.01])).toBe(1000)
+    expect(mediaDosSalarios([1000, 1000, 1000.01])).toBeCloseTo(1000.00333, 5)
     expect(mediaDosSalarios([0.1, 0.2, 0.3])).toBe(0.2)
     expect(mediaDosSalarios([])).toBe(0)
+  })
+})
+
+describe('valorDaParcela sem arredondar a média antes', () => {
+  it('rounds only the installment, not the average', () => {
+    // Média exata 3.000,01666...: 1.777,74 + 50% de 777,8466... = 2.166,663
+    const media = mediaDosSalarios([3000.01, 3000.02, 3000.02])
+    expect(valorDaParcela(media).valor).toBe(2166.66)
   })
 })

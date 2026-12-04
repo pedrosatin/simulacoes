@@ -131,14 +131,18 @@ function numeroDeParcelas({ solicitacao, mesesUltimos36 }) {
   return linhas.find((linha) => meses >= linha.meses)?.parcelas ?? 0
 }
 
-/** Média aritmética dos salários, ao centavo (Resolução CODEFAT 957, art. 39). */
+/**
+ * Média aritmética dos salários (Resolução CODEFAT 957, art. 39). Cada salário
+ * entra em centavos, mas a média não é arredondada: o arredondamento fica para
+ * o valor da parcela, para não somar um centavo no caminho.
+ */
 function mediaDosSalarios(salarios) {
   if (!salarios.length) return 0
   const centavos = salarios.reduce(
     (soma, salario) => soma + Math.round(salario * 100),
     0,
   )
-  return Math.round(centavos / salarios.length) / 100
+  return centavos / salarios.length / 100
 }
 
 /**
@@ -152,18 +156,23 @@ function valorDaParcela(mediaSalarios) {
 
   const t = TABELA_SEGURO_DESEMPREGO
   const emCentavos = (reais) => Math.round(reais * 100)
-  const media = emCentavos(mediaSalarios)
+  // A média fica com a fração de centavo; toFixed(6) só tira o ruído binário.
+  const media = Number((mediaSalarios * 100).toFixed(6))
 
   let faixa = 3
   let calculado = emCentavos(t.teto)
   if (media <= emCentavos(t.limiteFaixa1)) {
     faixa = 1
-    calculado = Math.round(media * t.fatorFaixa1)
+    calculado = Math.round(Number((media * t.fatorFaixa1).toFixed(6)))
   } else if (media <= emCentavos(t.limiteFaixa2)) {
     faixa = 2
     calculado =
       emCentavos(t.fixoFaixa2) +
-      Math.round((media - emCentavos(t.limiteFaixa1)) * t.fatorFaixa2)
+      Math.round(
+        Number(
+          ((media - emCentavos(t.limiteFaixa1)) * t.fatorFaixa2).toFixed(6),
+        ),
+      )
   }
 
   const piso = emCentavos(t.piso)
