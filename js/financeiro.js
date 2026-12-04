@@ -14,6 +14,7 @@
 const SERIES_BCB = {
   SELIC_META: 432, // Meta Selic definida pelo Copom, % a.a.
   CDI: 4389, // CDI anualizado base 252, % a.a.
+  TR: 7811, // Taxa Referencial, % no período mensal iniciado na data
 }
 
 const BCB_CACHE_MS = 60 * 60 * 1000 // 1 hora
@@ -175,8 +176,14 @@ function taxaImplicita(fluxos, valorPago, { tolerancia = 1e-12 } = {}) {
    (prestação + custo fixo); `saldo` é o saldo devedor depois do pagamento.
    O principal é sempre quitado: o saldo da última linha é zero e o resíduo
    de arredondamento fica na última parcela.
-   Opções: { custoMensal = 0 } (seguros, taxa de administração).
-   Não há correção do saldo por indexador (TR, IPCA). */
+   Opções: { custoMensal = 0, trMensal = 0 }. `custoMensal` são seguros e
+   taxa de administração. `trMensal` é uma TR presumida, igual em todos os
+   meses, aplicada como na Caixa: o saldo é corrigido (saldo × (1 + TR))
+   antes dos juros e da amortização. No SAC, a amortização é o saldo
+   corrigido dividido pelas parcelas que faltam; na Price, a prestação é
+   recalculada pelo saldo corrigido e pelo prazo restante. Só com TR acima de
+   zero cada parcela traz `correcao` e a tabela traz `totalCorrecao`, e a
+   amortização total passa a ser o principal mais as correções. */
 
 /** Reais para centavos inteiros, para as somas não acumularem erro. */
 function emCentavos(valor) {
@@ -184,26 +191,32 @@ function emCentavos(valor) {
 }
 
 /** Lança RangeError para entradas que não formam um financiamento. */
-function validarFinanciamento(principal, taxaMensal, n, custoMensal) {
+function validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal) {
   const naoNegativo = (x) => Number.isFinite(x) && x >= 0
   if (!naoNegativo(principal)) throw new RangeError('principal inválido')
   if (!naoNegativo(taxaMensal)) throw new RangeError('taxa mensal inválida')
   if (!(Number.isInteger(n) && n >= 1)) throw new RangeError('prazo inválido')
   if (!naoNegativo(custoMensal)) throw new RangeError('custo mensal inválido')
+  if (!naoNegativo(trMensal)) throw new RangeError('TR mensal inválida')
 }
 
 /**
  * Monta a tabela mês a mês. `passo(mes, saldo)` devolve, em centavos, os
- * juros e a amortização do mês a partir do saldo anterior.
+ * juros e a amortização do mês a partir do saldo anterior, já corrigido pela
+ * TR quando houver.
  */
-function montarTabela(principal, n, custoMensal, passo) {
+function montarTabela(principal, n, custoMensal, trMensal, passo) {
   const custo = emCentavos(custoMensal)
   let saldo = emCentavos(principal)
   let totalJuros = 0
   let totalAmortizado = 0
+  let totalCorrecao = 0
   const parcelas = []
 
   for (let mes = 1; mes <= n; mes++) {
+    const correcao = Math.round(saldo * trMensal)
+    saldo += correcao
+    totalCorrecao += correcao
     const { juros, amortizacao } = passo(mes, saldo)
     saldo -= amortizacao
     totalJuros += juros
@@ -216,6 +229,7 @@ function montarTabela(principal, n, custoMensal, passo) {
       custo: custo / 100,
       parcela: (juros + amortizacao + custo) / 100,
       saldo: saldo / 100,
+      ...(trMensal > 0 && { correcao: correcao / 100 }),
     })
   }
 
@@ -226,6 +240,7 @@ function montarTabela(principal, n, custoMensal, passo) {
     totalAmortizado: totalAmortizado / 100,
     totalCustos: totalCustos / 100,
     totalPago: (totalAmortizado + totalJuros + totalCustos) / 100,
+    ...(trMensal > 0 && { totalCorrecao: totalCorrecao / 100 }),
   }
 }
 
@@ -233,14 +248,23 @@ function montarTabela(principal, n, custoMensal, passo) {
  * SAC (Sistema de Amortização Constante): amortização P / n todo mês, juros
  * sobre o saldo devedor e prestação decrescente.
  * A amortização é P / n arredondada ao centavo; a última quita o que sobrar.
+ * Com TR, é o saldo corrigido dividido pelas parcelas que faltam.
  */
-function tabelaSAC(principal, taxaMensal, n, { custoMensal = 0 } = {}) {
-  validarFinanciamento(principal, taxaMensal, n, custoMensal)
-  const quota = Math.round(emCentavos(principal) / n)
-  return montarTabela(principal, n, custoMensal, (mes, saldo) => ({
-    juros: Math.round(saldo * taxaMensal),
-    amortizacao: mes === n ? saldo : Math.min(quota, saldo),
-  }))
+function tabelaSAC(
+  principal,
+  taxaMensal,
+  n,
+  { custoMensal = 0, trMensal = 0 } = {},
+) {
+  validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal)
+  const fixa = Math.round(emCentavos(principal) / n)
+  return montarTabela(principal, n, custoMensal, trMensal, (mes, saldo) => {
+    const quota = trMensal > 0 ? Math.round(saldo / (n - mes + 1)) : fixa
+    return {
+      juros: Math.round(saldo * taxaMensal),
+      amortizacao: mes === n ? saldo : Math.min(quota, saldo),
+    }
+  })
 }
 
 /**
@@ -261,18 +285,39 @@ function prestacaoPrice(principal, taxaMensal, n) {
  * prazos longos (a recorrência mês a mês amplia meio centavo por
  * ((1 + i)^n − 1) / i). Os juros de cada linha ficam a menos de 2 centavos
  * de saldo × taxa.
+ * Com TR não há fórmula fechada para o saldo: a cada mês a prestação é
+ * recalculada pelo saldo corrigido e pelo prazo restante, o que também
+ * absorve o arredondamento.
  */
-function tabelaPrice(principal, taxaMensal, n, { custoMensal = 0 } = {}) {
-  validarFinanciamento(principal, taxaMensal, n, custoMensal)
+function tabelaPrice(
+  principal,
+  taxaMensal,
+  n,
+  { custoMensal = 0, trMensal = 0 } = {},
+) {
+  validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal)
   // Sem juros, os dois sistemas são o mesmo parcelamento.
-  if (taxaMensal === 0) return tabelaSAC(principal, 0, n, { custoMensal })
+  if (taxaMensal === 0) {
+    return tabelaSAC(principal, 0, n, { custoMensal, trMensal })
+  }
+
+  if (trMensal > 0) {
+    return montarTabela(principal, n, custoMensal, trMensal, (mes, saldo) => {
+      const juros = Math.round(saldo * taxaMensal)
+      if (mes === n) return { juros, amortizacao: saldo }
+      const prestacao = Math.round(
+        prestacaoPrice(saldo, taxaMensal, n - mes + 1),
+      )
+      return { juros, amortizacao: Math.min(prestacao - juros, saldo) }
+    })
+  }
 
   const inicial = emCentavos(principal)
   const prestacao = Math.round(prestacaoPrice(inicial, taxaMensal, n))
   const fator = (meses) => -Math.expm1(-meses * Math.log1p(taxaMensal))
   const total = fator(n)
 
-  return montarTabela(principal, n, custoMensal, (mes, saldo) => {
+  return montarTabela(principal, n, custoMensal, 0, (mes, saldo) => {
     if (mes === n) {
       return { juros: Math.round(saldo * taxaMensal), amortizacao: saldo }
     }

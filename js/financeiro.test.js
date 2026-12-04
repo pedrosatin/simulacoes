@@ -560,6 +560,115 @@ describe('tabelas SAC e Price: casos de borda', () => {
   })
 })
 
+describe('tabelas SAC e Price com TR', () => {
+  it.each([
+    ['SAC', tabelaSAC],
+    ['Price', tabelaPrice],
+  ])('%s com trMensal 0 é idêntica à tabela sem TR', (_, tabela) => {
+    for (const [principal, taxa, n] of [
+      [100000, I, 12],
+      [300000, 0.009575, 420],
+      [1000, 0, 3],
+    ]) {
+      const opcoes = { custoMensal: 85 }
+      const semTR = tabela(principal, taxa, n, opcoes)
+      expect(tabela(principal, taxa, n, { ...opcoes, trMensal: 0 })).toEqual(
+        semTR,
+      )
+      expect(semTR).not.toHaveProperty('totalCorrecao')
+      expect(semTR.parcelas[0]).not.toHaveProperty('correcao')
+    }
+  })
+
+  // R$ 1.000 a 1% ao mês em 2 meses, com TR de 1% ao mês.
+  it('SAC: corrige o saldo antes dos juros e divide pelo prazo restante', () => {
+    // Mês 1: saldo 1.000 × 1,01 = 1.010,00; juros 10,10;
+    //        amortização 1.010 / 2 = 505,00; saldo 505,00.
+    // Mês 2: saldo 505 × 1,01 = 510,05; juros 5,1005 → 5,10;
+    //        amortização 510,05; saldo 0.
+    const tabela = tabelaSAC(1000, I, 2, { trMensal: 0.01 })
+    expect(tabela.parcelas).toMatchObject([
+      {
+        correcao: 10,
+        juros: 10.1,
+        amortizacao: 505,
+        parcela: 515.1,
+        saldo: 505,
+      },
+      {
+        correcao: 5.05,
+        juros: 5.1,
+        amortizacao: 510.05,
+        parcela: 515.15,
+        saldo: 0,
+      },
+    ])
+    expect(tabela).toMatchObject({
+      totalCorrecao: 15.05,
+      totalJuros: 15.2,
+      totalAmortizado: 1015.05,
+      totalPago: 1030.25,
+    })
+  })
+
+  it('Price: recalcula a prestação pelo saldo corrigido e prazo restante', () => {
+    // Mês 1: saldo 1.010,00; PMT = 1.010 × 0,01 / (1 − 1,01^−2) = 512,5876
+    //        → 512,59; juros 10,10; amortização 502,49; saldo 507,51.
+    // Mês 2: saldo 507,51 + 5,0751 → 5,08 = 512,59; juros 5,1259 → 5,13;
+    //        amortização 512,59; prestação 517,72; saldo 0.
+    const tabela = tabelaPrice(1000, I, 2, { trMensal: 0.01 })
+    expect(tabela.parcelas).toMatchObject([
+      {
+        correcao: 10,
+        juros: 10.1,
+        amortizacao: 502.49,
+        parcela: 512.59,
+        saldo: 507.51,
+      },
+      {
+        correcao: 5.08,
+        juros: 5.13,
+        amortizacao: 512.59,
+        parcela: 517.72,
+        saldo: 0,
+      },
+    ])
+    expect(tabela).toMatchObject({
+      totalCorrecao: 15.08,
+      totalJuros: 15.23,
+      totalAmortizado: 1015.08,
+      totalPago: 1030.31,
+    })
+  })
+
+  it.each([
+    ['SAC', tabelaSAC],
+    ['Price', tabelaPrice],
+  ])('%s quita em 420 meses o principal mais as correções', (_, tabela) => {
+    for (const taxa of [0, 0.009575, 0.15]) {
+      const r = tabela(300000, taxa, 420, { trMensal: 0.0017 })
+      expect(r.parcelas[419].saldo).toBe(0)
+      expect(Math.round(r.totalAmortizado * 100)).toBe(
+        Math.round((300000 + r.totalCorrecao) * 100),
+      )
+      let saldo = 30000000
+      for (const p of r.parcelas) {
+        expect(p.amortizacao).toBeGreaterThanOrEqual(0)
+        saldo += Math.round(p.correcao * 100) - Math.round(p.amortizacao * 100)
+        expect(Math.round(p.saldo * 100)).toBe(saldo)
+      }
+    }
+  })
+
+  it('recusa TR negativa ou não numérica', () => {
+    for (const tabela of [tabelaSAC, tabelaPrice]) {
+      for (const trMensal of [-0.001, NaN]) {
+        expect(() => tabela(1000, I, 12, { trMensal })).toThrow(RangeError)
+      }
+    }
+  })
+})
+
 describe('custoEfetivoTotal', () => {
   it('sem custos, é a própria taxa do contrato', () => {
     for (const tabela of [tabelaSAC, tabelaPrice]) {
