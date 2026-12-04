@@ -1,0 +1,142 @@
+/* Quitar dívidas: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* --- Lista de dívidas ------------------------------------------------ */
+.debt {
+  min-width: 0;
+  padding-block: var(--space-4) var(--space-2);
+  border: 0;
+  border-top: var(--border-1) solid var(--color-rule);
+}
+
+.debt__legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  font-weight: var(--weight-semibold);
+}
+
+.debt__legend + * {
+  clear: both;
+}
+
+.debt__values {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.debt__values .field + .field {
+  margin-top: 0;
+}
+
+@media (min-width: 560px) {
+  .debt__values {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.debt__remove {
+  display: flex;
+  margin-left: auto;
+  padding-inline: var(--space-2);
+}
+
+.debt__remove:disabled,
+.debts__add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.debts__add {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-color: var(--color-control-border);
+}
+
+/* --- Resultado ------------------------------------------------------- */
+.result__verdict--headline {
+  text-wrap: balance;
+}
+
+.payoff {
+  margin-top: var(--space-3);
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+  list-style: decimal;
+}
+
+.payoff li + li {
+  margin-top: var(--space-2);
+}
+
+.payoff li {
+  overflow-wrap: anywhere;
+}
+
+.payoff__title {
+  margin-top: var(--space-6);
+}
+
+/* Telas estreitas: valores de centenas de milhar cabem nas duas colunas. */
+@media (max-width: 479px) {
+  .comparison th,
+  .comparison td {
+    font-size: var(--text-sm);
+  }
+
+  .comparison .ledger__note {
+    font-size: var(--text-xs);
+  }
+}
+
+/* --- Linha do tempo -------------------------------------------------- */
+.timeline .choice {
+  margin-top: var(--space-4);
+}
+
+.timeline__title {
+  margin-top: var(--space-6);
+  font-size: var(--text-md);
+}
+
+.timeline .table-scroll {
+  max-height: 28rem;
+}
+
+/* A tabela fica direto sobre a página: o cabeçalho fixo usa o fundo dela. */
+.timeline .table-scroll thead th {
+  background: var(--color-bg);
+}
+
+.timeline .ref-table th,
+.timeline .ref-table td {
+  white-space: nowrap;
+}
+
+/* Os nomes das dívidas quitadas podem quebrar linha. */
+.timeline .ref-table td:last-child {
+  min-width: 6rem;
+  white-space: normal;
+}
+
+.timeline .ref-table tbody th {
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (max-width: 479px) {
+  .timeline .ref-table {
+    font-size: var(--text-xs);
+  }
+
+  .timeline .ref-table th:not(:last-child),
+  .timeline .ref-table td:not(:last-child) {
+    padding-right: var(--space-2);
+  }
+
+  .timeline .ref-table thead th {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}

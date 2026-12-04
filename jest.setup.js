@@ -68,3 +68,6 @@ Object.assign(global, financeiro)
 
 // js/folha.js (tabelas de INSS e IRRF) tambem e carregado via <script>.
 Object.assign(global, require('./js/folha.js'))
+
+// js/dividas.js (quitacao de dividas) tambem e carregado via <script>.
+Object.assign(global, require('./js/dividas.js'))
