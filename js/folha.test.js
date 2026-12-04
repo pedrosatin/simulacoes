@@ -301,3 +301,172 @@ describe('diasDeFeriasPorFaltas (CLT, art. 130)', () => {
     expect(diasDeFeriasPorFaltas(faltas)).toBe(dias)
   })
 })
+
+describe('brutoParaLiquido', () => {
+  const { brutoParaLiquido, calculateNetSalary, MAX_TARGET_NET } = folha
+
+  const semDescontos = {
+    dependents: 0,
+    healthPlan: 0,
+    mealVoucher: 0,
+    transportVoucher: 0,
+    otherDeductions: 0,
+  }
+  const calcular = (bruto, opts = {}) =>
+    calculateNetSalary({ ...semDescontos, ...opts, grossSalary: bruto })
+  // Líquido como o modo direto mostra, em centavos
+  const liquidoEmCentavos = (bruto, opts) =>
+    Math.round(
+      parseLocaleNumber(formatNumber(calcular(bruto, opts).netSalary, 2)) * 100,
+    )
+  const centavos = (valor) => Math.round(valor * 100)
+
+  const brutos = [
+    1000, 1007.8, 1412.37, 1621, 1621.01, 1850, 2200.55, 2428.8, 2902.84,
+    2902.85, 3333.33, 3751.05, 4354.27, 4354.28, 4664.68, 4999.99, 5000,
+    5000.01, 5000.02, 5500, 6100.1, 6789.01, 7349.99, 7350, 7350.01, 8000,
+    8475.55, 8475.56, 9999.99, 12345.67, 15000, 18500.5, 22000, 27123.45, 30000,
+  ]
+  const cenarios = [
+    {},
+    { dependents: 1 },
+    { dependents: 2 },
+    { dependents: 3 },
+    {
+      dependents: 1,
+      healthPlan: 320.5,
+      mealVoucher: 80,
+      transportVoucher: 250,
+      otherDeductions: 100,
+    },
+  ]
+
+  // O alvo é atingido no menor bruto: um centavo a menos fica abaixo dele
+  function conferirMinimo(alvo, opts) {
+    const r = brutoParaLiquido(alvo, opts)
+    expect(centavos(r.liquido)).toBeGreaterThanOrEqual(centavos(alvo))
+    expect(centavos(r.liquido) - centavos(alvo)).toBeLessThanOrEqual(1)
+    expect(centavos(r.liquido)).toBe(liquidoEmCentavos(r.bruto, opts))
+    expect(liquidoEmCentavos((centavos(r.bruto) - 1) / 100, opts)).toBeLessThan(
+      centavos(alvo),
+    )
+    return r
+  }
+
+  it.each(cenarios)('faz ida e volta com %o', (opts) => {
+    for (const bruto of brutos) {
+      const alvo = liquidoEmCentavos(bruto, opts) / 100
+      const r = conferirMinimo(alvo, opts)
+      expect(r.bruto).toBeLessThanOrEqual(bruto)
+    }
+  })
+
+  it('devolve o resultado completo do cálculo direto', () => {
+    const r = brutoParaLiquido(6000, { dependents: 1 })
+    expect(r).toEqual({
+      ...calcular(r.bruto, { dependents: 1 }),
+      bruto: r.bruto,
+      liquido: 6000,
+      liquidoDesejado: 6000,
+    })
+    expect(r.inss.value).toBeGreaterThan(0)
+    expect(r.irrf.value).toBeGreaterThan(0)
+  })
+
+  it.each([5000, 7350, 8475.55])(
+    'resolve a fronteira de bruto R$ %p',
+    (bruto) => {
+      for (const delta of [-1, 0, 1]) {
+        const b = (centavos(bruto) + delta) / 100
+        const alvo = liquidoEmCentavos(b) / 100
+        expect(conferirMinimo(alvo).bruto).toBeLessThanOrEqual(b)
+        conferirMinimo((centavos(alvo) + 1) / 100)
+      }
+    },
+  )
+
+  it('resolve líquidos em torno do redutor e do teto do INSS', () => {
+    expect(brutoParaLiquido(4498.49).bruto).toBeLessThanOrEqual(5000)
+    expect(brutoParaLiquido(5635.36).bruto).toBeCloseTo(7350, 1)
+    const noTeto = brutoParaLiquido(10000)
+    expect(noTeto.inss.value).toBeCloseTo(folha.inssCeiling, 8)
+  })
+
+  // A bisseção depende disto. Se uma tabela nova criar uma faixa em que o
+  // líquido cai, este teste falha e a busca precisa tratar a queda.
+  it.each([
+    {},
+    { dependents: 3 },
+    { healthPlan: 900, dependents: 1 },
+    { transportVoucher: 100000 },
+  ])('o líquido nunca cai nas fronteiras, com %o', (opts) => {
+    const fronteiras = [
+      ...folha.inssTable.map((faixa) => faixa.max),
+      ...folha.irrfTable.map((faixa) => faixa.max).filter(Number.isFinite),
+      folha.REDUCTION_FULL_EXEMPTION_LIMIT,
+      folha.REDUCTION_UPPER_LIMIT,
+    ]
+    // Faixas do IRRF são sobre a base; a janela larga cobre o bruto em que a
+    // base cruza cada limite.
+    const quedas = []
+    const varrer = (inicio, fim) => {
+      let anterior = -1
+      for (let c = inicio; c <= fim; c++) {
+        const liquido = calcular(c / 100, opts).netSalary
+        if (liquido < anterior) quedas.push(c / 100)
+        anterior = liquido
+      }
+    }
+    for (const limite of fronteiras) {
+      varrer(centavos(limite) - 200, centavos(limite) + 200)
+    }
+    // E o intervalo inteiro, de R$ 0,97 em R$ 0,97
+    let anterior = -1
+    for (let c = 1; c <= 4000000; c += 97) {
+      const liquido = calcular(c / 100, opts).netSalary
+      if (liquido < anterior) quedas.push(c / 100)
+      anterior = liquido
+    }
+    expect(quedas).toEqual([])
+  })
+
+  it('arredonda fração de centavo do alvo para cima', () => {
+    const r = brutoParaLiquido(3000.001)
+    expect(r.liquidoDesejado).toBe(3000.01)
+    expect(r.liquido).toBe(3000.01)
+  })
+
+  it('cobre descontos fixos que superam alvos pequenos', () => {
+    const r = conferirMinimo(0.01, { healthPlan: 1500 })
+    expect(r.bruto).toBeGreaterThan(1500)
+    expect(r.deductionsExceedGross).toBe(false)
+  })
+
+  it('aceita o limite máximo', () => {
+    expect(brutoParaLiquido(MAX_TARGET_NET).liquido).toBe(MAX_TARGET_NET)
+  })
+
+  it.each([
+    0,
+    -1,
+    NaN,
+    Infinity,
+    MAX_TARGET_NET + 0.01,
+    '3000',
+    undefined,
+    null,
+  ])('recusa o líquido desejado %p', (alvo) => {
+    expect(() => brutoParaLiquido(alvo)).toThrow(RangeError)
+  })
+
+  it.each([
+    { dependents: -1 },
+    { dependents: 1.5 },
+    { healthPlan: -10 },
+    { mealVoucher: NaN },
+    { transportVoucher: Infinity },
+    { otherDeductions: -0.01 },
+  ])('recusa as opções %o', (opts) => {
+    expect(() => brutoParaLiquido(3000, opts)).toThrow(RangeError)
+  })
+})
