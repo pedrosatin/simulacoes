@@ -250,7 +250,7 @@ async function buscarTaxas() {
       fallback: null,
       faixa: { min: 0, max: 1 },
     }),
-    fetchSerieBCB(SERIES_BCB.TR, {
+    fetchSerieBCB(SERIES_BCB.TR_DIARIA, {
       fallback: REFERENCIA.tr,
       faixa: { min: -0.001, max: 5 },
     }),

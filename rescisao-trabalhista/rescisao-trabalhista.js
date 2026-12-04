@@ -1,6 +1,8 @@
 /**
  * Calculadora de Rescisão Trabalhista
  *
+ * Os dias de férias por faltas (CLT, art. 130) vêm de js/folha.js.
+ *
  * Este arquivo contém toda a lógica para calcular verbas rescisórias
  * considerando diferentes tipos de rescisão e particularidades trabalhistas.
  *
@@ -478,18 +480,6 @@ function projectedExitDate(dados) {
   return addDays(dataRescisao, diasProjecaoAviso(dados, anos))
 }
 
-/**
- * Dias de férias pelo número de faltas injustificadas no período aquisitivo
- * (CLT, art. 130). Acima de 32 faltas o artigo não prevê férias.
- */
-function diasFeriasPorFaltas(faltas) {
-  if (faltas <= 5) return 30
-  if (faltas <= 14) return 24
-  if (faltas <= 23) return 18
-  if (faltas <= 32) return 12
-  return 0
-}
-
 /** Períodos aquisitivos de 12 meses fechados até o fim do dia `data` */
 function periodosAquisitivosCompletos(admissao, data) {
   if (!isValidRange(admissao, data)) return 0
@@ -511,7 +501,7 @@ function vacationSummary(dados, fim = projectedExitDate(dados)) {
   const { dataAdmissao, dataRescisao } = dados
   const informadas = Math.max(0, dados.feriasVencidas || 0)
   const faltas = Math.max(0, dados.faltas || 0)
-  const diasFerias = diasFeriasPorFaltas(faltas)
+  const diasFerias = diasDeFeriasPorFaltas(faltas)
   if (!isValidRange(dataAdmissao, dataRescisao)) {
     return {
       vencidasInformadas: informadas,
@@ -915,7 +905,6 @@ if (typeof module !== 'undefined' && module.exports) {
     periodosAquisitivosCompletos,
     vacationSummary,
     vacationNotes,
-    diasFeriasPorFaltas,
     formatDateBR,
     calculateWorkPeriod,
     calculateRescisionBenefits,

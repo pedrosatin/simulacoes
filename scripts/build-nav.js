@@ -38,6 +38,7 @@ const GROUPS = [
       { dir: 'juros-compostos', label: 'Juros compostos' },
       { dir: 'a-vista-vs-parcelado', label: 'À vista ou parcelado' },
       { dir: 'renda-fixa', label: 'Renda fixa' },
+      { dir: 'financiamento', label: 'Financiamento' },
     ],
   },
   {
@@ -66,9 +67,10 @@ function link(base, { dir, label }, currentDir, className) {
  * Markup do `<header>` para a página de `currentDir`: wordmark em texto e as
  * calculadoras por grupo, com `aria-current="page"` no link da página atual.
  *
- * Os links aparecem duas vezes e o CSS mostra uma delas: em linha nas telas
- * largas e, nas demais, no menu "Calculadoras", um `popover` nativo que abre
- * e fecha pelo botão, pela tecla Esc e pelo toque fora, sem JavaScript.
+ * Os links aparecem duas vezes e o CSS mostra uma delas: no menu
+ * "Calculadoras", um `popover` nativo que abre e fecha pelo botão, pela tecla
+ * Esc e pelo toque fora, sem JavaScript; e, só sem suporte a popover, em
+ * linha no header.
  */
 function renderNav(currentDir, indent = DEFAULT_INDENT) {
   const base = currentDir === HOME ? './' : '../'

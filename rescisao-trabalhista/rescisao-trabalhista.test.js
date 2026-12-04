@@ -13,7 +13,6 @@ const {
   projectedExitDate,
   vacationSummary,
   vacationNotes,
-  diasFeriasPorFaltas,
   calculateRescisionBenefits,
   validateDates,
   collectFormData,
@@ -24,6 +23,7 @@ const {
   updateObservations,
   CONSTANTS,
 } = require('./rescisao-trabalhista.js')
+const { diasDeFeriasPorFaltas } = require('../js/folha.js')
 
 // Datas locais a meia-noite, para nao depender do fuso do ambiente
 const d = (iso) => new Date(`${iso}T00:00:00`)
@@ -1195,7 +1195,7 @@ describe('faltas no período aquisitivo (CLT, art. 130)', () => {
     [32, 12],
     [33, 0],
   ])('%i faltas dão %i dias de férias', (faltas, dias) => {
-    expect(diasFeriasPorFaltas(faltas)).toBe(dias)
+    expect(diasDeFeriasPorFaltas(faltas)).toBe(dias)
   })
 
   // 10/03/2022 a 09/09/2022, pedido de demissão: 6/12 de férias proporcionais.

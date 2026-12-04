@@ -234,4 +234,13 @@ describe('CSS do menu sem suporte a popover', () => {
     expect(rule(supports, '.site-nav__inline')).toMatch(/display: none/)
     expect(rule(supports, '.site-menu__toggle')).toMatch(/display: inline-flex/)
   })
+
+  it('usa o botão em todas as larguras: nenhuma @media desfaz a troca', () => {
+    const medias = [...outside.matchAll(/@media[^{]*/g)]
+      .map(([marker]) =>
+        blockAfter(outside.slice(outside.indexOf(marker)), marker),
+      )
+      .join('\n')
+    expect(medias).not.toMatch(/\.site-nav__inline|\.site-menu__toggle/)
+  })
 })

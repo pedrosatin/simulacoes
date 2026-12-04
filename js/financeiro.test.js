@@ -19,6 +19,11 @@ const {
   valorPresenteLiquido,
   fluxosDoParcelamento,
   taxaImplicita,
+  tabelaSAC,
+  prestacaoPrice,
+  tabelaPrice,
+  taxaAnualDeMensal,
+  custoEfetivoTotal,
   fetchSerieBCB,
   limparCacheBCB,
 } = require('./financeiro.js')
@@ -584,5 +589,391 @@ describe('fetchSerieBCB', () => {
 
     await fetchSerieBCB(SERIES_BCB.SELIC_META)
     expect(global.fetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+// Soma em centavos de um campo da tabela.
+const somaCentavos = (tabela, campo) =>
+  tabela.parcelas.reduce((soma, p) => soma + Math.round(p[campo] * 100), 0)
+
+// Invariantes que valem para qualquer tabela.
+function conferirTabela(tabela, principal, n) {
+  expect(tabela.parcelas).toHaveLength(n)
+  expect(tabela.parcelas[n - 1].saldo).toBe(0)
+  expect(somaCentavos(tabela, 'amortizacao')).toBe(Math.round(principal * 100))
+  expect(somaCentavos(tabela, 'juros')).toBe(
+    Math.round(tabela.totalJuros * 100),
+  )
+  expect(somaCentavos(tabela, 'parcela')).toBe(
+    Math.round(tabela.totalPago * 100),
+  )
+  let saldo = Math.round(principal * 100)
+  for (const p of tabela.parcelas) {
+    saldo -= Math.round(p.amortizacao * 100)
+    expect(Math.round(p.saldo * 100)).toBe(saldo)
+    expect(p.juros).toBeGreaterThanOrEqual(0)
+    expect(p.amortizacao).toBeGreaterThanOrEqual(0)
+    expect(p.prestacao).toBeCloseTo(p.juros + p.amortizacao, 9)
+    expect(p.parcela).toBeCloseTo(p.prestacao + p.custo, 9)
+  }
+}
+
+describe('tabelaSAC', () => {
+  it('R$ 100.000 a 1% ao mês em 12 meses', () => {
+    // A = 100.000 / 12 = 8.333,333... → 8.333,33; a última quita o resto:
+    // 100.000 − 11 × 8.333,33 = 8.333,37.
+    // 1ª: juros 1.000,00; prestação 9.333,33.
+    // 12ª: saldo 8.333,37; juros 83,33; prestação 8.416,70.
+    // Juros: 1% × (100.000 × 12 − 8.333,33 × 66) = 6.500,00 (a soma dos
+    // juros arredondados dá o mesmo valor de P × i × (n + 1) / 2).
+    const tabela = tabelaSAC(100000, I, 12)
+    expect(tabela.parcelas[0]).toEqual({
+      mes: 1,
+      juros: 1000,
+      amortizacao: 8333.33,
+      prestacao: 9333.33,
+      custo: 0,
+      parcela: 9333.33,
+      saldo: 91666.67,
+    })
+    expect(tabela.parcelas[11]).toMatchObject({
+      juros: 83.33,
+      amortizacao: 8333.37,
+      parcela: 8416.7,
+      saldo: 0,
+    })
+    expect(tabela.totalJuros).toBe(6500)
+    expect(tabela.totalPago).toBe(106500)
+    conferirTabela(tabela, 100000, 12)
+  })
+
+  it('mantém a amortização constante e a prestação decrescente', () => {
+    const { parcelas } = tabelaSAC(100000, I, 12)
+    parcelas.slice(0, -1).forEach((p) => expect(p.amortizacao).toBe(8333.33))
+    for (let k = 1; k < parcelas.length; k++) {
+      expect(parcelas[k].prestacao).toBeLessThan(parcelas[k - 1].prestacao)
+    }
+  })
+
+  it('em 420 meses, deixa o resíduo do arredondamento na última', () => {
+    // A = 100.000 / 420 = 238,0952... → 238,10; 419 × 238,10 = 99.763,90,
+    // e a última amortiza 236,10. Última prestação: 236,10 + 2,36.
+    const tabela = tabelaSAC(100000, I, 420)
+    expect(tabela.parcelas[0].prestacao).toBe(1238.1)
+    expect(tabela.parcelas[418].amortizacao).toBe(238.1)
+    expect(tabela.parcelas[419]).toMatchObject({
+      amortizacao: 236.1,
+      juros: 2.36,
+      prestacao: 238.46,
+      saldo: 0,
+    })
+    // Perto de P × i × (n + 1) / 2 = 210.500
+    expect(Math.abs(tabela.totalJuros - 210500)).toBeLessThan(5)
+    conferirTabela(tabela, 100000, 420)
+  })
+
+  it('não amortiza além do saldo quando a quota arredonda para cima', () => {
+    // 1,00 / 160 = 0,00625 → 0,01: o saldo zera no mês 100.
+    const tabela = tabelaSAC(1, I, 160)
+    expect(tabela.parcelas[99].saldo).toBe(0)
+    conferirTabela(tabela, 1, 160)
+  })
+})
+
+describe('tabelaPrice', () => {
+  it('R$ 100.000 a 1% ao mês em 12 meses', () => {
+    // PMT = 100.000 × 0,01 / (1 − 1,01^−12) = 8.884,878868 → 8.884,88.
+    // 1ª: juros 1.000,00; amortização 7.884,88; saldo 92.115,12.
+    // 12ª: saldo 8.796,91; juros 87,97; prestação 8.884,88.
+    // Juros: 12 × 8.884,88 − 100.000 = 6.618,56.
+    expect(prestacaoPrice(100000, I, 12)).toBeCloseTo(8884.878868, 6)
+    const tabela = tabelaPrice(100000, I, 12)
+    expect(tabela.parcelas[0]).toEqual({
+      mes: 1,
+      juros: 1000,
+      amortizacao: 7884.88,
+      prestacao: 8884.88,
+      custo: 0,
+      parcela: 8884.88,
+      saldo: 92115.12,
+    })
+    expect(tabela.parcelas[11]).toMatchObject({
+      juros: 87.97,
+      amortizacao: 8796.91,
+      prestacao: 8884.88,
+      saldo: 0,
+    })
+    expect(tabela.totalJuros).toBe(6618.56)
+    expect(tabela.totalPago).toBe(106618.56)
+    conferirTabela(tabela, 100000, 12)
+  })
+
+  it('mantém a prestação constante e a amortização crescente', () => {
+    const { parcelas } = tabelaPrice(100000, I, 12)
+    parcelas.forEach((p) => expect(p.prestacao).toBe(8884.88))
+    for (let k = 1; k < parcelas.length; k++) {
+      expect(parcelas[k].amortizacao).toBeGreaterThan(
+        parcelas[k - 1].amortizacao,
+      )
+    }
+  })
+
+  it.each([0.0001, 0.008, I, 0.03, 0.15])(
+    'em 420 meses a %p ao mês, não acumula o arredondamento',
+    (taxa) => {
+      const tabela = tabelaPrice(300000, taxa, 420)
+      const prestacao = tabela.parcelas[0].prestacao
+      // A última difere das outras em no máximo 2 centavos
+      expect(
+        Math.abs(tabela.parcelas[419].prestacao - prestacao),
+      ).toBeLessThanOrEqual(0.02 + 1e-9)
+      let saldoAnterior = 300000
+      for (const p of tabela.parcelas) {
+        expect(Math.abs(p.juros - saldoAnterior * taxa)).toBeLessThan(0.02)
+        saldoAnterior = p.saldo
+      }
+      conferirTabela(tabela, 300000, 420)
+    },
+  )
+
+  it('recusa entradas que não formam um financiamento', () => {
+    for (const tabela of [tabelaSAC, tabelaPrice]) {
+      expect(() => tabela(-1, I, 12)).toThrow(RangeError)
+      expect(() => tabela(1000, -0.01, 12)).toThrow(RangeError)
+      expect(() => tabela(1000, NaN, 12)).toThrow(RangeError)
+      expect(() => tabela(1000, I, 0)).toThrow(RangeError)
+      expect(() => tabela(1000, I, 1.5)).toThrow(RangeError)
+      expect(() => tabela(1000, I, 12, { custoMensal: -1 })).toThrow(RangeError)
+    }
+  })
+})
+
+describe('tabelas SAC e Price: casos de borda', () => {
+  it.each([
+    ['SAC', tabelaSAC],
+    ['Price', tabelaPrice],
+  ])('%s com taxa zero é um parcelamento sem juros', (_, tabela) => {
+    // 1.000 / 3 = 333,33, 333,33 e 333,34
+    const resultado = tabela(1000, 0, 3)
+    expect(resultado.parcelas.map((p) => p.parcela)).toEqual([
+      333.33, 333.33, 333.34,
+    ])
+    expect(resultado.totalJuros).toBe(0)
+    expect(resultado.totalPago).toBe(1000)
+    conferirTabela(resultado, 1000, 3)
+  })
+
+  it.each([
+    ['SAC', tabelaSAC],
+    ['Price', tabelaPrice],
+  ])('%s com n = 1 paga principal e um mês de juros', (_, tabela) => {
+    const resultado = tabela(1000, I, 1)
+    expect(resultado.parcelas).toEqual([
+      {
+        mes: 1,
+        juros: 10,
+        amortizacao: 1000,
+        prestacao: 1010,
+        custo: 0,
+        parcela: 1010,
+        saldo: 0,
+      },
+    ])
+  })
+
+  it('soma o custo fixo em cada parcela e no total', () => {
+    const tabela = tabelaPrice(100000, I, 12, { custoMensal: 100 })
+    expect(tabela.parcelas[0]).toMatchObject({
+      prestacao: 8884.88,
+      custo: 100,
+      parcela: 8984.88,
+    })
+    expect(tabela.totalCustos).toBe(1200)
+    expect(tabela.totalJuros).toBe(6618.56)
+    expect(tabela.totalPago).toBe(107818.56)
+  })
+
+  it('monta 420 meses nos dois sistemas em bem menos de um segundo', () => {
+    const inicio = Date.now()
+    for (let k = 0; k < 100; k++) {
+      tabelaSAC(500000, 0.009, 420)
+      tabelaPrice(500000, 0.009, 420)
+    }
+    expect(Date.now() - inicio).toBeLessThan(2000)
+  })
+})
+
+describe('tabelas SAC e Price com TR', () => {
+  it.each([
+    ['SAC', tabelaSAC],
+    ['Price', tabelaPrice],
+  ])('%s com trMensal 0 é idêntica à tabela sem TR', (_, tabela) => {
+    for (const [principal, taxa, n] of [
+      [100000, I, 12],
+      [300000, 0.009575, 420],
+      [1000, 0, 3],
+    ]) {
+      const opcoes = { custoMensal: 85 }
+      const semTR = tabela(principal, taxa, n, opcoes)
+      expect(tabela(principal, taxa, n, { ...opcoes, trMensal: 0 })).toEqual(
+        semTR,
+      )
+      expect(semTR).not.toHaveProperty('totalCorrecao')
+      expect(semTR.parcelas[0]).not.toHaveProperty('correcao')
+    }
+  })
+
+  // R$ 1.000 a 1% ao mês em 2 meses, com TR de 1% ao mês.
+  it('SAC: corrige o saldo antes dos juros e divide pelo prazo restante', () => {
+    // Mês 1: saldo 1.000 × 1,01 = 1.010,00; juros 10,10;
+    //        amortização 1.010 / 2 = 505,00; saldo 505,00.
+    // Mês 2: saldo 505 × 1,01 = 510,05; juros 5,1005 → 5,10;
+    //        amortização 510,05; saldo 0.
+    const tabela = tabelaSAC(1000, I, 2, { trMensal: 0.01 })
+    expect(tabela.parcelas).toMatchObject([
+      {
+        correcao: 10,
+        juros: 10.1,
+        amortizacao: 505,
+        parcela: 515.1,
+        saldo: 505,
+      },
+      {
+        correcao: 5.05,
+        juros: 5.1,
+        amortizacao: 510.05,
+        parcela: 515.15,
+        saldo: 0,
+      },
+    ])
+    expect(tabela).toMatchObject({
+      totalCorrecao: 15.05,
+      totalJuros: 15.2,
+      totalAmortizado: 1015.05,
+      totalPago: 1030.25,
+    })
+  })
+
+  it('Price: recalcula a prestação pelo saldo corrigido e prazo restante', () => {
+    // Mês 1: saldo 1.010,00; PMT = 1.010 × 0,01 / (1 − 1,01^−2) = 512,5876
+    //        → 512,59; juros 10,10; amortização 502,49; saldo 507,51.
+    // Mês 2: saldo 507,51 + 5,0751 → 5,08 = 512,59; juros 5,1259 → 5,13;
+    //        amortização 512,59; prestação 517,72; saldo 0.
+    const tabela = tabelaPrice(1000, I, 2, { trMensal: 0.01 })
+    expect(tabela.parcelas).toMatchObject([
+      {
+        correcao: 10,
+        juros: 10.1,
+        amortizacao: 502.49,
+        parcela: 512.59,
+        saldo: 507.51,
+      },
+      {
+        correcao: 5.08,
+        juros: 5.13,
+        amortizacao: 512.59,
+        parcela: 517.72,
+        saldo: 0,
+      },
+    ])
+    expect(tabela).toMatchObject({
+      totalCorrecao: 15.08,
+      totalJuros: 15.23,
+      totalAmortizado: 1015.08,
+      totalPago: 1030.31,
+    })
+  })
+
+  it.each([
+    ['SAC', tabelaSAC],
+    ['Price', tabelaPrice],
+  ])('%s quita em 420 meses o principal mais as correções', (_, tabela) => {
+    for (const taxa of [0, 0.009575, 0.15]) {
+      const r = tabela(300000, taxa, 420, { trMensal: 0.0017 })
+      expect(r.parcelas[419].saldo).toBe(0)
+      expect(Math.round(r.totalAmortizado * 100)).toBe(
+        Math.round((300000 + r.totalCorrecao) * 100),
+      )
+      let saldo = 30000000
+      for (const p of r.parcelas) {
+        expect(p.amortizacao).toBeGreaterThanOrEqual(0)
+        saldo += Math.round(p.correcao * 100) - Math.round(p.amortizacao * 100)
+        expect(Math.round(p.saldo * 100)).toBe(saldo)
+      }
+    }
+  })
+
+  it('recusa TR negativa ou não numérica', () => {
+    for (const tabela of [tabelaSAC, tabelaPrice]) {
+      for (const trMensal of [-0.001, NaN]) {
+        expect(() => tabela(1000, I, 12, { trMensal })).toThrow(RangeError)
+      }
+    }
+  })
+})
+
+describe('custoEfetivoTotal', () => {
+  it('sem custos, é a própria taxa do contrato', () => {
+    for (const tabela of [tabelaSAC, tabelaPrice]) {
+      const { mensal, anual } = custoEfetivoTotal(
+        100000,
+        tabela(100000, I, 12).parcelas,
+      )
+      expect(mensal).toBeCloseTo(0.01, 6)
+      expect(anual).toBeCloseTo(0.126825, 5)
+    }
+  })
+
+  it('n = 1 com custo fixo: (1.010 + 10) / 1.000 − 1 = 2% ao mês', () => {
+    const { parcelas } = tabelaPrice(1000, I, 1, { custoMensal: 10 })
+    const { mensal, anual } = custoEfetivoTotal(1000, parcelas)
+    expect(mensal).toBeCloseTo(0.02, 10)
+    expect(anual).toBeCloseTo(Math.pow(1.02, 12) - 1, 9)
+  })
+
+  it('2 meses sem juros com R$ 10 de custo: raiz da equação do 2º grau', () => {
+    // Parcelas de 510: 510v + 510v² = 1.000, com v = 1 / (1 + r)
+    //   v = (−1 + √(1 + 4 × 1000/510)) / 2 = 0,986870 → r = 1,3304% a.m.
+    const v = (-1 + Math.sqrt(1 + (4 * 1000) / 510)) / 2
+    const { parcelas } = tabelaSAC(1000, 0, 2, { custoMensal: 10 })
+    const { mensal } = custoEfetivoTotal(1000, parcelas)
+    expect(mensal).toBeCloseTo(1 / v - 1, 10)
+    expect(mensal).toBeCloseTo(0.013304, 6)
+  })
+
+  it('com R$ 100 por mês em 12 meses, zera o valor presente dos fluxos', () => {
+    // SAC: 1,1807% a.m.; Price: 1,1776% a.m.
+    for (const [tabela, esperado] of [
+      [tabelaSAC, 0.011807],
+      [tabelaPrice, 0.011776],
+    ]) {
+      const { parcelas } = tabela(100000, I, 12, { custoMensal: 100 })
+      const { mensal } = custoEfetivoTotal(100000, parcelas)
+      expect(mensal).toBeCloseTo(esperado, 6)
+      const presente = parcelas.reduce(
+        (soma, p) => soma + p.parcela / Math.pow(1 + mensal, p.mes),
+        0,
+      )
+      expect(presente).toBeCloseTo(100000, 4)
+    }
+  })
+
+  it('é zero sem juros e sem custos, mesmo em 420 meses', () => {
+    const { parcelas } = tabelaPrice(100000, 0, 420)
+    expect(custoEfetivoTotal(100000, parcelas)).toEqual({
+      mensal: 0,
+      anual: 0,
+    })
+  })
+
+  it('devolve NaN quando não há valor liberado', () => {
+    expect(custoEfetivoTotal(0, tabelaSAC(0, I, 3).parcelas).mensal).toBeNaN()
+  })
+})
+
+describe('taxaAnualDeMensal', () => {
+  it('é a inversa de taxaMensalDeAnual', () => {
+    expect(taxaAnualDeMensal(0.01)).toBeCloseTo(0.12682503, 8)
+    expect(taxaMensalDeAnual(taxaAnualDeMensal(0.0095))).toBeCloseTo(0.0095, 12)
   })
 })
