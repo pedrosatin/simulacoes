@@ -1,0 +1,32 @@
+/* Correção pela inflação: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* Os dois botões de modo dividem a largura e o texto pode quebrar linha. */
+.ci-modo {
+  display: flex;
+  max-width: 28rem;
+  margin-top: var(--space-8);
+}
+
+.ci-modo button {
+  flex: 1;
+  padding-inline: var(--space-3);
+  white-space: normal;
+}
+
+/* Mês e ano de uma mesma data, lado a lado. */
+.ci-data {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-3);
+}
+
+/* Cada data ocupa a linha inteira do fieldset. */
+.ci-periodo + .ci-periodo {
+  margin-top: var(--space-5);
+}
+
+/* Botão de nova consulta logo abaixo do erro. */
+.ci-retry {
+  margin-top: var(--space-3);
+}
