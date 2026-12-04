@@ -26,7 +26,9 @@ const inssCeiling = inssTable.reduce(
   0,
 )
 
-// Bases monetárias vão a centavos antes do enquadramento, como na folha.
+// Bases monetárias vão a centavos antes do enquadramento. É a convenção desta
+// calculadora (meio centavo arredonda para cima); sistemas de folha variam
+// entre arredondar e truncar.
 // Sem isso, uma base de 4.664,6808 ficaria entre o fim de uma faixa
 // (4.664,68) e o começo da próxima (4.664,69).
 // O toFixed(6) tira o ruído de ponto flutuante antes de arredondar, para que
@@ -144,7 +146,7 @@ function calculateIRRFBase(grossSalary, inssValue, dependents, healthPlan) {
  * Nas férias, o 1/3 sobre o abono pecuniário não tem INSS, mas tem IRRF
  * (SC Cosit 209/2021). Padrão: o mesmo rendimento do INSS.
  *
- * INSS e IRRF saem em centavos, como no holerite.
+ * INSS e IRRF saem em centavos, pela convenção de arredondamento acima.
  */
 function calculateWithholding(grossIncome, dependents = 0, options = {}) {
   const irrfIncome =
