@@ -204,18 +204,28 @@ describe('projetarSaldo com TR zero, conta à mão', () => {
 })
 
 describe('demissaoSemJustaCausa', () => {
-  it('saque-rescisão libera saldo e multa; optante, só a multa', () => {
+  it('saque-rescisão libera a conta atual e a multa; optante, só a multa', () => {
     expect(
       demissaoSemJustaCausa({
-        saldoRescisao: 12000,
+        saldoAtual: 12000,
+        saldoOutras: 3000,
         saldoAniversario: 7000,
         base: 10000,
       }),
     ).toEqual({
       multa: 4000,
-      rescisao: { saldo: 12000, sacavel: 16000, retido: 0 },
+      rescisao: { saldo: 15000, sacavel: 16000, retido: 3000 },
       aniversario: { saldo: 7000, sacavel: 4000, retido: 7000 },
     })
+  })
+
+  it('sem outras contas, nada fica retido no saque-rescisão', () => {
+    const r = demissaoSemJustaCausa({
+      saldoAtual: 12000,
+      saldoAniversario: 7000,
+      base: 10000,
+    })
+    expect(r.rescisao).toEqual({ saldo: 12000, sacavel: 16000, retido: 0 })
   })
 })
 
@@ -287,13 +297,27 @@ describe('compararModalidades', () => {
     expect(optante.proximoSaque).toMatchObject({ mes: 12, ano: 2027 })
   })
 
-  it('no ano da adesão no mês do aniversário, o ano 1 tem dois saques', () => {
+  it('o saque da adesão fica fora do 1º ano e entra no acumulado', () => {
     const r = compararModalidades({ ...ENTRADA, mesAniversario: 12 })
-    const saquesAno1 = r.aniversario.linhas
-      .filter((l) => l.k <= 12 && l.saque > 0)
-      .map((l) => l.saque)
-    expect(saquesAno1).toHaveLength(2)
-    expect(r.porAno[0].saque).toBeCloseTo(saquesAno1[0] + saquesAno1[1], 2)
+    const [hoje, anoUm] = r.aniversario.linhas.filter((l) => l.saque > 0)
+    expect(r.adesao).toMatchObject({
+      mes: 12,
+      ano: 2026,
+      saque: hoje.saque,
+      saldoAniversario: 7350,
+      saldoRescisao: 10000,
+      demissao: { multa: 4000 },
+    })
+    expect(r.porAno[0].saque).toBe(anoUm.saque)
+    expect(r.porAno[0].sacadoAcumulado).toBeCloseTo(hoje.saque + anoUm.saque, 2)
+    expect(r.final.sacadoAntes).toBe(r.aniversario.totalSacado)
+  })
+
+  it('sem saque hoje não há linha de adesão', () => {
+    expect(compararModalidades(ENTRADA).adesao).toBeNull()
+    const entrada = { ...ENTRADA, mesAniversario: 12 }
+    expect(compararModalidades({ ...entrada, optante: true }).adesao).toBeNull()
+    expect(compararModalidades({ ...entrada, saldo: 0 }).adesao).toBeNull()
   })
 
   it('a volta ao saque-rescisão pedida hoje vale 25 meses depois', () => {
@@ -310,6 +334,104 @@ describe('compararModalidades', () => {
   it('aprendiz deposita um quarto do CLT', () => {
     const r = compararModalidades({ ...ENTRADA, saldo: 0, vinculo: 'aprendiz' })
     expect(r.deposito.fgts).toBe(60)
-    expect(r.rescisao.linhas[0].deposito).toBe(60)
+    expect(r.rescisao.atual.linhas[0].deposito).toBe(60)
+  })
+})
+
+// Exemplo da página: CLT, salário de R$ 3.000, aniversário em março, 5 anos a
+// partir de dezembro de 2026, TR de 0,1705% a.m. (série 7811).
+describe('compararModalidades com TR e contas separadas', () => {
+  const EXEMPLO = {
+    salario: 3000,
+    vinculo: 'clt',
+    saldo: 10000,
+    mesAtual: 12,
+    anoAtual: 2026,
+    mesAniversario: 3,
+    anos: 5,
+    trMensal: 0.001705,
+  }
+
+  it('só a conta atual', () => {
+    const r = compararModalidades(EXEMPLO)
+    expect(r.proximoSaque.valor).toBe(2734.7)
+    expect(
+      r.porAno.map((a) => [
+        a.saque,
+        a.saldoAniversario,
+        a.saldoRescisao,
+        a.demissao.multa,
+      ]),
+    ).toEqual([
+      [2734.7, 10848.72, 13699.79, 5479.92],
+      [2863.08, 11607.14, 17589.28, 7035.71],
+      [2977.79, 12284.87, 21678.19, 8671.28],
+      [3080.3, 12890.43, 25976.75, 10390.7],
+      [3171.9, 13431.57, 30495.72, 12198.29],
+    ])
+    expect(r.final.sacadoAntes).toBe(14827.77)
+    expect(r.final.rescisao.sacavel).toBe(42694.01)
+    expect(r.final.aniversario.sacavel).toBe(12198.29)
+  })
+
+  it('contas antigas: saque sobre a soma, multa e demissão só na atual', () => {
+    const r = compararModalidades({ ...EXEMPLO, saldoOutras: 30000 })
+    // 5% de 40.000 e pouco + 2.900
+    expect(r.proximoSaque).toMatchObject({ valor: 4940.79, aliquota: 0.05 })
+    expect(r.final.multa).toBe(12198.29)
+    expect(r.final.rescisao).toEqual({
+      saldo: 69016.73,
+      sacavel: 42694.01,
+      retido: 38521.01,
+    })
+    expect(r.final.aniversario).toEqual({
+      saldo: 40433.7,
+      sacavel: 12198.29,
+      retido: 40433.7,
+    })
+    expect(r.final.sacadoAntes).toBe(24747.72)
+  })
+
+  it('as contas antigas rendem e recebem lucro, sem depósitos', () => {
+    const r = compararModalidades({
+      ...EXEMPLO,
+      saldoOutras: 30000,
+      distribuicao: 0.05,
+    })
+    const { linhas } = r.rescisao.outras
+    expect(linhas.every((l) => l.deposito === 0)).toBe(true)
+    expect(linhas.find((l) => l.mes === 8).distribuicao).toBe(1500)
+    expect(r.final.multa).toBe(12198.29)
+  })
+
+  it('quem já sacou: a multa parte do valor para fins rescisórios', () => {
+    const r = compararModalidades({ ...EXEMPLO, baseRescisoria: 20000 })
+    expect(r.final.multa).toBe(17334.42)
+    expect(r.final.rescisao.saldo).toBe(30495.72)
+    expect(r.final.rescisao.sacavel).toBe(47830.14)
+    expect(r.final.aniversario.sacavel).toBe(17334.42)
+  })
+
+  it('valor para fins rescisórios zero zera só o saldo de partida', () => {
+    const zero = compararModalidades({ ...EXEMPLO, baseRescisoria: 0 })
+    const semSaldo = compararModalidades({ ...EXEMPLO, saldo: 0 })
+    expect(zero.final.multa).toBe(semSaldo.final.multa)
+  })
+})
+
+describe('distribuição com adesão em dezembro', () => {
+  it('o saldo de 31/12 é o de depois do saque', () => {
+    // Saque de 2.650,00 hoje; 5% de 7.350,00 em agosto.
+    const r = projetarSaldo({
+      saldo: 10000,
+      salario: 3000,
+      meses: 12,
+      mesAtual: 12,
+      anoAtual: 2026,
+      mesAniversario: 12,
+      sacaNoMesAtual: true,
+      distribuicao: 0.05,
+    })
+    expect(r.linhas.find((l) => l.mes === 8).distribuicao).toBe(367.5)
   })
 })

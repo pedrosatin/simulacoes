@@ -230,7 +230,9 @@
             <fieldset class="fieldset">
               <legend class="legend eyebrow">Conta do FGTS</legend>
               <div class="field">
-                <label class="field__label" for="saldo">Saldo atual</label>
+                <label class="field__label" for="saldo"
+                  >Saldo da conta do emprego atual</label
+                >
                 <div class="input">
                   <span class="input__affix" aria-hidden="true">R$</span>
                   <input
@@ -240,10 +242,60 @@
                     placeholder="0,00"
                     autocomplete="off"
                     aria-describedby="saldo-help"
+                    required
                   />
                 </div>
                 <span id="saldo-help" class="field__hint"
-                  >A soma das contas no app FGTS. Vazio conta como zero.</span
+                  >A conta do contrato de hoje, no app FGTS. Informe 0 se ainda
+                  não houve depósito.</span
+                >
+                <p id="domesticoAviso" class="note note--warn" hidden>
+                  <span class="note__tag">Doméstico</span>
+                  <span
+                    >A reserva de 3,2% fica numa conta separada no app FGTS. Não
+                    some esse valor nos saldos.</span
+                  >
+                </p>
+              </div>
+              <div class="field">
+                <label class="field__label" for="saldoOutras"
+                  >Saldo de outras contas (empregos anteriores)</label
+                >
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="saldoOutras"
+                    placeholder="Opcional"
+                    autocomplete="off"
+                    aria-describedby="saldoOutras-help"
+                  />
+                </div>
+                <span id="saldoOutras-help" class="field__hint"
+                  >A soma das contas de contratos encerrados. Vazio conta como
+                  zero.</span
+                >
+              </div>
+              <div class="field">
+                <label class="field__label" for="baseRescisoria"
+                  >Valor para fins rescisórios</label
+                >
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="baseRescisoria"
+                    placeholder="Opcional"
+                    autocomplete="off"
+                    aria-describedby="baseRescisoria-help"
+                  />
+                </div>
+                <span id="baseRescisoria-help" class="field__hint"
+                  >Aparece no extrato da conta atual no app FGTS. É a base da
+                  multa e pode ser maior que o saldo quando já houve saques.
+                  Vazio, vale o saldo da conta atual.</span
                 >
               </div>
               <div class="field-row">
@@ -381,7 +433,7 @@
             aria-live="polite"
           >
             <p id="fgtsEmpty" class="result-empty">
-              Preencha o salário e o saldo e calcule para ver o depósito, os
+              Preencha o salário e o saldo da conta atual e calcule para ver o depósito, os
               saques e a comparação numa demissão.
             </p>
 
@@ -414,14 +466,16 @@
                     <td id="aniversarioSacado"></td>
                   </tr>
                   <tr>
-                    <th scope="row">Saldo na conta</th>
+                    <th scope="row">Saldo nas contas</th>
                     <td id="rescisaoSaldo"></td>
                     <td id="aniversarioSaldo"></td>
                   </tr>
                   <tr>
                     <th scope="row">
                       <span id="multaRotulo">Multa de 40%</span>
-                      <span class="ledger__note">paga pelo empregador</span>
+                      <span id="multaNota" class="ledger__note"
+                        >paga pelo empregador</span
+                      >
                     </th>
                     <td id="rescisaoMulta"></td>
                     <td id="aniversarioMulta"></td>
@@ -429,7 +483,7 @@
                   <tr>
                     <th scope="row">
                       Saldo retido
-                      <span class="ledger__note">fica na conta</span>
+                      <span class="ledger__note">não sai nesta demissão</span>
                     </th>
                     <td id="rescisaoRetido"></td>
                     <td id="aniversarioRetido"></td>
@@ -479,11 +533,7 @@
               <tbody id="anoAnoBody"></tbody>
             </table>
           </div>
-          <p class="ref__source">
-            Valores em reais no último mês de cada ano da projeção. A multa é a
-            de uma demissão sem justa causa naquele mês e é igual nas duas
-            formas de saque.
-          </p>
+          <p id="anoAnoLegenda" class="ref__source"></p>
         </section>
 
         <section class="section" aria-labelledby="notasTitle">
@@ -634,19 +684,22 @@
 
             <h2>Demissão sem justa causa</h2>
             <p>
-              No saque-rescisão, você saca o saldo inteiro e a multa de 40%. No
-              saque-aniversário, a multa continua, mas o saldo fica retido na
-              conta (art. 20-D, § 7º): ele sai nos saques anuais seguintes ou em
-              outras situações previstas em lei, como aposentadoria e compra da
-              casa própria.
+              No saque-rescisão, você saca a conta do emprego atual e a multa de
+              40% (art. 20, I). As contas de empregos anteriores continuam
+              retidas: essa demissão não as libera. No saque-aniversário, você
+              saca só a multa, e o saldo de todas as contas fica retido (art.
+              20-D, § 7º): ele sai nos saques anuais seguintes ou em outras
+              situações previstas em lei, como aposentadoria e compra da casa
+              própria.
             </p>
             <p>
-              A multa é de 40% de todos os depósitos do contrato, corrigidos e
-              com juros, sem descontar os saques (art. 18, § 1º). A distribuição
-              de lucro fica fora dessa base (art. 13, § 7º). A calculadora supõe
-              que o saldo de hoje veio todo do emprego atual. Para o doméstico,
-              no lugar da multa entram os 3,2% acumulados, que dão os mesmos 40%
-              dos depósitos.
+              A multa é de 40% de todos os depósitos do contrato atual,
+              corrigidos e com juros, sem descontar os saques (art. 18, § 1º). A
+              distribuição de lucro fica fora dessa base (art. 13, § 7º). A
+              projeção parte do valor para fins rescisórios do extrato; se você
+              não informar, supõe que ele é igual ao saldo da conta atual. Para o
+              doméstico, no lugar da multa entram os 3,2% acumulados, que dão os
+              mesmos 40% dos depósitos.
             </p>
 
             <h2>Mudar de ideia</h2>

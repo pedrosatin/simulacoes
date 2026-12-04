@@ -53,13 +53,27 @@ async function abrirPagina(fetchImpl = respostaTR()) {
   await flush()
 }
 
-function exemplo({ salario = '300000', saldo = '1000000', mes = '3' } = {}) {
+function exemplo({
+  salario = '300000',
+  saldo = '1000000',
+  outras = '',
+  base = '',
+  mes = '3',
+  tr = '0',
+} = {}) {
   type(byId('salario'), salario)
   type(byId('saldo'), saldo)
+  type(byId('saldoOutras'), outras)
+  type(byId('baseRescisoria'), base)
   byId('mesAniversario').value = mes
-  type(byId('tr'), '0')
+  if (tr !== null) type(byId('tr'), tr)
   submit()
 }
+
+const linhas = () =>
+  [...byId('anoAnoBody').rows].map((tr) =>
+    [...tr.cells].map((c) => c.textContent),
+  )
 
 describe('FGTS UI', () => {
   const originalFetch = global.fetch
@@ -108,10 +122,14 @@ describe('FGTS UI', () => {
   })
 
   it('tem title, description, canonical e JSON-LD da página', () => {
+    const pagina = new DOMParser().parseFromString(HTML, 'text/html')
+    expect(pagina.title).toBe('FGTS: saque-aniversário ou saque-rescisão')
+    expect(pagina.querySelector('meta[name="description"]').content).toMatch(
+      /^Veja quanto entra de FGTS por mês, .* demissão sem justa causa\.$/,
+    )
     expect(HTML).toContain(
       '<link rel="canonical" href="https://pedrosatin.github.io/simulacoes/fgts/" />',
     )
-    expect(document.title || HTML).toMatch(/FGTS/)
     const ld = JSON.parse(
       HTML.match(
         /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
@@ -156,8 +174,110 @@ describe('FGTS UI', () => {
     expect(document.activeElement).toBe(byId('saldo'))
   })
 
+  it('o saldo da conta atual é obrigatório e aceita zero', () => {
+    exemplo({ saldo: '' })
+    expect(text('fgtsError')).toMatch(
+      /^Informe o saldo da conta do emprego atual/,
+    )
+    expect(document.activeElement).toBe(byId('saldo'))
+    exemplo({ saldo: '0' })
+    expect(byId('fgtsError').hidden).toBe(true)
+  })
+
+  it.each([
+    ['saldoOutras', { outras: '-1' }],
+    ['baseRescisoria', { base: '-1' }],
+  ])('recusa %s negativo', (campo, valores) => {
+    exemplo(valores)
+    expect(byId('fgtsError').hidden).toBe(false)
+    expect(text('fgtsError')).toMatch(/não pode ser negativo/)
+    expect(document.activeElement).toBe(byId(campo))
+  })
+
+  it('contas antigas: multa e demissão só sobre a conta atual', () => {
+    exemplo({ outras: '3000000', tr: '0,1705' })
+    expect(text('aniversarioMulta')).toBe('R$ 12.198,29')
+    expect(text('rescisaoSaldo')).toBe('R$ 69.016,73')
+    expect(text('rescisaoRetido')).toBe('R$ 38.521,01')
+    expect(text('rescisaoSacavel')).toBe('R$ 42.694,01')
+    expect(text('aniversarioRetido')).toBe('R$ 40.433,70')
+    expect(text('resumo')).toMatch(
+      /R\$ 38\.521,01 das contas de empregos anteriores continuam retidos/,
+    )
+  })
+
+  it('o valor para fins rescisórios muda a multa', () => {
+    exemplo({ base: '2000000', tr: '0,1705' })
+    expect(text('rescisaoMulta')).toBe('R$ 17.334,42')
+    expect(text('rescisaoSacavel')).toBe('R$ 47.830,14')
+  })
+
+  it('adesão no mês do aniversário: o saque de hoje tem linha própria', () => {
+    exemplo({ mes: '12', tr: '0,1705' })
+    const tabela = linhas()
+    expect(tabela).toHaveLength(6)
+    expect(tabela[0]).toEqual([
+      'Adesão, 12/2026',
+      '2.650,00',
+      '7.350,00',
+      '10.000,00',
+      '4.000,00',
+    ])
+    expect(tabela[1].slice(0, 2)).toEqual(['dez/2027', '2.708,58'])
+    expect(text('anoAnoLegenda')).toMatch(/A linha Adesão/)
+    exemplo({ mes: '3' })
+    expect(linhas()).toHaveLength(5)
+    expect(text('anoAnoLegenda')).not.toMatch(/Adesão/)
+  })
+
+  it('recalcula sem rolar quando a TR chega depois do cálculo', async () => {
+    limparCacheBCB()
+    let responder
+    await abrirPagina(
+      jest.fn(() => new Promise((resolve) => (responder = resolve))),
+    )
+    const rolar = jest.spyOn(Element.prototype, 'scrollIntoView')
+    exemplo({ tr: null })
+    const semTr = text('rescisaoSaldo')
+    rolar.mockClear()
+    responder(await respostaTR()())
+    await flush()
+    expect(byId('tr').value).toBe('0,1705')
+    expect(text('rescisaoSaldo')).toBe('R$ 30.495,72')
+    expect(semTr).not.toBe('R$ 30.495,72')
+    expect(rolar).not.toHaveBeenCalled()
+    rolar.mockRestore()
+  })
+
+  it('TR editada: a resposta do Banco Central não mexe no resultado', async () => {
+    limparCacheBCB()
+    let responder
+    await abrirPagina(
+      jest.fn(() => new Promise((resolve) => (responder = resolve))),
+    )
+    exemplo()
+    const antes = text('rescisaoSaldo')
+    responder(await respostaTR()())
+    await flush()
+    expect(byId('tr').value).toBe('0')
+    expect(text('rescisaoSaldo')).toBe(antes)
+  })
+
+  it('o aviso da conta separada aparece só para doméstico', () => {
+    const escolher = (valor) => {
+      byId('vinculo').value = valor
+      byId('vinculo').dispatchEvent(new Event('change'))
+    }
+    expect(byId('domesticoAviso').hidden).toBe(true)
+    escolher('domestico')
+    expect(byId('domesticoAviso').hidden).toBe(false)
+    escolher('clt')
+    expect(byId('domesticoAviso').hidden).toBe(true)
+  })
+
   it('recusa TR negativa e abre o bloco de rendimento', () => {
     type(byId('salario'), '300000')
+    type(byId('saldo'), '1000000')
     type(byId('tr'), '-0,1')
     submit()
     expect(text('fgtsError')).toBe('A TR não pode ser negativa.')
@@ -192,6 +312,9 @@ describe('FGTS UI', () => {
     expect(text('depositoNota')).toMatch(/R\$ 96,00 \(3,2%\)/)
     expect(text('multaRotulo')).toBe('Indenização de 3,2%')
     expect(text('multaColuna')).toBe('Indenização')
+    expect(text('multaNota')).toBe('reserva depositada pelo empregador')
+    expect(text('anoAnoLegenda')).toMatch(/A indenização é a reserva de 3,2%/)
+    expect(text('anoAnoLegenda')).not.toMatch(/multa/i)
   })
 
   it('o stepper muda o horizonte e o resultado acompanha', () => {
@@ -232,9 +355,14 @@ describe('textos do resultado', () => {
       ...campos,
     })
 
-  it('lê saldo e distribuição vazios como zero', () => {
-    const entrada = ler({ saldo: '' })
-    expect(entrada).toMatchObject({ saldo: 0, distribuicao: 0, tr: 0 })
+  it('lê outras contas e distribuição vazias como zero', () => {
+    const entrada = ler()
+    expect(entrada).toMatchObject({
+      saldoOutras: 0,
+      baseRescisoria: null,
+      distribuicao: 0,
+      tr: 0,
+    })
     expect(validarEntradaFGTS(entrada)).toBeNull()
   })
 

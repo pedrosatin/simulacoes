@@ -14,10 +14,14 @@
 //   (3) entra o depósito do mês (art. 15) e, em dezembro, o do 13º;
 //   (4) em agosto entra a distribuição de resultados, se informada, sobre o
 //       saldo de 31 de dezembro do ano anterior (art. 13, § 5º).
-// - A multa rescisória é de 40% de todos os depósitos do contrato, corrigidos
-//   e com juros, sem descontar os saques e sem a distribuição de resultados
-//   (art. 18, § 1º, e art. 13, § 7º). Supõe-se que o saldo de hoje veio todo
-//   do contrato atual.
+// - São duas contas: a do emprego atual, que recebe os depósitos, e as de
+//   empregos anteriores. O saque-aniversário incide sobre a soma delas (art.
+//   20-D, I); a demissão no saque-rescisão libera só a do contrato atual (art.
+//   20, I).
+// - A multa rescisória é de 40% de todos os depósitos do contrato atual,
+//   corrigidos e com juros, sem descontar os saques e sem a distribuição de
+//   resultados (art. 18, § 1º, e art. 13, § 7º). Parte do "valor para fins
+//   rescisórios" do extrato; sem ele, do saldo da conta atual.
 
 /** Percentual do depósito mensal sobre a remuneração, por tipo de vínculo. */
 const VINCULOS = {
@@ -162,6 +166,8 @@ function projetarSaldo({
       distribuicao: 0,
       saldo: reaisFGTS(atual),
     })
+    // Adesão em dezembro: o saldo de 31/12 já é o de depois do saque.
+    if (mesAtual === 12) saldoDezembro = atual
   }
 
   for (let k = 1; k <= meses; k += 1) {
@@ -206,19 +212,32 @@ function retornoAoSaqueRescisao(mes, ano) {
   return somarMeses(mes, ano, MESES_PARA_VOLTAR)
 }
 
-/** O que cada sistemática libera numa demissão sem justa causa. */
-function demissaoSemJustaCausa({ saldoRescisao, saldoAniversario, base }) {
+/**
+ * O que cada sistemática libera numa demissão sem justa causa. `saldoAtual` e
+ * `saldoOutras` são as contas no saque-rescisão (emprego atual e anteriores);
+ * `saldoAniversario`, a soma das contas do optante; `base`, o valor para fins
+ * rescisórios.
+ */
+function demissaoSemJustaCausa({
+  saldoAtual,
+  saldoOutras = 0,
+  saldoAniversario,
+  base,
+}) {
   const multa = arredondarFGTS(centavosFGTS(base) * MULTA_RESCISORIA)
-  const rescisao = centavosFGTS(saldoRescisao)
+  const atual = centavosFGTS(saldoAtual)
+  const outras = centavosFGTS(saldoOutras)
   const aniversario = centavosFGTS(saldoAniversario)
   return {
     multa: reaisFGTS(multa),
+    // Sai a conta do contrato atual; as anteriores continuam retidas
+    // (art. 20, I).
     rescisao: {
-      saldo: reaisFGTS(rescisao),
-      sacavel: reaisFGTS(rescisao + multa),
-      retido: 0,
+      saldo: reaisFGTS(atual + outras),
+      sacavel: reaisFGTS(atual + multa),
+      retido: reaisFGTS(outras),
     },
-    // Optante: só a multa (art. 20-D, § 7º); o saldo fica na conta.
+    // Optante: só a multa (art. 20-D, § 7º); o saldo fica nas contas.
     aniversario: {
       saldo: reaisFGTS(aniversario),
       sacavel: reaisFGTS(multa),
@@ -227,21 +246,28 @@ function demissaoSemJustaCausa({ saldoRescisao, saldoAniversario, base }) {
   }
 }
 
+const somarReais = (a, b) => reaisFGTS(centavosFGTS(a) + centavosFGTS(b))
+
 /**
  * Compara as duas sistemáticas no mesmo horizonte.
  *
- * entrada: { salario, vinculo, saldo, mesAtual, anoAtual, mesAniversario,
+ * entrada: { salario, vinculo, saldo (conta do emprego atual), saldoOutras
+ *   (contas de empregos anteriores), baseRescisoria (valor para fins
+ *   rescisórios; null usa `saldo`), mesAtual, anoAtual, mesAniversario,
  *   anos, optante, trMensal, distribuicao }
  *
  * `optante` diz se a pessoa já está no saque-aniversário: nesse caso, o saque
  * do mês atual, se for o do aniversário, já saiu. Quem adere ainda no mês do
  * aniversário saca neste mesmo mês.
  *
- * Devolve { deposito, rescisao, aniversario, porAno, final, proximoSaque,
- * retorno }:
- * - rescisao e aniversario: as projeções (projetarSaldo);
+ * Devolve { deposito, rescisao, aniversario, adesao, porAno, final,
+ * proximoSaque, retorno }:
+ * - rescisao: as projeções { atual, outras } e o saldo somado no fim;
+ * - aniversario: a projeção da soma das contas (projetarSaldo);
+ * - adesao: o saque feito hoje, com a situação logo depois dele, ou null;
  * - porAno: [{ ano, mes, anoCalendario, saque, sacadoAcumulado,
- *   saldoAniversario, saldoRescisao, demissao }] no fim de cada ano;
+ *   saldoAniversario, saldoRescisao, demissao }] no fim de cada ano. O saque
+ *   da adesão fica fora do 1º ano e entra no acumulado;
  * - final: a demissão no fim do horizonte, com o total sacado antes;
  * - proximoSaque: o primeiro saque projetado, com o prazo para sacar;
  * - retorno: quando vale a volta ao saque-rescisão pedida hoje.
@@ -250,6 +276,8 @@ function compararModalidades({
   salario,
   vinculo = 'clt',
   saldo,
+  saldoOutras = 0,
+  baseRescisoria = null,
   mesAtual,
   anoAtual,
   mesAniversario,
@@ -259,27 +287,61 @@ function compararModalidades({
   distribuicao = 0,
 }) {
   const meses = anos * 12
-  const comum = { saldo, salario, vinculo, meses, mesAtual, anoAtual, trMensal }
-  const rescisao = projetarSaldo({ ...comum, distribuicao })
+  const comum = { salario, vinculo, meses, mesAtual, anoAtual, trMensal }
+  const saldoBase = baseRescisoria ?? saldo
+  const atual = projetarSaldo({ ...comum, saldo, distribuicao })
+  // As contas anteriores rendem e recebem lucro, mas não recebem depósitos.
+  const outras = projetarSaldo({
+    ...comum,
+    salario: 0,
+    saldo: saldoOutras,
+    distribuicao,
+  })
+  const rescisao = {
+    atual,
+    outras,
+    saldo: somarReais(atual.saldo, outras.saldo),
+  }
   const aniversario = projetarSaldo({
     ...comum,
+    saldo: somarReais(saldo, saldoOutras),
     distribuicao,
     mesAniversario,
     sacaNoMesAtual: !optante,
   })
   // Base da multa: os depósitos corrigidos, sem saques e sem distribuição.
-  const base = projetarSaldo(comum)
+  const base = projetarSaldo({ ...comum, saldo: saldoBase })
 
   const linhaDoMes = (projecao, k) => projecao.linhas.find((l) => l.k === k)
+
+  const imediato = linhaDoMes(aniversario, 0)
+  const adesao =
+    imediato && imediato.saque > 0
+      ? {
+          mes: imediato.mes,
+          ano: imediato.ano,
+          saque: imediato.saque,
+          saldoAniversario: imediato.saldo,
+          saldoRescisao: somarReais(saldo, saldoOutras),
+          demissao: demissaoSemJustaCausa({
+            saldoAtual: saldo,
+            saldoOutras,
+            saldoAniversario: imediato.saldo,
+            base: saldoBase,
+          }),
+        }
+      : null
+
   const porAno = []
-  let sacadoAcumulado = 0
+  let sacadoAcumulado = adesao ? centavosFGTS(adesao.saque) : 0
   for (let ano = 1; ano <= anos; ano += 1) {
     const k = ano * 12
     const saque = aniversario.linhas
-      .filter((l) => l.k > k - 12 - (ano === 1 ? 1 : 0) && l.k <= k)
+      .filter((l) => l.k > k - 12 && l.k <= k)
       .reduce((soma, l) => soma + centavosFGTS(l.saque), 0)
     sacadoAcumulado += saque
-    const fim = linhaDoMes(rescisao, k)
+    const fim = linhaDoMes(atual, k)
+    const saldoOutrasNoFim = linhaDoMes(outras, k).saldo
     const saldoAniversario = linhaDoMes(aniversario, k).saldo
     porAno.push({
       ano,
@@ -288,9 +350,10 @@ function compararModalidades({
       saque: reaisFGTS(saque),
       sacadoAcumulado: reaisFGTS(sacadoAcumulado),
       saldoAniversario,
-      saldoRescisao: fim.saldo,
+      saldoRescisao: somarReais(fim.saldo, saldoOutrasNoFim),
       demissao: demissaoSemJustaCausa({
-        saldoRescisao: fim.saldo,
+        saldoAtual: fim.saldo,
+        saldoOutras: saldoOutrasNoFim,
         saldoAniversario,
         base: linhaDoMes(base, k).saldo,
       }),
@@ -315,6 +378,7 @@ function compararModalidades({
     deposito: depositoMensal(salario, vinculo),
     rescisao,
     aniversario,
+    adesao,
     porAno,
     final: {
       mes: ultimo.mes,

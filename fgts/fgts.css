@@ -40,16 +40,22 @@
 }
 
 @media (max-width: 479px) {
+  /* "Adesão, mm/aaaa" quebra em duas linhas para não alargar a coluna. */
+  .year-table .ref-table .year-table__adesao th {
+    white-space: normal;
+  }
+
   .year-table .ref-table {
     font-size: var(--text-xs);
   }
 
   .year-table .ref-table th:not(:last-child),
   .year-table .ref-table td:not(:last-child) {
-    padding-right: var(--space-2);
+    padding-right: var(--space-1);
   }
 
   .year-table .ref-table thead th {
+    white-space: normal;
     letter-spacing: 0;
     text-transform: none;
   }
@@ -78,4 +84,9 @@
 .prose .ref-table td,
 .prose .ref-table th {
   white-space: nowrap;
+}
+
+/* --- Formulário ------------------------------------------------------ */
+#domesticoAviso {
+  margin-top: var(--space-2);
 }

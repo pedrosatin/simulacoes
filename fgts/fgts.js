@@ -54,14 +54,19 @@ function lerPercentual(texto) {
 
 /**
  * Converte os textos do formulário na entrada de compararModalidades, com
- * as taxas ainda em %. Saldo e distribuição vazios valem zero.
+ * as taxas ainda em %. Outras contas e distribuição vazias valem zero;
+ * valor para fins rescisórios vazio vira null (vale o saldo da conta atual).
  */
 function lerEntrada(campos) {
   const vazio = (texto) => !String(texto ?? '').trim()
   return {
     salario: lerReais(campos.salario),
     vinculo: campos.vinculo,
-    saldo: vazio(campos.saldo) ? 0 : lerReais(campos.saldo),
+    saldo: lerReais(campos.saldo),
+    saldoOutras: vazio(campos.saldoOutras) ? 0 : lerReais(campos.saldoOutras),
+    baseRescisoria: vazio(campos.baseRescisoria)
+      ? null
+      : lerReais(campos.baseRescisoria),
     mesAniversario: Number(campos.mesAniversario),
     anos: /^\d+$/.test(String(campos.anos).trim()) ? Number(campos.anos) : NaN,
     optante: Boolean(campos.optante),
@@ -75,14 +80,45 @@ function lerEntrada(campos) {
 /** Primeiro problema da entrada, como { campo, mensagem }, ou null. */
 function validarEntradaFGTS(entrada) {
   const erro = (campo, mensagem) => ({ campo, mensagem })
-  const { salario, saldo, anos, tr, distribuicao } = entrada
+  const { salario, saldo, saldoOutras, baseRescisoria } = entrada
+  const { anos, tr, distribuicao } = entrada
   if (salario < 0) return erro('salario', 'O salário não pode ser negativo.')
   if (!(salario > 0 && salario <= FGTS_VALOR_MAXIMO)) {
     return erro('salario', 'Informe o salário, até R$ 100 milhões.')
   }
+  const valido = (valor) => valor >= 0 && valor <= FGTS_VALOR_MAXIMO
   if (saldo < 0) return erro('saldo', 'O saldo não pode ser negativo.')
-  if (!(saldo >= 0 && saldo <= FGTS_VALOR_MAXIMO)) {
-    return erro('saldo', 'Informe o saldo, até R$ 100 milhões.')
+  if (!valido(saldo)) {
+    return erro(
+      'saldo',
+      'Informe o saldo da conta do emprego atual, até R$ 100 milhões. Pode ser zero.',
+    )
+  }
+  if (saldoOutras < 0) {
+    return erro(
+      'saldoOutras',
+      'O saldo das outras contas não pode ser negativo.',
+    )
+  }
+  if (!valido(saldoOutras)) {
+    return erro(
+      'saldoOutras',
+      'Informe o saldo das outras contas, até R$ 100 milhões, ou deixe em branco.',
+    )
+  }
+  if (baseRescisoria !== null) {
+    if (baseRescisoria < 0) {
+      return erro(
+        'baseRescisoria',
+        'O valor para fins rescisórios não pode ser negativo.',
+      )
+    }
+    if (!valido(baseRescisoria)) {
+      return erro(
+        'baseRescisoria',
+        'Informe o valor para fins rescisórios, até R$ 100 milhões, ou deixe em branco.',
+      )
+    }
   }
   if (!(anos >= 1 && anos <= FGTS_ANOS_MAXIMOS)) {
     return erro(
@@ -119,7 +155,7 @@ function simularFGTS(entrada, hoje) {
 
 /** Textos do resultado, para a página e para os testes. */
 function textosDoResultado(comparacao, entrada, hoje) {
-  const { deposito, final, proximoSaque, retorno } = comparacao
+  const { deposito, adesao, final, proximoSaque, retorno } = comparacao
   const domestico = entrada.vinculo === 'domestico'
   const porAno = formatCurrency(Math.round(deposito.fgts * 1300) / 100)
   const percentual = formatPercent(VINCULOS[entrada.vinculo].fgts * 100, 0)
@@ -148,18 +184,35 @@ function textosDoResultado(comparacao, entrada, hoje) {
     Math.round((final.sacadoAntes + final.aniversario.sacavel) * 100) / 100
   const diferenca =
     Math.round((final.rescisao.sacavel - naMaoAniversario) * 100) / 100
+  const parcela = domestico ? 'indenização' : 'multa'
+  let comparado = 'o mesmo valor. '
+  if (diferenca > 0) comparado = `${formatCurrency(diferenca)} a menos. `
+  if (diferenca < 0) comparado = `${formatCurrency(-diferenca)} a mais. `
+  const retidoRescisao =
+    final.rescisao.retido > 0
+      ? `No saque-rescisão, ${formatCurrency(final.rescisao.retido)} das contas de empregos anteriores continuam retidos: essa demissão não libera esse dinheiro. `
+      : ''
   const resumo =
-    `Numa demissão em ${mesPorExtenso(final)}, o saque-rescisão libera ${formatCurrency(final.rescisao.sacavel)}. ` +
-    `No saque-aniversário, os saques anuais até lá e a ${domestico ? 'indenização' : 'multa'} somam ${formatCurrency(naMaoAniversario)}, ` +
-    (diferenca > 0
-      ? `${formatCurrency(diferenca)} a menos. `
-      : 'o mesmo ou mais. ') +
-    `Ficam retidos ${formatCurrency(final.aniversario.retido)}, que só saem nos próximos saques anuais ou em outras situações de saque.`
+    `Numa demissão em ${mesPorExtenso(final)}, o saque-rescisão libera ${formatCurrency(final.rescisao.sacavel)}, da conta do emprego atual e da ${parcela}. ` +
+    `No saque-aniversário, os saques anuais até lá e a ${parcela} somam ${formatCurrency(naMaoAniversario)}, ` +
+    comparado +
+    retidoRescisao +
+    `No saque-aniversário, ficam retidos ${formatCurrency(final.aniversario.retido)}, que só saem nos próximos saques anuais ou em outras situações de saque.`
 
   const volta = primeiroDia(retorno)
   const carencia = entrada.optante
     ? `Se pedir hoje a volta ao saque-rescisão, ela só vale em ${volta}. Até lá, os saques anuais continuam e uma demissão libera só a ${domestico ? 'indenização' : 'multa'}.`
     : `Quem adere e depois quer voltar ao saque-rescisão espera 25 meses: um pedido de volta feito em ${mesPorExtenso(hoje)} só vale em ${volta}.`
+
+  const legendaAdesao = adesao
+    ? ' A linha Adesão é o saque feito neste mês, ao aderir: ele não se repete no saque do 1º ano.'
+    : ''
+  const legenda =
+    'Valores em reais. Cada ano mostra o último mês da projeção, e os saldos somam todas as contas. ' +
+    (domestico
+      ? 'A indenização é a reserva de 3,2% que sairia numa demissão sem justa causa naquele mês e é igual nas duas formas de saque.'
+      : 'A multa é a de uma demissão sem justa causa naquele mês e é igual nas duas formas de saque.') +
+    legendaAdesao
 
   return {
     deposito: formatCurrency(deposito.fgts),
@@ -167,6 +220,10 @@ function textosDoResultado(comparacao, entrada, hoje) {
     saque,
     titulo: `Demissão sem justa causa em ${mesPorExtenso(final)}`,
     multa: domestico ? 'Indenização de 3,2%' : 'Multa de 40%',
+    multaNota: domestico
+      ? 'reserva depositada pelo empregador'
+      : 'paga pelo empregador',
+    legenda,
     resumo,
     carencia,
   }
@@ -191,6 +248,8 @@ if (typeof document !== 'undefined') {
     const trInput = byId('tr')
     const hints = {
       saldo: 'saldo-help',
+      saldoOutras: 'saldoOutras-help',
+      baseRescisoria: 'baseRescisoria-help',
       anos: 'anos-help',
       tr: 'tr-help',
       distribuicao: 'distribuicao-help',
@@ -206,11 +265,17 @@ if (typeof document !== 'undefined') {
       applyMoneyMask(input, { symbol: false })
     }
 
-    for (const id of ['salario', 'saldo']) {
+    for (const id of ['salario', 'saldo', 'saldoOutras', 'baseRescisoria']) {
       byId(id).addEventListener('input', () => maskMoney(byId(id)))
     }
 
     if (typeof initSteppers === 'function') initSteppers(form)
+
+    const vinculoSelect = byId('vinculo')
+    const avisoDomestico = () => {
+      byId('domesticoAviso').hidden = vinculoSelect.value !== 'domestico'
+    }
+    vinculoSelect.addEventListener('change', avisoDomestico)
 
     // Mês do aniversário: o mês atual, até a pessoa escolher.
     const hoje = mesDeHoje()
@@ -246,29 +311,47 @@ if (typeof document !== 'undefined') {
       empty.hidden = false
     }
 
-    function renderYears(comparacao) {
-      const trs = comparacao.porAno.map((linha) => {
-        const tr = document.createElement('tr')
-        const th = document.createElement('th')
-        th.scope = 'row'
-        th.textContent = mesCurto({ mes: linha.mes, ano: linha.anoCalendario })
-        tr.appendChild(th)
-        for (const valor of [
-          linha.saque,
-          linha.saldoAniversario,
-          linha.saldoRescisao,
-          linha.demissao.multa,
-        ]) {
-          const td = document.createElement('td')
-          td.textContent = formatNumber(valor, 2)
-          tr.appendChild(td)
-        }
-        return tr
-      })
+    function linhaDaTabela(rotulo, valores) {
+      const tr = document.createElement('tr')
+      const th = document.createElement('th')
+      th.scope = 'row'
+      th.textContent = rotulo
+      tr.appendChild(th)
+      for (const valor of valores) {
+        const td = document.createElement('td')
+        td.textContent = formatNumber(valor, 2)
+        tr.appendChild(td)
+      }
+      return tr
+    }
+
+    function renderYears({ adesao, porAno }) {
+      const valores = (linha) => [
+        linha.saque,
+        linha.saldoAniversario,
+        linha.saldoRescisao,
+        linha.demissao.multa,
+      ]
+      const trs = porAno.map((linha) =>
+        linhaDaTabela(
+          mesCurto({ mes: linha.mes, ano: linha.anoCalendario }),
+          valores(linha),
+        ),
+      )
+      // O saque feito na adesão tem linha própria, fora do 1º ano.
+      if (adesao) {
+        const mes = String(adesao.mes).padStart(2, '0')
+        const linha = linhaDaTabela(
+          `Adesão, ${mes}/${adesao.ano}`,
+          valores(adesao),
+        )
+        linha.className = 'year-table__adesao'
+        trs.unshift(linha)
+      }
       byId('anoAnoBody').replaceChildren(...trs)
     }
 
-    function displayResults(comparacao, entrada) {
+    function displayResults(comparacao, entrada, { scroll = true } = {}) {
       const textos = textosDoResultado(comparacao, entrada, hoje)
       const { final } = comparacao
       setFitText(byId('deposito'), textos.deposito)
@@ -276,6 +359,8 @@ if (typeof document !== 'undefined') {
       setText('proximoSaque', textos.saque)
       setText('demissaoTitulo', textos.titulo)
       setText('multaRotulo', textos.multa)
+      setText('multaNota', textos.multaNota)
+      setText('anoAnoLegenda', textos.legenda)
       setText(
         'multaColuna',
         entrada.vinculo === 'domestico' ? 'Indenização' : 'Multa',
@@ -299,6 +384,7 @@ if (typeof document !== 'undefined') {
       result.style.display = 'block'
       yearSection.hidden = false
 
+      if (!scroll) return
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
       const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
       if (singleColumn !== false) {
@@ -311,6 +397,9 @@ if (typeof document !== 'undefined') {
         })
       }
     }
+
+    // Última entrada calculada, para refazer a conta quando a TR chegar.
+    let ultimaEntrada = null
 
     // TR do Banco Central: só preenche o campo se a pessoa não mexeu nele.
     let trEditada = false
@@ -332,7 +421,13 @@ if (typeof document !== 'undefined') {
             : 'Banco Central (SGS, série 7811)',
         )
         trPadrao = formatNumber(tr.valor, 4)
-        if (!trEditada) trInput.value = trPadrao
+        if (trEditada) return
+        trInput.value = trPadrao
+        if (result.style.display !== 'block') return
+        ultimaEntrada = { ...ultimaEntrada, tr: lerPercentual(trPadrao) }
+        displayResults(simularFGTS(ultimaEntrada, hoje), ultimaEntrada, {
+          scroll: false,
+        })
       })
     }
 
@@ -342,6 +437,7 @@ if (typeof document !== 'undefined') {
         byId('mesAniversario').value = String(hoje.mes)
         trInput.value = trPadrao
         trEditada = false
+        avisoDomestico()
         showError(null)
         hideResults()
       })
@@ -353,6 +449,8 @@ if (typeof document !== 'undefined') {
         salario: byId('salario').value,
         vinculo: byId('vinculo').value,
         saldo: byId('saldo').value,
+        saldoOutras: byId('saldoOutras').value,
+        baseRescisoria: byId('baseRescisoria').value,
         mesAniversario: byId('mesAniversario').value,
         anos: byId('anos').value,
         optante: byId('optante').checked,
@@ -365,6 +463,7 @@ if (typeof document !== 'undefined') {
         hideResults()
         return
       }
+      ultimaEntrada = entrada
       displayResults(simularFGTS(entrada, hoje), entrada)
     })
   })
