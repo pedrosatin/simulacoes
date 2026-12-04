@@ -327,9 +327,10 @@ describe('calculateNetSalary', () => {
   })
 
   it('should charge tax inside the reduction band', () => {
-    // 6000 bruto | INSS 641.513 | base 6000 - 641.513 = 5358.487
-    // progressivo: 5358.487 * 0.275 - 908.73 = 564.853925
-    // redutor(6000) = 179.75 -> IRRF = 385.103925
+    // 6000 bruto | INSS 641.513 | base 6000 - 641.513 = 5358.487,
+    // arredondada a centavos antes da tabela: 5358.49
+    // progressivo: 5358.49 * 0.275 - 908.73 = 564.85475
+    // redutor(6000) = 179.75 -> IRRF = 385.10475
     const result = calculateNetSalary({
       grossSalary: 6000,
       dependents: 0,
@@ -340,13 +341,14 @@ describe('calculateNetSalary', () => {
     })
 
     expect(result.inss.value).toBeCloseTo(641.513, 3)
-    expect(result.irrf.value).toBeCloseTo(385.1039, 4)
-    expect(result.netSalary).toBeCloseTo(4973.3831, 4)
+    expect(result.irrf.value).toBeCloseTo(385.10475, 4)
+    expect(result.netSalary).toBeCloseTo(4973.38225, 4)
   })
 
   it('should apply the full progressive table above 7350.00', () => {
-    // 10000 bruto | INSS no teto 988.0914 | base 10000 - 988.0914 = 9011.9086
-    // 9011.9086 * 0.275 - 908.73 = 1569.544865, sem redutor
+    // 10000 bruto | INSS no teto 988.0914 | base 10000 - 988.0914 = 9011.9086,
+    // arredondada a centavos antes da tabela: 9011.91
+    // 9011.91 * 0.275 - 908.73 = 1569.54525, sem redutor (folha: 1.569,55)
     const result = calculateNetSalary({
       grossSalary: 10000,
       dependents: 0,
@@ -357,9 +359,9 @@ describe('calculateNetSalary', () => {
     })
 
     expect(result.inss.value).toBeCloseTo(988.0914, 4)
-    expect(result.irrf.value).toBeCloseTo(1569.5449, 4)
+    expect(result.irrf.value).toBeCloseTo(1569.54525, 4)
     expect(result.irrf.rate).toBe(0.275)
-    expect(result.netSalary).toBeCloseTo(7442.3637, 4)
+    expect(result.netSalary).toBeCloseTo(7442.36335, 4)
   })
 
   it('should floor net salary at zero when deductions exceed gross salary', () => {
@@ -431,6 +433,30 @@ describe('calculateNetSalary', () => {
 
     expect(result.optional.transportVoucher).toBe(120)
     expect(result.hasOptionalDeductions).toBe(true)
+  })
+})
+
+describe('calculateNetSalary com base entre duas faixas do IRRF', () => {
+  it('cobra IRRF quando a base fica entre 4.664,68 e 4.664,69', () => {
+    // 5.413,71 bruto, 1 dependente | INSS 121,575 + 115,3656 + 174,1716 +
+    //   1.059,43 × 14% (148,3202) = 559,4324 → 559,43 no holerite
+    // deduções 559,43 + 189,59 = 749,02 > simplificado 607,20
+    // base 5.413,71 − 749,02 = 4.664,69 (sem arredondar o INSS, 4.664,6876,
+    //   fora de todas as faixas → IRRF 0)
+    // 4.664,69 × 27,5% − 908,73 = 374,05975; redutor 978,62 − 0,133145 ×
+    //   5.413,71 = 257,81158 → IRRF 116,24817.
+    const result = calculateNetSalary({
+      grossSalary: 5413.71,
+      dependents: 1,
+      healthPlan: 0,
+      mealVoucher: 0,
+      transportVoucher: 0,
+      otherDeductions: 0,
+    })
+
+    expect(calculateIRRFBase(5413.71, result.inss.value, 1, 0)).toBe(4664.69)
+    expect(result.irrf.rate).toBe(0.275)
+    expect(result.irrf.value).toBeCloseTo(116.24817, 4)
   })
 })
 

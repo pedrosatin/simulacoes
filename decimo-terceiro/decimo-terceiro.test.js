@@ -67,14 +67,14 @@ describe('calculateThirteenth', () => {
     // INSS: 121,58 + 115,37 + 174,17 + 1.645,72 × 14% (230,40) = 641,51.
     // IRRF: base 5.358,49 × 27,5% − 908,73 = 564,85; redutor
     //       978,62 − 0,133145 × 6.000 = 179,75 → 385,10.
-    // 2ª parcela: 6.000,00 − 3.000,00 − 641,51 − 385,10 = 1.973,38.
+    // 2ª parcela: 6.000,00 − 3.000,00 − 641,51 − 385,10 = 1.973,39.
     const r = calculateThirteenth({ salary: 6000, months: 12 })
 
     expect(r.firstInstallment).toBeCloseTo(3000, 2)
     expect(r.inss.value).toBeCloseTo(641.51, 2)
     expect(r.irrf.base).toBeCloseTo(5358.49, 2)
     expect(r.irrf.value).toBeCloseTo(385.1, 2)
-    expect(r.secondInstallment).toBeCloseTo(1973.38, 2)
+    expect(r.secondInstallment).toBeCloseTo(1973.39, 2)
     expect(r.firstInstallment + r.secondInstallment).toBeCloseTo(r.net, 6)
   })
 
@@ -98,15 +98,34 @@ describe('calculateThirteenth', () => {
     expect(r.secondInstallment).toBeCloseTo(2025.52, 2)
   })
 
+  it('não zera o IRRF quando a base cai entre duas faixas', () => {
+    // Salário 9.037,51, 7/12: 13º de 5.271,880833; 1ª parcela 2.635,94.
+    // INSS: 121,575 + 115,3656 + 174,1716 + 917,61 × 14% (128,4654) = 539,58.
+    // IRRF: base 5.271,88 − 607,20 (simplificado) = 4.664,68 (sem arredondar,
+    //   4.664,6808, que ficava entre 4.664,68 e 4.664,69 e zerava o imposto)
+    //   × 22,5% − 675,49 = 374,06; redutor 978,62 − 0,133145 × 5.271,88
+    //   = 276,69 → 97,37.
+    // 2ª parcela: 5.271,88 − 2.635,94 − 539,58 − 97,37 = 1.998,99.
+    // Antes: IRRF 0 e 2ª parcela 2.096,36.
+    const r = calculateThirteenth({ salary: 9037.51, months: 7 })
+
+    expect(r.inss.value).toBeCloseTo(539.58, 2)
+    expect(r.irrf.base).toBeCloseTo(4664.68, 2)
+    expect(r.irrf.rate).toBe(0.225)
+    expect(r.irrf.value).toBeCloseTo(97.37, 2)
+    expect(r.secondInstallment).toBeCloseTo(1998.99, 2)
+  })
+
   it('salário acima do teto do INSS', () => {
     // 13º de 12.000,00: INSS no teto, 988,09.
-    // IRRF: base 11.011,91 × 27,5% − 908,73 = 2.119,54 (sem redutor).
-    // 2ª parcela: 12.000,00 − 6.000,00 − 988,09 − 2.119,54 = 2.892,36.
+    // IRRF: base 11.011,91 × 27,5% − 908,73 = 2.119,54525 → 2.119,55
+    //       em centavos (sem redutor).
+    // 2ª parcela: 12.000,00 − 6.000,00 − 988,09 − 2.119,55 = 2.892,36.
     const r = calculateThirteenth({ salary: 12000, months: 12 })
 
     expect(r.inss.atCeiling).toBe(true)
     expect(r.inss.value).toBeCloseTo(988.09, 2)
-    expect(r.irrf.value).toBeCloseTo(2119.54, 2)
+    expect(r.irrf.value).toBeCloseTo(2119.55, 2)
     expect(r.secondInstallment).toBeCloseTo(2892.36, 2)
   })
 

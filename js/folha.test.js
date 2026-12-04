@@ -12,7 +12,11 @@ const {
   irrfTable,
   dependentDeduction,
   simplifiedDiscount,
+  roundToCents,
   calculateINSS,
+  getINSSRate,
+  calculateProgressiveIRRF,
+  getIRRFRate,
   calculateIRRF,
   calculateIRRFBase,
   calculateWithholding,
@@ -165,5 +169,103 @@ describe('buildTaxTables reductionIncome', () => {
       .reduction.rows[1]
     expect(formula).toMatch(/× valor do 13º$/)
     expect(buildTaxTables().reduction.rows[1][1]).toMatch(/× salário bruto$/)
+  })
+})
+
+describe('fronteiras das faixas com fração de centavo', () => {
+  // As bases vão a centavos antes do enquadramento. Uma base entre o fim de
+  // uma faixa e o começo da próxima (ex.: 4.664,6808) não pode cair fora de
+  // todas as faixas e zerar o imposto.
+  const fractions = [0.001, 0.004, 0.0049, 0.005, 0.006, 0.0099]
+
+  it('arredonda a centavos, meio centavo para cima', () => {
+    expect(roundToCents(4664.680833)).toBe(4664.68)
+    expect(roundToCents(4664.685)).toBe(4664.69)
+    expect(roundToCents(1648.605)).toBe(1648.61)
+    expect(roundToCents(2119.54525)).toBe(2119.55)
+  })
+
+  it.each(irrfTable.slice(0, -1).map((bracket, i) => [bracket.max, i]))(
+    'IRRF: base logo acima de %p cai na faixa certa',
+    (max, index) => {
+      fractions.forEach((fraction) => {
+        const base = max + fraction
+        const rounded = roundToCents(base)
+        const expected =
+          fraction < 0.005 ? irrfTable[index] : irrfTable[index + 1]
+        const tax = calculateProgressiveIRRF(base)
+
+        expect(tax).toBeCloseTo(
+          Math.max(0, rounded * expected.rate - expected.deduction),
+          6,
+        )
+        // Acima de R$ 7.350,00 o redutor não atua: a alíquota é a da faixa.
+        if (expected.rate > 0) {
+          expect(tax).toBeGreaterThan(0)
+          expect(getIRRFRate(base, 10000)).toBe(expected.rate)
+        }
+      })
+    },
+  )
+
+  it.each(inssTable.map((bracket, i) => [bracket.max, i]))(
+    'INSS: salário logo acima de %p cai na faixa certa, sem salto',
+    (max, index) => {
+      fractions.forEach((fraction) => {
+        const salary = max + fraction
+        const rounded = roundToCents(salary)
+        const next = inssTable[index + 1]
+        const expectedRate =
+          fraction < 0.005 || !next ? inssTable[index].rate : next.rate
+
+        expect(getINSSRate(salary)).toBe(expectedRate)
+        expect(calculateINSS(salary).value).toBeCloseTo(
+          calculateINSS(rounded).value,
+          6,
+        )
+      })
+    },
+  )
+
+  it('a contribuição cresce sem salto entre as faixas do INSS', () => {
+    inssTable.slice(0, -1).forEach((bracket, index) => {
+      const atMax = calculateINSS(bracket.max).value
+      const nextCents = calculateINSS(bracket.max + 0.02).value
+      // Um centavo da faixa seguinte, no máximo dois: nada some nem salta.
+      expect(nextCents - atMax).toBeGreaterThan(0)
+      expect(nextCents - atMax).toBeLessThanOrEqual(
+        0.02 * inssTable[index + 1].rate + 1e-9,
+      )
+    })
+  })
+
+  it('cobra IRRF de base 4.664,680833 pela faixa de 22,5%', () => {
+    // 4.664,680833 → 4.664,68 × 22,5% − 675,49 = 374,063
+    expect(calculateProgressiveIRRF(4664.680833)).toBeCloseTo(374.063, 6)
+    expect(calculateIRRF(4664.680833, 10000)).toBeCloseTo(374.063, 6)
+  })
+})
+
+describe('calculateWithholding com rendimento do IRRF diferente do INSS', () => {
+  it('cobra INSS de um rendimento e IRRF de outro maior', () => {
+    // Férias de 20 dias de R$ 6.000,00 com 10 dias vendidos:
+    // INSS sobre 5.333,33: 121,575 + 115,3656 + 174,1716 + 979,06 × 14%
+    //   (137,0684) = 548,18.
+    // IRRF sobre 5.333,33 + 666,67 = 6.000,00: simplificado 607,20 > INSS;
+    //   base 5.392,80 × 27,5% − 908,73 = 574,29; redutor 978,62 −
+    //   0,133145 × 6.000 = 179,75 → 394,54.
+    const r = calculateWithholding(16000 / 3, 0, { irrfIncome: 6000 })
+
+    expect(r.inss.value).toBeCloseTo(548.18, 2)
+    expect(r.irrf.income).toBe(6000)
+    expect(r.irrf.base).toBeCloseTo(5392.8, 2)
+    expect(r.irrf.usedSimplifiedDiscount).toBe(true)
+    expect(r.irrf.value).toBeCloseTo(394.54, 2)
+  })
+
+  it('usa o mesmo rendimento quando irrfIncome não vem', () => {
+    const a = calculateWithholding(6000, 1)
+    const b = calculateWithholding(6000, 1, { irrfIncome: 6000 })
+    expect(a).toEqual(b)
   })
 })

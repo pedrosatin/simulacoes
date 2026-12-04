@@ -90,15 +90,15 @@ describe('calculateVacation', () => {
   it('férias com dois dependentes', () => {
     // Salário 8.000,00: férias + 1/3 = 10.666,67. INSS no teto: 988,09.
     // IRRF: deduções legais 988,09 + 2 × 189,59 = 1.367,27 > simplificado;
-    //       base 9.299,40 × 27,5% − 908,73 = 1.648,60.
+    //       base 9.299,40 × 27,5% − 908,73 = 1.648,605 → 1.648,61.
     // Sem dependentes: base 9.678,58 → 1.752,88 (104,27 a mais).
-    // Líquido: 10.666,67 − 988,09 − 1.648,60 = 8.029,97.
+    // Líquido: 10.666,67 − 988,09 − 1.648,61 = 8.029,97.
     const withDependents = calculateVacation({ salary: 8000, dependents: 2 })
     const without = calculateVacation({ salary: 8000 })
 
     expect(withDependents.inss.value).toBeCloseTo(988.09, 2)
     expect(withDependents.irrf.base).toBeCloseTo(9299.4, 2)
-    expect(withDependents.irrf.value).toBeCloseTo(1648.6, 2)
+    expect(withDependents.irrf.value).toBeCloseTo(1648.61, 2)
     expect(withDependents.net).toBeCloseTo(8029.97, 2)
     expect(without.irrf.value).toBeCloseTo(1752.88, 2)
     expect(without.irrf.value - withDependents.irrf.value).toBeCloseTo(
@@ -109,13 +109,14 @@ describe('calculateVacation', () => {
 
   it('salário acima do teto do INSS', () => {
     // Salário 9.000,00: férias + 1/3 = 12.000,00. INSS limitado a 988,09.
-    // IRRF: base 12.000,00 − 988,09 = 11.011,91 × 27,5% − 908,73 = 2.119,54.
-    // Líquido: 12.000,00 − 988,09 − 2.119,54 = 8.892,36.
+    // IRRF: base 12.000,00 − 988,09 = 11.011,91 × 27,5% − 908,73
+    //       = 2.119,54525 → 2.119,55.
+    // Líquido: 12.000,00 − 988,09 − 2.119,55 = 8.892,36.
     const r = calculateVacation({ salary: 9000 })
 
     expect(r.inss.atCeiling).toBe(true)
     expect(r.inss.value).toBeCloseTo(988.09, 2)
-    expect(r.irrf.value).toBeCloseTo(2119.54, 2)
+    expect(r.irrf.value).toBeCloseTo(2119.55, 2)
     expect(r.net).toBeCloseTo(8892.36, 2)
   })
 
@@ -173,7 +174,8 @@ describe('summarizeVacation', () => {
     expect(plain.entitledNote).toBe('30 dias de direito')
     expect(plain.inssNote).toBe('progressivo, faixa de 12%')
     expect(plain.irrfNote).toBe('isento pelo redutor da Lei 15.270/2025')
-    expect(plain.inssEffectiveRate).toBeCloseTo(9.21, 2)
+    // INSS 368,60 sobre 4.000,00
+    expect(plain.inssEffectiveRate).toBeCloseTo(9.215, 3)
 
     const absent = summarizeVacation(
       calculateVacation({ salary: 9000, absences: 6 }),

@@ -26,46 +26,40 @@ const inssCeiling = inssTable.reduce(
   0,
 )
 
-// Calcular INSS progressivo
+// Bases monetárias vão a centavos antes do enquadramento, como na folha.
+// Sem isso, uma base de 4.664,6808 ficaria entre o fim de uma faixa
+// (4.664,68) e o começo da próxima (4.664,69).
+// O toFixed(6) tira o ruído de ponto flutuante antes de arredondar, para que
+// 1.648,605 vá a 1.648,61 e não a 1.648,60 por ser 1648,6049999... na memória.
+function roundToCents(value) {
+  return Math.round(Number((value * 100).toFixed(6))) / 100
+}
+
+// Faixa de uma base já em centavos: a primeira cujo limite superior a
+// alcança. Cada faixa vai até o seu max, inclusive, e a próxima começa logo
+// acima, sem lacuna entre elas; o min de cada linha serve só para exibição.
+function findBracket(table, base) {
+  return table.find((bracket) => base <= bracket.max) || table[table.length - 1]
+}
+
+// Calcular INSS progressivo. A base vai a centavos antes do enquadramento;
+// cada faixa paga a sua alíquota sobre a parte do salário acima do seu min.
 function calculateINSS(grossSalary) {
   if (typeof grossSalary !== 'number' || isNaN(grossSalary)) {
     return { value: 0, rate: 0 }
   }
 
+  const base = roundToCents(grossSalary)
   let inss = 0
-  let remainingSalary = grossSalary
-  let currentRate = 0
-
   for (const bracket of inssTable) {
-    if (grossSalary >= bracket.min) {
-      currentRate = bracket.rate
-    }
-
-    if (remainingSalary <= 0) break
-
-    const bracketMin = bracket.min
-    const bracketMax = bracket.max
-    const bracketRate = bracket.rate
-
-    const bracketSalary = Math.min(
-      remainingSalary,
-      bracketMax - bracketMin + (bracketMin === 0 ? 0 : 0.01),
-    )
-
-    if (grossSalary > bracketMin) {
-      const taxableInThisBracket = Math.min(
-        grossSalary - bracketMin,
-        bracketMax - bracketMin + (bracketMin === 0 ? 0 : 0.01),
-      )
-      inss += taxableInThisBracket * bracketRate
-    }
-
-    remainingSalary -= bracketSalary
+    if (base <= bracket.min) break
+    const width = bracket.max - bracket.min + (bracket.min === 0 ? 0 : 0.01)
+    inss += Math.min(base - bracket.min, width) * bracket.rate
   }
 
   return {
     value: Math.min(inss, inssCeiling),
-    rate: grossSalary < 0 ? 0 : currentRate,
+    rate: base < 0 ? 0 : findBracket(inssTable, base).rate,
   }
 }
 
@@ -96,12 +90,10 @@ const REDUCTION_COEFFICIENT = 0.133145
 
 // Imposto pela tabela progressiva, antes do redutor da Lei 15.270/2025
 function calculateProgressiveIRRF(taxableBase) {
-  for (const bracket of irrfTable) {
-    if (taxableBase >= bracket.min && taxableBase <= bracket.max) {
-      return Math.max(0, taxableBase * bracket.rate - bracket.deduction)
-    }
-  }
-  return 0
+  if (!(taxableBase > 0)) return 0
+  const base = roundToCents(taxableBase)
+  const bracket = findBracket(irrfTable, base)
+  return Math.max(0, base * bracket.rate - bracket.deduction)
 }
 
 // Redutor da Lei 15.270/2025 sobre o imposto apurado.
@@ -116,31 +108,29 @@ function calculateIRRF(taxableBase, grossIncome) {
   const progressiveIRRF = calculateProgressiveIRRF(taxableBase)
   if (progressiveIRRF === 0) return 0
 
-  if (grossIncome <= REDUCTION_FULL_EXEMPTION_LIMIT) return 0
-  if (grossIncome > REDUCTION_UPPER_LIMIT) return progressiveIRRF
+  const income = roundToCents(grossIncome)
+  if (income <= REDUCTION_FULL_EXEMPTION_LIMIT) return 0
+  if (income > REDUCTION_UPPER_LIMIT) return progressiveIRRF
 
-  return Math.max(0, progressiveIRRF - calculateIRRFReduction(grossIncome))
+  return Math.max(0, progressiveIRRF - calculateIRRFReduction(income))
 }
 
 // Determinar alíquota do IRRF para exibição. Retorna 0 (isento) quando o
 // redutor zera o imposto, para não exibir alíquota sobre imposto inexistente.
 function getIRRFRate(taxableBase, grossIncome) {
   if (calculateIRRF(taxableBase, grossIncome) === 0) return 0
-
-  for (const bracket of irrfTable) {
-    if (taxableBase >= bracket.min && taxableBase <= bracket.max) {
-      return bracket.rate
-    }
-  }
-  return 0
+  return findBracket(irrfTable, roundToCents(taxableBase)).rate
 }
 
 // Calcular base de cálculo do IRRF. Na retenção mensal aplica-se o desconto
 // simplificado quando ele for mais vantajoso que as deduções legais.
+// Rendimento e INSS entram em centavos, como saem no holerite.
 function calculateIRRFBase(grossSalary, inssValue, dependents, healthPlan) {
   const legalDeductions =
-    inssValue + dependents * dependentDeduction + healthPlan
-  return grossSalary - Math.max(legalDeductions, simplifiedDiscount)
+    roundToCents(inssValue) + dependents * dependentDeduction + healthPlan
+  return roundToCents(
+    roundToCents(grossSalary) - Math.max(legalDeductions, simplifiedDiscount),
+  )
 }
 
 /**
@@ -148,29 +138,39 @@ function calculateIRRFBase(grossSalary, inssValue, dependents, healthPlan) {
  * rendimento do mês: férias + 1/3 (tributadas em separado) e 13º salário
  * (tributação exclusiva na fonte). Deduções do IRRF: INSS e dependentes, ou
  * o desconto simplificado, o que for maior. O redutor da Lei 15.270/2025 olha
- * para o próprio rendimento.
+ * para o rendimento tributável do IRRF.
+ *
+ * irrfIncome: rendimento sujeito ao IRRF quando difere do sujeito ao INSS.
+ * Nas férias, o 1/3 sobre o abono pecuniário não tem INSS, mas tem IRRF
+ * (SC Cosit 209/2021). Padrão: o mesmo rendimento do INSS.
+ *
+ * INSS e IRRF saem em centavos, como no holerite.
  */
-function calculateWithholding(grossIncome, dependents = 0) {
+function calculateWithholding(grossIncome, dependents = 0, options = {}) {
+  const irrfIncome =
+    options.irrfIncome === undefined ? grossIncome : options.irrfIncome
   const inss = calculateINSS(grossIncome)
+  const inssValue = roundToCents(inss.value)
   const irrfBase = Math.max(
     0,
-    calculateIRRFBase(grossIncome, inss.value, dependents, 0),
+    calculateIRRFBase(irrfIncome, inssValue, dependents, 0),
   )
-  const irrfValue = calculateIRRF(irrfBase, grossIncome)
+  const irrfValue = roundToCents(calculateIRRF(irrfBase, irrfIncome))
   const irrfBeforeReduction = calculateProgressiveIRRF(irrfBase)
 
   return {
     inss: {
-      value: inss.value,
+      value: inssValue,
       rate: inss.rate,
       atCeiling: inss.value >= inssCeiling - 0.005,
     },
     irrf: {
+      income: irrfIncome,
       base: irrfBase,
       value: irrfValue,
-      rate: getIRRFRate(irrfBase, grossIncome),
+      rate: getIRRFRate(irrfBase, irrfIncome),
       usedSimplifiedDiscount:
-        inss.value + dependents * dependentDeduction < simplifiedDiscount,
+        inssValue + dependents * dependentDeduction < simplifiedDiscount,
       exemptByReduction: irrfBeforeReduction > 0 && irrfValue === 0,
     },
   }
@@ -296,6 +296,8 @@ function formatDeduction(value) {
 const folha = {
   inssTable,
   inssCeiling,
+  roundToCents,
+  findBracket,
   calculateINSS,
   getINSSRate,
   irrfTable,
