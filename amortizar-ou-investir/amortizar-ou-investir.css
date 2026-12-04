@@ -41,9 +41,16 @@
   text-underline-offset: 0.3em;
 }
 
-/* Telas estreitas: o rótulo de cada linha ocupa uma linha própria e os três
+/* O empilhamento depende da largura do cartão, não da tela: entre 960 e
+   cerca de 1100 px o cartão divide a linha com o formulário e fica estreito
+   como num celular. */
+.calc__result {
+  container: resultado / inline-size;
+}
+
+/* Cartão estreito: o rótulo de cada linha ocupa uma linha própria e os três
    valores dividem a largura do cartão embaixo dele. */
-@media (max-width: 479px) {
+@container resultado (max-width: 459px) {
   .comparison tr {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -127,7 +127,7 @@ function pagoAoBanco(tabela, horizonte) {
  *   cdiAnual, percentualCDI (1 = 100%), isento, dataBase (mês 0, hoje).
  * Devolve { horizonte, taxaInvestimento, original, caminhos, ranking,
  * vencedor, diferenca }. Cada caminho traz a tabela, os juros pagos e
- * economizados, o prazo final, a parcela depois do primeiro extra, a
+ * economizados, a correção (TR) economizada, o prazo final, a parcela depois do primeiro extra, a
  * última parcela, a aplicação (aportes e líquido) e o patrimônio.
  */
 function compararAmortizarOuInvestir({
@@ -192,6 +192,12 @@ function compararAmortizarOuInvestir({
       jurosPagos: resultado.totalJuros,
       jurosEconomizados:
         Math.round((original.totalJuros - resultado.totalJuros) * 100) / 100,
+      // Com TR, amortizar também deixa de pagar a correção do saldo.
+      correcaoEconomizada:
+        Math.round(
+          ((original.totalCorrecao ?? 0) - (resultado.totalCorrecao ?? 0)) *
+            100,
+        ) / 100,
       prazoFinal: parcelas.length,
       parcelaDepois: depois ? depois.parcela : null,
       ultimaParcela: parcelas[parcelas.length - 1].parcela,

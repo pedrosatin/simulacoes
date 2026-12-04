@@ -72,7 +72,7 @@ describe('validarEntrada', () => {
     [{ extraUnico: 0 }, 'oneOff', /valor único, o valor por mês/],
     [{ mesExtra: 13 }, 'oneOffMonth', /de 1 a 12/],
     [{ percentualCDI: 0 }, 'cdiPercent', /rentabilidade/],
-    [{ percentualCDI: 500 }, 'cdiPercent', /300%/],
+    [{ percentualCDI: 500 }, 'cdiPercent', /acima de 0 e até 300%/],
     [{ cdi: 0 }, 'cdi', /CDI ao ano/],
     [{ tr: 5 }, 'trRate', /de 0 a 2%/],
   ])('recusa %o', (mudanca, campo, mensagem) => {
@@ -106,6 +106,14 @@ describe('calcular e manchete', () => {
   it('empate vira frase de empate', () => {
     const r = calcular(VALIDO, HOJE)
     expect(manchete({ ...r, diferenca: 0 })).toMatch(/empatam$/)
+  })
+
+  it('os três empatados viram "Os três caminhos empatam"', () => {
+    // O único extra cai no mês da última parcela: nada a amortizar e nada a
+    // render, os três ficam com R$ 3.000,00.
+    const r = calcular({ ...VALIDO, extraUnico: 3000, mesExtra: 12 }, HOJE)
+    expect(r.ranking.map((c) => c.patrimonio)).toEqual([3000, 3000, 3000])
+    expect(manchete(r)).toBe('Os três caminhos empatam')
   })
 
   it('descreve o prazo final', () => {

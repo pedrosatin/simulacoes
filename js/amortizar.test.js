@@ -10,7 +10,7 @@ const {
   extrasDoPlano,
   compararAmortizarOuInvestir,
 } = require('./amortizar.js')
-const { taxaMensalDoCDI } = require('./financeiro.js')
+const { taxaMensalDoCDI, taxaMensalDeAnual } = require('./financeiro.js')
 
 const HOJE = new Date(2026, 11, 4)
 const CDI = 0.1365
@@ -238,6 +238,44 @@ describe('compararAmortizarOuInvestir', () => {
     expect(r.caminhos.prazo.prazoFinal).toBeLessThan(200)
     for (const c of Object.values(r.caminhos)) {
       expect(c.tabela.parcelas.at(-1).saldo).toBe(0)
+    }
+  })
+})
+
+describe('correção (TR) economizada', () => {
+  // R$ 250.000 a 10,5% a.a. em 300 meses, SAC, R$ 15.000 no mês 1 e R$ 500
+  // por mês, TR de 0,15% ao mês.
+  const r = compararAmortizarOuInvestir({
+    ...BASE,
+    saldo: 250000,
+    taxaMensal: taxaMensalDeAnual(0.105),
+    prazo: 300,
+    trMensal: 0.0015,
+    extraUnico: { valor: 15000, mes: 1 },
+    extraMensal: 500,
+  })
+  const extras = 15000 + 500 * 300
+
+  it('fecha a conta do aplicado: extras + juros + correção economizados', () => {
+    // Antes da correção do motor, reduzir o prazo acabava no mês 236 e o
+    // aplicado passava R$ 24.669,63 de extras + juros, sem linha que
+    // explicasse a diferença.
+    const { prazo, parcela, investir } = r.caminhos
+    expect(prazo.prazoFinal).toBe(186)
+    expect(prazo.correcaoEconomizada).toBeCloseTo(30437.37, 2)
+    expect(parcela.correcaoEconomizada).toBeCloseTo(22380.33, 2)
+    expect(investir.correcaoEconomizada).toBe(0)
+    for (const c of [prazo, parcela, investir]) {
+      expect(c.aplicacao.aportado).toBeCloseTo(
+        extras + c.jurosEconomizados + c.correcaoEconomizada,
+        2,
+      )
+    }
+  })
+
+  it('sem TR, não há correção economizada', () => {
+    for (const c of Object.values(compararAmortizarOuInvestir(BASE).caminhos)) {
+      expect(c.correcaoEconomizada).toBe(0)
     }
   })
 })

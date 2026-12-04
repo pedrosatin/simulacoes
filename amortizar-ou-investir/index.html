@@ -546,6 +546,15 @@
                     <td id="parcelaSaved" data-path="parcela"></td>
                     <td id="investirSaved" data-path="investir"></td>
                   </tr>
+                  <tr id="trSavedRow" hidden>
+                    <th scope="row">
+                      Correção (TR) economizada
+                      <span class="ledger__note">contra manter o contrato</span>
+                    </th>
+                    <td id="prazoTrSaved" data-path="prazo"></td>
+                    <td id="parcelaTrSaved" data-path="parcela"></td>
+                    <td id="investirTrSaved" data-path="investir"></td>
+                  </tr>
                   <tr>
                     <th scope="row">
                       Aplicado
@@ -605,8 +614,9 @@
                 vai para a aplicação.
               </li>
               <li>
-                <strong>Parcela menor:</strong> o extra abate o saldo e o prazo
-                fica o mesmo. A diferença entre a parcela antiga e a nova é
+                <strong>Parcela menor:</strong> o extra abate o saldo e a
+                parcela cai; o prazo só encurta se o extra mensal quitar o saldo
+                antes do fim. A diferença entre a parcela antiga e a nova é
                 aplicada todo mês.
               </li>
               <li>
@@ -668,6 +678,14 @@
               com esse efeito e com o IR caindo conforme o prazo de cada
               aporte.
             </p>
+            <p>
+              Esses 12,9% valem para um resgate único no fim. CDB e Tesouro
+              vencem antes, e fundos têm come-cotas: cada vencimento ou
+              come-cotas antecipa o IR e reduz o rendimento em prazos longos.
+              Rolando um CDB a 100% do CDI a cada 5 anos, o líquido cai de
+              12,95% para 11,99% ao ano, abaixo de um financiamento a 12% ao
+              ano, e o veredito se inverte.
+            </p>
             <h2>O que fica de fora</h2>
             <p>
               O CDI e a TR ficam constantes no prazo todo. Seguros e taxa de
@@ -675,6 +693,14 @@
               com o saldo, o que favorece um pouco amortizar. A conta também
               não considera a liquidez: o dinheiro aplicado pode ser resgatado
               a qualquer momento, e o amortizado não.
+            </p>
+            <p>
+              A conta assume um resgate único no fim, sem vencimentos
+              intermediários nem come-cotas. Na prática eles antecipam o IR e
+              reduzem o rendimento em prazos longos: rolando um CDB a 100% do
+              CDI de 13,65% a cada 5 anos, o líquido cai de 12,95% para 11,99%
+              ao ano. Contra um financiamento a 12% ao ano, isso inverte o
+              resultado.
             </p>
           </div>
         </section>

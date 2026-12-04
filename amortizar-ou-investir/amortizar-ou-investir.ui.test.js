@@ -133,6 +133,22 @@ describe('Amortizar ou investir UI', () => {
     warn.mockRestore()
   })
 
+  it('"Limpar" volta ao CDI do Banco Central, não à referência', async () => {
+    limparCacheBCB()
+    global.fetch = jest.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve([{ data: '03/12/2026', valor: '14.9' }]),
+      }),
+    )
+    start()
+    await flush()
+    expect(byId('cdi').value).toBe('14,90')
+    fill({ cdi: '10' })
+    byId('payoffForm').reset()
+    expect(byId('cdi').value).toBe('14,90')
+  })
+
   it('não sobrescreve o CDI digitado', async () => {
     fill({ cdi: '10' })
     await flush()
@@ -193,6 +209,38 @@ describe('Amortizar ou investir UI', () => {
     submit()
     expect(byId('payoffResults').style.display).toBe('block')
     expect(text('context')).toContain('R$ 200,00 por mês')
+  })
+
+  it('com TR, avisa no contexto e mostra a correção economizada', async () => {
+    await flush()
+    fill({ ...EXAMPLE, trRate: '0,15' })
+    submit()
+    expect(text('context')).toContain('TR presumida de 0,1500% ao mês')
+    expect(byId('trSavedRow').hidden).toBe(false)
+    expect(Number(text('prazoTrSaved').replace(',', '.'))).toBeGreaterThan(0)
+    expect(text('investirTrSaved')).toBe('0,00')
+
+    fill({ trRate: '' })
+    submit()
+    expect(text('context')).not.toContain('TR')
+    expect(byId('trSavedRow').hidden).toBe(true)
+  })
+
+  it('aplicação isenta aparece como isenta de IR', async () => {
+    await flush()
+    fill(EXAMPLE)
+    byId('exempt').checked = true
+    submit()
+    expect(text('context')).toMatch(/a\.m\. \(isenta de IR\)\.$/)
+    expect(text('context')).not.toContain('antes do IR')
+  })
+
+  it('três caminhos empatados', async () => {
+    await flush()
+    fill({ ...EXAMPLE, oneOffMonth: '12' })
+    submit()
+    expect(text('headline')).toBe('Os três caminhos empatam')
+    expect(document.querySelectorAll('.is-best')).toHaveLength(0)
   })
 
   it('"Limpar" volta ao estado inicial', () => {

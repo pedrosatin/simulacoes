@@ -119,7 +119,7 @@ function validarEntrada({
   if (!(percentualCDI > 0 && percentualCDI <= PERCENTUAL_CDI_MAXIMO)) {
     return erro(
       'cdiPercent',
-      `Informe a rentabilidade, de 1% a ${PERCENTUAL_CDI_MAXIMO}% do CDI.`,
+      `Informe a rentabilidade, acima de 0 e até ${PERCENTUAL_CDI_MAXIMO}% do CDI.`,
     )
   }
   if (!(cdi > 0 && cdi <= CDI_MAXIMO)) {
@@ -166,7 +166,10 @@ function minuscula(texto) {
 
 /** A manchete: quem vence e por quanto, contra o segundo colocado. */
 function manchete({ ranking, diferenca }) {
-  const [primeiro, segundo] = ranking
+  const [primeiro, segundo, terceiro] = ranking
+  if (!(diferenca > 0) && terceiro.patrimonio === primeiro.patrimonio) {
+    return 'Os três caminhos empatam'
+  }
   if (!(diferenca > 0)) {
     return `${primeiro.nome} e ${minuscula(segundo.nome)} empatam`
   }
@@ -256,6 +259,8 @@ if (typeof document !== 'undefined') {
           ? 'referência, sem resposta do Banco Central'
           : `em ${cdi.data}, Banco Central`,
       )
+      // "Limpar" volta a este CDI, e não ao valor de referência do HTML.
+      byId('cdi').defaultValue = formatNumber(cdi.valor, 2)
       if (!cdiEditado) byId('cdi').value = formatNumber(cdi.valor, 2)
     })
 
@@ -290,10 +295,15 @@ if (typeof document !== 'undefined') {
           `${money(dados.extraUnico)} no mês ${dados.mesExtra}`,
         dados.extraMensal > 0 && `${money(dados.extraMensal)} por mês`,
       ].filter(Boolean)
+      const comTR = dados.tr > 0
+      const tr = comTR
+        ? ` O saldo é corrigido pela TR presumida de ${formatPercent(dados.tr, 4)} ao mês.`
+        : ''
       setText(
         'context',
-        `${money(dados.saldo)} a ${formatarTaxaMensal(r.taxaMensal)} em ${pluralize(r.horizonte, 'mês', 'meses')}, ${dados.sistema === 'price' ? 'Price' : 'SAC'}, com ${extras.join(' e ')}. A aplicação rende ${formatarTaxaMensal(r.taxaInvestimento)} antes do IR${dados.isento ? ' (isenta)' : ''}.`,
+        `${money(dados.saldo)} a ${formatarTaxaMensal(r.taxaMensal)} em ${pluralize(r.horizonte, 'mês', 'meses')}, ${dados.sistema === 'price' ? 'Price' : 'SAC'}, com ${extras.join(' e ')}.${tr} A aplicação rende ${formatarTaxaMensal(r.taxaInvestimento)} ${dados.isento ? '(isenta de IR)' : 'antes do IR'}.`,
       )
+      byId('trSavedRow').hidden = !comTR
       setText('horizonNote', `no mês ${r.horizonte}`)
       setText('savedNote', 'contra manter o contrato')
 
@@ -312,6 +322,7 @@ if (typeof document !== 'undefined') {
         setText(`${caminho}Last`, cell(c.ultimaParcela))
         setText(`${caminho}Interest`, cell(c.jurosPagos))
         setText(`${caminho}Saved`, cell(c.jurosEconomizados))
+        setText(`${caminho}TrSaved`, cell(c.correcaoEconomizada))
         setText(`${caminho}Invested`, cell(c.aplicacao.aportado))
         setText(`${caminho}Tax`, cell(c.aplicacao.ir + c.aplicacao.iof))
         setText(`${caminho}Wealth`, cell(c.patrimonio))
