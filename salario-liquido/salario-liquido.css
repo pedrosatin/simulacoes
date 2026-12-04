@@ -84,7 +84,7 @@
 }
 
 .salary-card .value-amount {
-  font-size: min(1.8rem, var(--fit-size));
+  --fit-max: 1.8rem;
   font-weight: 700;
   display: block;
 }
@@ -217,7 +217,7 @@
   }
 
   .salary-card .value-amount {
-    font-size: min(1.5rem, var(--fit-size));
+    --fit-max: 1.5rem;
   }
 
   .deductions-breakdown {
@@ -239,7 +239,7 @@
   }
 
   .salary-card .value-amount {
-    font-size: min(1.3rem, var(--fit-size));
+    --fit-max: 1.3rem;
   }
 
   .deduction-value {

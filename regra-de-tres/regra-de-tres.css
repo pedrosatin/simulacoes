@@ -298,7 +298,7 @@
 }
 
 .resultado-valor {
-  font-size: min(2rem, var(--fit-size));
+  --fit-max: 2rem;
   font-weight: bold;
   color: #667eea;
 }
@@ -383,7 +383,7 @@
 /* Filho direto: o seletor descendente pegava também o <span> da explicação,
    que herdava os 3.5rem do número. */
 .resultado-principal > span {
-  font-size: min(3.5rem, var(--fit-size));
+  --fit-max: 3.5rem;
   font-weight: bold;
   color: #ffffff;
   display: block;
@@ -515,7 +515,14 @@
   }
 
   .resultado-principal > span {
-    font-size: min(2.5rem, var(--fit-size));
+    --fit-max: 2.5rem;
+  }
+
+  /* A explicação é recalculada a cada tecla e passa de uma para duas linhas
+     conforme os números crescem; reservar as duas linhas evita que os
+     exemplos abaixo pulem enquanto se digita. */
+  .resultado-explicacao {
+    min-height: 2lh;
   }
 
   .operador {
@@ -546,6 +553,6 @@
   }
 
   .resultado-principal > span {
-    font-size: min(2rem, var(--fit-size));
+    --fit-max: 2rem;
   }
 }

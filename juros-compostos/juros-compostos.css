@@ -114,7 +114,7 @@
 }
 
 .result-value {
-  font-size: min(1.4rem, var(--fit-size));
+  --fit-max: 1.4rem;
   font-weight: 700;
   color: #ffffff;
 }
@@ -245,7 +245,7 @@
 
 .compare-value {
   display: block;
-  font-size: min(1.6rem, var(--fit-size));
+  --fit-max: 1.6rem;
   font-weight: 700;
   color: #ffffff;
 }
@@ -284,6 +284,6 @@
   }
 
   .compare-value {
-    font-size: min(1.4rem, var(--fit-size));
+    --fit-max: 1.4rem;
   }
 }
