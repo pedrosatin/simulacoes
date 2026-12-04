@@ -13,7 +13,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - **À Vista vs Parcelado** (`a-vista-vs-parcelado/`): compares paying in cash versus in installments, assuming the money stays invested at a percentage of the CDI and pays each installment on its due date, net of the regressive income tax. Also checks whether an early-payment discount on the last installments is worth it.
 - **Renda Fixa Líquida** (`renda-fixa/`): compares, for the same amount and term, what a CDI-linked CDB, a fixed-rate CDB, an IPCA+ CDB, LCI/LCA, Tesouro Selic and the savings account (poupança) pay after IOF, regressive income tax and B3 custody, and shows which CDB rate matches a tax-exempt LCI.
 - **Financiamento SAC × Price** (`financiamento/`): compares the two amortization systems for a home or car loan, with first and last installment, total interest, an approximate total effective cost (CET), and the amortization table. Annual rates can be entered as effective or nominal, and an optional assumed monthly TR indexes the balance.
-- **Correção pela Inflação** (`correcao-inflacao/`): carries an amount from one month to another by IPCA, INPC or IGP-M (Banco Central series 433, 188 and 189), and measures the real gain or loss of a salary or rent adjustment. The months after the initial one up to the final one are compounded.
+- **Correção pela Inflação** (`correcao-inflacao/`): carries an amount from one month to another by IPCA, INPC or IGP-M (Banco Central series 433, 188 and 28655), and measures the real gain or loss of a salary or rent adjustment. The months after the initial one up to the final one are compounded.
 
 ## Stack
 
