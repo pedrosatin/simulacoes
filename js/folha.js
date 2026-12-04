@@ -268,6 +268,11 @@ function calculateNetSalary(data) {
 // Maior líquido aceito no cálculo inverso. Bem acima de qualquer salário,
 // mantém a busca em centavos inteiros sem erro de ponto flutuante.
 const MAX_TARGET_NET = 100000000
+// Teto de cada desconto opcional e do bruto pesquisado. Com o líquido e cada
+// desconto até R$ 100 milhões, o bruto necessário fica abaixo de R$ 1 bilhão,
+// e em centavos (1e11) continua inteiro exato em ponto flutuante.
+const MAX_INVERSE_DEDUCTION = MAX_TARGET_NET
+const MAX_INVERSE_GROSS_CENTS = 100000000000
 
 // Líquido de um resultado em centavos, com o mesmo arredondamento que a tela
 // do cálculo direto usa (formatNumber). roundToCents diverge dela em um
@@ -298,6 +303,11 @@ function assertInverseInput(target, data) {
   ]
   if (deductions.some((value) => !Number.isFinite(value) || value < 0)) {
     throw new RangeError('Os descontos não podem ser negativos.')
+  }
+  if (deductions.some((value) => value > MAX_INVERSE_DEDUCTION)) {
+    throw new RangeError(
+      `Cada desconto pode ir até ${formatCurrency(MAX_INVERSE_DEDUCTION)}.`,
+    )
   }
 }
 
@@ -330,7 +340,12 @@ function brutoParaLiquido(liquidoDesejado, opts = {}) {
   }
   assertInverseInput(liquidoDesejado, data)
 
-  const targetCents = Math.ceil(Number((liquidoDesejado * 100).toFixed(6)))
+  // toFixed(6) tira o ruído de ponto flutuante (0,1 + 0,2) antes do ceil; um
+  // alvo positivo menor que um centavo ainda pede pelo menos R$ 0,01.
+  const targetCents = Math.max(
+    1,
+    Math.ceil(Number((liquidoDesejado * 100).toFixed(6))),
+  )
   const calculate = (grossCents) =>
     calculateNetSalary({ ...data, grossSalary: grossCents / 100 })
   const reaches = (grossCents) =>
@@ -340,11 +355,17 @@ function brutoParaLiquido(liquidoDesejado, opts = {}) {
   let low = 0
   let high = targetCents
   while (!reaches(high)) {
+    if (high >= MAX_INVERSE_GROSS_CENTS) {
+      throw new RangeError(
+        'Com esses descontos, o bruto necessário passa do limite da calculadora.',
+      )
+    }
     low = high
-    high *= 2
+    high = Math.min(high * 2, MAX_INVERSE_GROSS_CENTS)
   }
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2)
+    if (middle <= low || middle >= high) break
     if (reaches(middle)) high = middle
     else low = middle
   }

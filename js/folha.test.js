@@ -470,3 +470,24 @@ describe('brutoParaLiquido', () => {
     expect(() => brutoParaLiquido(3000, opts)).toThrow(RangeError)
   })
 })
+
+describe('brutoParaLiquido: limites da busca', () => {
+  it('rejects a deduction above the limit instead of searching forever', () => {
+    expect(() =>
+      folha.brutoParaLiquido(3000, { otherDeductions: 100000000000000 }),
+    ).toThrow(RangeError)
+  })
+
+  it('finds the gross for the largest accepted deductions', () => {
+    const result = folha.brutoParaLiquido(1000, { otherDeductions: 100000000 })
+    expect(result.liquido).toBeGreaterThanOrEqual(1000)
+    expect(result.bruto).toBeLessThan(1000000000)
+  })
+
+  it('asks for at least one cent for a positive target below one cent', () => {
+    const result = folha.brutoParaLiquido(1e-10)
+    expect(result.liquidoDesejado).toBe(0.01)
+    expect(result.liquido).toBeGreaterThanOrEqual(0.01)
+    expect(result.bruto).toBeGreaterThan(0)
+  })
+})
