@@ -6,3 +6,15 @@
 #irrfReductionBrackets td:first-child {
   white-space: nowrap;
 }
+
+/* Seletor de sentido do cálculo: ocupa a largura do formulário, com as duas
+   opções do mesmo tamanho. */
+.mode-choice {
+  display: flex;
+  margin-bottom: var(--space-6);
+}
+
+.mode-choice button {
+  flex: 1;
+  padding-inline: var(--space-2);
+}

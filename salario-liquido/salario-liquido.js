@@ -43,6 +43,40 @@ const OPTIONAL_ROWS = [
   ['otherDeductionsDeduction', 'otherDeductions'],
 ]
 
+// Textos que mudam com o sentido do cálculo. O campo principal é o mesmo
+// (#grossSalary): no modo inverso ele recebe o líquido desejado.
+const MODE_TEXTS = {
+  direto: {
+    label: 'Salário bruto mensal',
+    hint: 'Valor da carteira, antes de qualquer desconto.',
+    title: 'Salário líquido',
+    empty:
+      'Preencha o salário bruto e calcule para ver o líquido, a proporção de cada desconto e o detalhamento.',
+  },
+  inverso: {
+    label: 'Líquido desejado',
+    hint: 'Quanto você quer que caia na conta, já com os descontos.',
+    title: 'Salário bruto necessário',
+    empty:
+      'Preencha o líquido desejado e calcule para ver o bruto necessário, a proporção de cada desconto e o detalhamento.',
+  },
+}
+
+// ?modo=inverso abre a página no cálculo inverso; o resto é o modo direto.
+function modeFromSearch(search) {
+  return new URLSearchParams(search).get('modo') === 'inverso'
+    ? 'inverso'
+    : 'direto'
+}
+
+// A mesma URL com o parâmetro do modo; o modo direto, padrão, sai sem ele.
+function urlForMode(href, mode) {
+  const url = new URL(href)
+  if (mode === 'inverso') url.searchParams.set('modo', 'inverso')
+  else url.searchParams.delete('modo')
+  return url.href
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   const salaryForm = document.getElementById('salaryForm')
   const resultsSection = document.getElementById('salaryResults')
@@ -80,11 +114,71 @@ document.addEventListener('DOMContentLoaded', function () {
     if (row) row.classList.toggle('is-zero', value === 0)
   }
 
+  const modeButtons = [...document.querySelectorAll('[data-mode]')]
+  // Cada modo guarda o próprio valor: um bruto digitado não vira líquido
+  // desejado ao trocar.
+  const mainValues = { direto: '', inverso: '' }
+  let mode = 'direto'
+
+  function showError(message, fieldId) {
+    const box = byId('salaryError')
+    box.textContent = message
+    box.hidden = !message
+    ;['grossSalary', 'dependents'].forEach((id) => {
+      const invalid = id === fieldId
+      byId(id).classList.toggle('error', invalid)
+      if (invalid) byId(id).setAttribute('aria-invalid', 'true')
+      else byId(id).removeAttribute('aria-invalid')
+    })
+    if (fieldId) byId(fieldId).focus()
+  }
+
+  function hideResults() {
+    resultsSection.style.display = 'none'
+    if (emptyState) emptyState.hidden = false
+  }
+
+  function applyMode(nextMode) {
+    mode = nextMode
+    const texts = MODE_TEXTS[mode]
+    modeButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === mode))
+    })
+    setText('grossSalaryLabel', texts.label)
+    setText('grossSalary-help', texts.hint)
+    setText('salaryResultTitle', texts.title)
+    setText('salaryEmpty', texts.empty)
+    byId('inverseContext').hidden = mode !== 'inverso'
+    byId('inverseNote').hidden = mode !== 'inverso'
+  }
+
+  modeButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      if (button.dataset.mode === mode) return
+      const input = byId('grossSalary')
+      mainValues[mode] = input.value
+      applyMode(button.dataset.mode)
+      input.value = mainValues[mode]
+      showError('')
+      hideResults()
+      window.history.replaceState(
+        window.history.state,
+        '',
+        urlForMode(window.location.href, mode),
+      )
+    })
+  })
+
   // Exibir resultados
   function displayResults(results) {
     const summary = summarizeResult(results)
 
-    setFitText(byId('displayNetSalary'), formatCurrency(results.netSalary))
+    // A manchete é a resposta do modo: o líquido, ou o bruto necessário.
+    const headline = mode === 'inverso' ? results.bruto : results.netSalary
+    setFitText(byId('displayNetSalary'), formatCurrency(headline))
+    if (mode === 'inverso') {
+      setText('targetNet', formatCurrency(results.liquidoDesejado))
+    }
     setText('displayGrossSalary', formatCurrency(results.grossSalary))
     setText('displayTotalDeductions', formatCurrency(results.totalDeductions))
     setText('ledgerNetSalary', formatCurrency(results.netSalary))
@@ -149,8 +243,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // "Limpar" volta o formulário e o resultado ao estado inicial.
   salaryForm.addEventListener('reset', () => {
-    resultsSection.style.display = 'none'
-    if (emptyState) emptyState.hidden = false
+    mainValues.direto = ''
+    mainValues.inverso = ''
+    showError('')
+    hideResults()
   })
 
   // Event listener do formulário
@@ -165,6 +261,23 @@ document.addEventListener('DOMContentLoaded', function () {
       mealVoucher: parseLocaleNumber(byId('mealVoucher').value),
       transportVoucher: parseLocaleNumber(byId('transportVoucher').value),
       otherDeductions: parseLocaleNumber(byId('otherDeductions').value),
+    }
+
+    if (mode === 'inverso') {
+      const { grossSalary: target, ...options } = formData
+      try {
+        const results = brutoParaLiquido(target, options)
+        showError('')
+        displayResults(results)
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error
+        hideResults()
+        showError(
+          error.message,
+          options.dependents < 0 ? 'dependents' : 'grossSalary',
+        )
+      }
+      return
     }
 
     // Validações básicas
@@ -186,6 +299,8 @@ document.addEventListener('DOMContentLoaded', function () {
   // Inicializar campos com valores padrão
   byId('dependents').value = '0'
 
+  applyMode(modeFromSearch(window.location.search))
+
   // Tabelas de referência geradas a partir das constantes do cálculo
   renderTaxTables(document)
 })
@@ -197,5 +312,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ...require('../js/folha.js'),
     summarizeResult,
     DEDUCTIONS_EXCEED_GROSS_MESSAGE,
+    modeFromSearch,
+    urlForMode,
   }
 }
