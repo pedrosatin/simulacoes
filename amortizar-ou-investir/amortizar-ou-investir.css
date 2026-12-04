@@ -18,6 +18,17 @@
   text-wrap: balance;
 }
 
+/* Três colunas de valores no cartão: letra menor e o rótulo da linha
+   quebra quando falta espaço. */
+.comparison th,
+.comparison td {
+  font-size: var(--text-sm);
+}
+
+.comparison td .ledger__note {
+  display: block;
+}
+
 /* A coluna do caminho que vence fica em destaque. */
 .comparison .is-best {
   font-weight: var(--weight-semibold);
@@ -30,25 +41,44 @@
   text-underline-offset: 0.3em;
 }
 
-/* Três colunas de valores: em telas estreitas, letra menor e sem respiro
-   extra entre as colunas. */
+/* Telas estreitas: o rótulo de cada linha ocupa uma linha própria e os três
+   valores dividem a largura do cartão embaixo dele. */
 @media (max-width: 479px) {
-  .comparison th,
-  .comparison td {
+  .comparison tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .comparison tr > :first-child {
+    grid-column: 1 / -1;
+    padding-right: var(--space-4);
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  /* A célula vazia do canto não ocupa uma linha. */
+  .comparison thead tr > :first-child {
+    display: none;
+  }
+
+  .comparison tr > :nth-child(2) {
+    padding-left: var(--space-4);
+  }
+
+  .comparison th .ledger__note {
+    display: inline;
+  }
+
+  .comparison td .ledger__note {
     font-size: var(--text-xs);
   }
 
-  .comparison th:not(:last-child),
-  .comparison td:not(:last-child) {
-    padding-right: var(--space-2);
+  .comparison th .ledger__note::before {
+    content: ' · ';
   }
 
-  .comparison thead th {
-    letter-spacing: 0;
-    text-transform: none;
-  }
-
-  .comparison .ledger__note {
-    font-size: var(--text-xs);
+  /* No total, o fio de 2px fica só sobre o rótulo, no alto da linha. */
+  .comparison tfoot td {
+    border-top: 0;
   }
 }

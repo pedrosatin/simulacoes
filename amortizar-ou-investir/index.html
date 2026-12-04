@@ -488,7 +488,7 @@
 
               <table class="ledger comparison">
                 <caption class="eyebrow">
-                  Três caminhos, mesmo dinheiro por mês
+                  Três caminhos, em reais
                 </caption>
                 <thead>
                   <tr>
@@ -503,9 +503,18 @@
                 <tbody>
                   <tr>
                     <th scope="row">Termina em</th>
-                    <td id="prazoTerm" data-path="prazo"></td>
-                    <td id="parcelaTerm" data-path="parcela"></td>
-                    <td id="investirTerm" data-path="investir"></td>
+                    <td data-path="prazo">
+                      <span id="prazoTerm"></span>
+                      <span id="prazoTermNote" class="ledger__note"></span>
+                    </td>
+                    <td data-path="parcela">
+                      <span id="parcelaTerm"></span>
+                      <span id="parcelaTermNote" class="ledger__note"></span>
+                    </td>
+                    <td data-path="investir">
+                      <span id="investirTerm"></span>
+                      <span id="investirTermNote" class="ledger__note"></span>
+                    </td>
                   </tr>
                   <tr id="afterRow">
                     <th scope="row">

@@ -173,11 +173,13 @@ function manchete({ ranking, diferenca }) {
   return `${primeiro.nome} deixa ${formatCurrency(diferenca)} a mais que ${minuscula(segundo.nome)}`
 }
 
-/** "8 meses" ou "mês 9 (3 antes)". */
+/** "mês 9" e, se acabar antes do horizonte, "3 meses antes". */
 function descreverPrazo(prazoFinal, horizonte) {
   const antes = horizonte - prazoFinal
-  if (antes <= 0) return `mês ${prazoFinal}`
-  return `mês ${prazoFinal} (${pluralize(antes, 'mês', 'meses')} antes)`
+  return {
+    mes: `mês ${prazoFinal}`,
+    antes: antes > 0 ? `${pluralize(antes, 'mês', 'meses')} antes` : '',
+  }
 }
 
 /** "0,9489% a.m." */
@@ -279,6 +281,8 @@ if (typeof document !== 'undefined') {
 
     function displayResults(r, dados) {
       const money = (valor) => formatCurrency(valor)
+      // Na tabela de três colunas os valores vão sem o R$ (a legenda avisa).
+      const cell = (valor) => formatNumber(valor, 2)
       setText('headline', manchete(r))
 
       const extras = [
@@ -298,17 +302,19 @@ if (typeof document !== 'undefined') {
 
       for (const caminho of CAMINHOS) {
         const c = r.caminhos[caminho]
-        setText(`${caminho}Term`, descreverPrazo(c.prazoFinal, r.horizonte))
+        const prazo = descreverPrazo(c.prazoFinal, r.horizonte)
+        setText(`${caminho}Term`, prazo.mes)
+        setText(`${caminho}TermNote`, prazo.antes)
         setText(
           `${caminho}After`,
-          c.parcelaDepois === null ? 'quitado' : money(c.parcelaDepois),
+          c.parcelaDepois === null ? 'quitado' : cell(c.parcelaDepois),
         )
-        setText(`${caminho}Last`, money(c.ultimaParcela))
-        setText(`${caminho}Interest`, money(c.jurosPagos))
-        setText(`${caminho}Saved`, money(c.jurosEconomizados))
-        setText(`${caminho}Invested`, money(c.aplicacao.aportado))
-        setText(`${caminho}Tax`, money(c.aplicacao.ir + c.aplicacao.iof))
-        setText(`${caminho}Wealth`, money(c.patrimonio))
+        setText(`${caminho}Last`, cell(c.ultimaParcela))
+        setText(`${caminho}Interest`, cell(c.jurosPagos))
+        setText(`${caminho}Saved`, cell(c.jurosEconomizados))
+        setText(`${caminho}Invested`, cell(c.aplicacao.aportado))
+        setText(`${caminho}Tax`, cell(c.aplicacao.ir + c.aplicacao.iof))
+        setText(`${caminho}Wealth`, cell(c.patrimonio))
       }
       result.querySelectorAll('[data-path]').forEach((cell) => {
         cell.classList.toggle(

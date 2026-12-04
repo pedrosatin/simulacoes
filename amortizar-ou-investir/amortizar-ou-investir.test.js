@@ -109,8 +109,11 @@ describe('calcular e manchete', () => {
   })
 
   it('descreve o prazo final', () => {
-    expect(descreverPrazo(9, 12)).toBe('mês 9 (3 meses antes)')
-    expect(descreverPrazo(11, 12)).toBe('mês 11 (1 mês antes)')
-    expect(descreverPrazo(12, 12)).toBe('mês 12')
+    expect(descreverPrazo(9, 12)).toEqual({
+      mes: 'mês 9',
+      antes: '3 meses antes',
+    })
+    expect(descreverPrazo(11, 12).antes).toBe('1 mês antes')
+    expect(descreverPrazo(12, 12)).toEqual({ mes: 'mês 12', antes: '' })
   })
 })
