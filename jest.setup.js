@@ -31,5 +31,8 @@ if (typeof document !== 'undefined') {
 const utils = require('./js/utils.js')
 global.formatCurrency = utils.formatCurrency
 global.formatNumber = utils.formatNumber
+global.formatPercent = utils.formatPercent
+global.pluralize = utils.pluralize
+global.setFitText = utils.setFitText
 global.parseLocaleNumber = utils.parseLocaleNumber
 global.applyMoneyMask = utils.applyMoneyMask

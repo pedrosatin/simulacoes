@@ -70,7 +70,7 @@ const Utils = {
 
   // Formatar porcentagem
   formatPercent(value, decimals = 2) {
-    return `${value.toFixed(decimals)}%`
+    return formatPercent(value, decimals)
   },
 
   // Formatar data
@@ -110,22 +110,25 @@ const Utils = {
     return this.parseCurrencyInput(input.value)
   },
 
-  // Mostrar erro
+  // Mostrar erro. A mensagem tem classe própria: `.error` sozinho também
+  // marca inputs inválidos, e removê-la apagava o campo do formulário.
+  // Ela entra depois do botão, onde não empurra nenhum campo, e fica até o
+  // próximo envio: sumir sozinha depois de 5s movia a página sem o usuário
+  // ter feito nada.
   showError(message) {
-    const existingError = document.querySelector('.error')
-    if (existingError) {
-      existingError.remove()
-    }
+    this.clearError()
 
     const errorDiv = document.createElement('div')
-    errorDiv.className = 'error'
+    errorDiv.className = 'error form-error'
+    errorDiv.setAttribute('role', 'alert')
     errorDiv.textContent = message
 
-    elements.form.insertAdjacentElement('beforebegin', errorDiv)
+    elements.form.insertAdjacentElement('beforeend', errorDiv)
+  },
 
-    setTimeout(() => {
-      errorDiv.remove()
-    }, 5000)
+  // Remover a mensagem de erro do formulário, se houver
+  clearError() {
+    document.querySelector('.form-error')?.remove()
   },
 }
 
@@ -208,7 +211,7 @@ const FinancialCalculator = {
       if (savingsPercent > 10) {
         return `Comprar à vista é muito mais vantajoso! Você economizará ${Utils.formatCurrency(
           savings,
-        )} investindo a diferença na Selic durante ${installments} meses.`
+        )} investindo a diferença na Selic durante ${pluralize(installments, 'mês', 'meses')}.`
       } else if (savingsPercent > 5) {
         return `Comprar à vista é mais vantajoso. A economia de ${Utils.formatCurrency(
           savings,
@@ -326,10 +329,10 @@ const SelicAPI = {
 
       const { rate } = await this.getSelicRate()
 
-      elements.selicRate.textContent = `${rate.toFixed(2)}% a.a.`
+      elements.selicRate.textContent = `${Utils.formatPercent(rate)} a.a.`
     } catch (error) {
       console.error('Erro ao atualizar display da Selic:', error)
-      elements.selicRate.textContent = `${CONFIG.FALLBACK_SELIC_RATE.toFixed(2)}% a.a.`
+      elements.selicRate.textContent = `${Utils.formatPercent(CONFIG.FALLBACK_SELIC_RATE)} a.a.`
       elements.selicDate.textContent = 'Taxa de referência'
     }
   },
@@ -437,11 +440,18 @@ const SimulationController = {
         input.classList.add('error')
       }
     }
+
+    // A mensagem do último envio sai assim que o formulário fica válido;
+    // enquanto houver problema, ela continua até o próximo envio.
+    if (document.querySelector('.form-error') && !this.getValidationError()) {
+      Utils.clearError()
+    }
   },
 
   // Tratar envio do formulário
   async handleFormSubmit(e) {
     e.preventDefault()
+    Utils.clearError()
 
     if (!this.validateForm()) {
       return
@@ -452,21 +462,26 @@ const SimulationController = {
 
   // Validar formulário completo
   validateForm() {
+    const message = this.getValidationError()
+    if (message) {
+      Utils.showError(message)
+      return false
+    }
+    return true
+  },
+
+  // Mensagem do primeiro problema do formulário, ou null se estiver válido
+  getValidationError() {
     const productValue = Utils.getNumericValue(elements.productValue)
     const cashValue = Utils.getNumericValue(elements.cashValue)
     const installments = parseInt(elements.installments.value)
 
-    // Validações básicas
     if (!Utils.isValidPositiveNumber(productValue)) {
-      Utils.showError('Por favor, insira um valor válido para o produto.')
-      return false
+      return 'Por favor, insira um valor válido para o produto.'
     }
 
     if (!Utils.isValidPositiveNumber(cashValue)) {
-      Utils.showError(
-        'Por favor, insira um valor válido para pagamento à vista.',
-      )
-      return false
+      return 'Por favor, insira um valor válido para pagamento à vista.'
     }
 
     if (
@@ -474,29 +489,20 @@ const SimulationController = {
       installments < 1 ||
       installments > CONFIG.MAX_INSTALLMENTS
     ) {
-      Utils.showError(
-        `Por favor, insira um número válido de parcelas (1-${CONFIG.MAX_INSTALLMENTS}).`,
-      )
-      return false
+      return `Por favor, insira um número válido de parcelas (1-${CONFIG.MAX_INSTALLMENTS}).`
     }
 
-    // Validar se valor à vista não é maior que o produto
+    // Valor à vista não pode ser maior que o produto
     if (cashValue > productValue) {
-      Utils.showError(
-        'O valor à vista não pode ser maior que o valor do produto.',
-      )
-      return false
+      return 'O valor à vista não pode ser maior que o valor do produto.'
     }
 
-    // Validar se há diferença suficiente para investimento
+    // Sem diferença entre à vista e parcelado não há o que investir
     if (cashValue === productValue) {
-      Utils.showError(
-        'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.',
-      )
-      return false
+      return 'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.'
     }
 
-    return true
+    return null
   },
 
   // Realizar simulação
@@ -598,7 +604,11 @@ const SimulationController = {
       cashResult.monthlyRate * 100,
       4,
     )
-    elements.investmentPeriod.textContent = `${installments} meses`
+    elements.investmentPeriod.textContent = pluralize(
+      installments,
+      'mês',
+      'meses',
+    )
     elements.grossReturn.textContent = 'Desconto das parcelas pela taxa Selic'
 
     // Aplicar classes CSS para estilo

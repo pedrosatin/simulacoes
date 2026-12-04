@@ -39,6 +39,39 @@ function formatNumber(value, decimals = 2) {
 }
 
 /**
+ * Formata um percentual no padrão pt-BR: 13.75 -> "13,75%".
+ * Usa o mesmo separador de milhar dos valores em reais.
+ */
+function formatPercent(value, decimals = 2) {
+  if (!isFinite(value)) return '—'
+  return `${formatNumber(value, decimals)}%`
+}
+
+/**
+ * Quantidade com o substantivo no número certo: (1, 'mês', 'meses') ->
+ * "1 mês"; (12, 'mês', 'meses') -> "12 meses". A contagem sai com
+ * separador de milhar ("1.200 meses").
+ *
+ * Ramo explícito em vez de Intl.PluralRules: o CLDR de pt-BR classifica o
+ * zero como singular ("0 mês"), e o uso corrente no Brasil é "0 meses".
+ */
+function pluralize(count, singular, plural) {
+  const word = Math.abs(count) === 1 ? singular : plural
+  return `${formatNumber(count, 0)} ${word}`
+}
+
+/**
+ * Escreve um valor em destaque e informa ao CSS quantos caracteres ele tem.
+ * Com isso a regra `.fit-text` (assets/global.css) reduz a fonte só quando o
+ * número não cabe na largura do card, em vez de vazar ou quebrar no meio.
+ */
+function setFitText(element, text) {
+  if (!element) return
+  element.textContent = text
+  element.style.setProperty('--fit-chars', String(text.length))
+}
+
+/**
  * Converte uma string no formato pt-BR em número.
  * Aceita "R$ 1.234,56", "1.234,56" e "1234,56"; o ponto é sempre tratado
  * como separador de milhar e a vírgula como separador decimal.
@@ -82,6 +115,9 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     formatCurrency,
     formatNumber,
+    formatPercent,
+    pluralize,
+    setFitText,
     parseLocaleNumber,
     applyMoneyMask,
   }
@@ -90,6 +126,9 @@ if (typeof module !== 'undefined' && module.exports) {
 if (typeof window !== 'undefined') {
   window.formatCurrency = formatCurrency
   window.formatNumber = formatNumber
+  window.formatPercent = formatPercent
+  window.pluralize = pluralize
+  window.setFitText = setFitText
   window.parseLocaleNumber = parseLocaleNumber
   window.applyMoneyMask = applyMoneyMask
 }

@@ -142,6 +142,12 @@ describe('FinancialCalculator', () => {
       expect(generateRecommendation(true, savings, 11, 12)).toBe(expectedText)
     })
 
+    it('should use the singular for a single installment', () => {
+      expect(generateRecommendation(true, 500, 11, 1)).toContain(
+        'durante 1 mês.',
+      )
+    })
+
     it('should return correct recommendation when cash is better and 5% < savings <= 10%', () => {
       const savings = 300
       const expectedText = `Comprar à vista é mais vantajoso. A economia de ${Utils.formatCurrency(savings)} compensa o investimento na Selic.`
@@ -650,7 +656,7 @@ describe('SelicAPI', () => {
       await updatePromise
 
       expect(document.getElementById('selicRate').textContent).toBe(
-        '10.50% a.a.',
+        '10,50% a.a.',
       )
       // updateSelicDisplay does not set selicDate on success
       expect(document.getElementById('selicDate').textContent).toBe('')
@@ -677,7 +683,7 @@ describe('SelicAPI', () => {
       )
 
       expect(document.getElementById('selicRate').textContent).toBe(
-        '15.00% a.a.',
+        '15,00% a.a.',
       )
       expect(document.getElementById('selicDate').textContent).toBe(
         'Taxa de referência',
@@ -694,8 +700,7 @@ describe('SimulationController', () => {
     elements.installments.value = ''
     elements.form.className = ''
     elements.results.style.display = 'none'
-    const err = document.querySelector('.error')
-    if (err) err.remove()
+    Utils.clearError()
   })
 
   describe('validateForm', () => {
@@ -763,6 +768,58 @@ describe('SimulationController', () => {
       elements.installments.value = '10'
 
       expect(SimulationController.validateForm()).toBe(true)
+    })
+
+    it('should keep an input marked as invalid when showing the message', () => {
+      // O formulário real contém os inputs; no setup do Jest eles ficam fora.
+      elements.form.appendChild(elements.cashValue)
+      elements.cashValue.classList.add('error')
+
+      Utils.showError('Primeira mensagem')
+      Utils.showError('Segunda mensagem')
+
+      expect(elements.form.contains(elements.cashValue)).toBe(true)
+      expect(document.querySelectorAll('.form-error')).toHaveLength(1)
+      elements.cashValue.classList.remove('error')
+    })
+
+    it('should place the message after the form fields and keep it', () => {
+      jest.useFakeTimers()
+      Utils.showError('Mensagem')
+      jest.advanceTimersByTime(10000)
+
+      const message = document.querySelector('.form-error')
+      expect(message).not.toBeNull()
+      expect(message.parentElement).toBe(elements.form)
+      expect(elements.form.lastElementChild).toBe(message)
+      jest.useRealTimers()
+    })
+  })
+
+  describe('validateInput', () => {
+    it('should clear the form message once the fields become valid', () => {
+      elements.productValue.value = '100'
+      elements.cashValue.value = '110'
+      elements.installments.value = '10'
+      expect(SimulationController.validateForm()).toBe(false)
+
+      elements.cashValue.value = '90'
+      SimulationController.validateInput({ target: elements.cashValue })
+
+      expect(document.querySelector('.form-error')).toBeNull()
+    })
+
+    it('should keep the form message while the form is still invalid', () => {
+      elements.productValue.value = '100'
+      elements.cashValue.value = '110'
+      elements.installments.value = '10'
+      expect(SimulationController.validateForm()).toBe(false)
+
+      elements.cashValue.value = '105'
+      SimulationController.validateInput({ target: elements.cashValue })
+
+      expect(document.querySelector('.form-error')).not.toBeNull()
+      elements.cashValue.classList.remove('error')
     })
   })
 

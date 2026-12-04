@@ -240,28 +240,32 @@ document.addEventListener('DOMContentLoaded', function () {
   // Exibir resultados
   function displayResults(results) {
     // Salário bruto e líquido
-    document.getElementById('displayGrossSalary').textContent = formatCurrency(
-      results.grossSalary,
+    setFitText(
+      document.getElementById('displayGrossSalary'),
+      formatCurrency(results.grossSalary),
     )
-    document.getElementById('displayNetSalary').textContent = formatCurrency(
-      results.netSalary,
+    setFitText(
+      document.getElementById('displayNetSalary'),
+      formatCurrency(results.netSalary),
     )
-    document.getElementById('displayTotalDeductions').textContent =
-      formatCurrency(results.totalDeductions)
+    setFitText(
+      document.getElementById('displayTotalDeductions'),
+      formatCurrency(results.totalDeductions),
+    )
 
     // Descontos obrigatórios
     document.getElementById('inssDeduction').textContent = formatCurrency(
       results.inss.value,
     )
     document.getElementById('inssRate').textContent =
-      `(${(results.inss.rate * 100).toFixed(1)}%)`
+      `(${formatPercent(results.inss.rate * 100, 1)})`
 
     document.getElementById('irrfDeduction').textContent = formatCurrency(
       results.irrf.value,
     )
     document.getElementById('irrfRate').textContent =
       results.irrf.rate > 0
-        ? `(${(results.irrf.rate * 100).toFixed(1)}%)`
+        ? `(${formatPercent(results.irrf.rate * 100, 1)})`
         : '(isento)'
 
     // Descontos opcionais

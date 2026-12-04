@@ -11,6 +11,8 @@ const {
   calculateThirteenthSalary,
   calculateRescisionBenefits,
   validateDates,
+  formatWorkPeriod,
+  formatVacationDueNote,
   CONSTANTS,
 } = require('./rescisao-trabalhista.js')
 
@@ -757,5 +759,33 @@ describe('Invalid dates and loop safety (DoS prevention)', () => {
       expect(result).toBe(true)
       expect(window.alert).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('formatWorkPeriod', () => {
+  it('should use the singular for counts of one', () => {
+    expect(formatWorkPeriod({ anos: 1, meses: 1, dias: 1 })).toBe(
+      '1 ano, 1 mês e 1 dia',
+    )
+  })
+
+  it('should use the plural for zero and for more than one', () => {
+    expect(formatWorkPeriod({ anos: 0, meses: 10, dias: 27 })).toBe(
+      '0 anos, 10 meses e 27 dias',
+    )
+  })
+})
+
+describe('formatVacationDueNote', () => {
+  it('should agree in number with a single period', () => {
+    expect(formatVacationDueNote(1)).toBe(
+      'Considerado 1 período de férias vencidas',
+    )
+  })
+
+  it('should format fractional periods with a decimal comma', () => {
+    expect(formatVacationDueNote(1.5)).toBe(
+      'Considerados 1,5 períodos de férias vencidas',
+    )
   })
 })

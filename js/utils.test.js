@@ -4,6 +4,9 @@
 const {
   formatCurrency,
   formatNumber,
+  formatPercent,
+  pluralize,
+  setFitText,
   parseLocaleNumber,
   applyMoneyMask,
 } = require('./utils.js')
@@ -157,5 +160,48 @@ describe('applyMoneyMask', () => {
     const input = inputWith('R$ 1.234,56')
     expect(applyMoneyMask(input)).toBe(1234.56)
     expect(input.value).toBe(`R$${NBSP}1.234,56`)
+  })
+})
+
+describe('formatPercent', () => {
+  it('should use comma as decimal separator', () => {
+    expect(formatPercent(13.75)).toBe('13,75%')
+    expect(formatPercent(1.07942, 4)).toBe('1,0794%')
+  })
+
+  it('should group thousands like currency values', () => {
+    expect(formatPercent(98932135227.11)).toBe('98.932.135.227,11%')
+  })
+
+  it('should return a dash for non-finite values', () => {
+    expect(formatPercent(Infinity)).toBe('—')
+  })
+})
+
+describe('pluralize', () => {
+  it('should use the singular only for exactly one', () => {
+    expect(pluralize(1, 'mês', 'meses')).toBe('1 mês')
+    expect(pluralize(2, 'mês', 'meses')).toBe('2 meses')
+  })
+
+  it('should use the plural for zero', () => {
+    expect(pluralize(0, 'ano', 'anos')).toBe('0 anos')
+  })
+
+  it('should group thousands in the count', () => {
+    expect(pluralize(1200, 'mês', 'meses')).toBe('1.200 meses')
+  })
+})
+
+describe('setFitText', () => {
+  it('should write the text and expose its length to CSS', () => {
+    const el = document.createElement('span')
+    setFitText(el, `R$${NBSP}1.234,56`)
+    expect(el.textContent).toBe(`R$${NBSP}1.234,56`)
+    expect(el.style.getPropertyValue('--fit-chars')).toBe('11')
+  })
+
+  it('should ignore a missing element', () => {
+    expect(() => setFitText(null, 'R$ 0,00')).not.toThrow()
   })
 })

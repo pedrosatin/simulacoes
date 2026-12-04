@@ -209,5 +209,9 @@ describe('Format', () => {
     it('trata Infinity', () => {
       expect(Format.monthsToText(Infinity)).toBe('nunca (juros insuficientes)')
     })
+
+    it('agrupa milhar em prazos muito longos', () => {
+      expect(Format.monthsToText(207243 * 12 + 1)).toBe('207.243 anos e 1 mês')
+    })
   })
 })
