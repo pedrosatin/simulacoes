@@ -209,8 +209,7 @@ class JurosCompostosCalculadora {
   }
 
   setText(id, text) {
-    const el = document.getElementById(id)
-    if (el) el.textContent = text
+    setFitText(document.getElementById(id), text)
   }
 
   show(id) {

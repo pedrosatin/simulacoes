@@ -483,6 +483,7 @@ small {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  container-type: inline-size;
 }
 
 .total-value .label {
@@ -492,9 +493,26 @@ small {
 }
 
 .total-value .value {
-  font-size: 2.5rem;
+  font-size: min(2.5rem, var(--fit-size));
   font-weight: 700;
   color: #00d4aa;
+}
+
+/* Valores em destaque que podem ficar longos (R$ 3.788.255.069.843,57).
+   setFitText() (js/utils.js) grava o número de caracteres em --fit-chars e
+   cada regra usa font-size: min(<tamanho do design>, var(--fit-size)). A
+   fonte só encolhe quando o valor não cabe na largura do card, sem vazar
+   nem quebrar o número no meio. 100cqi é a largura do container mais
+   próximo (container-type: inline-size no card); 0.62em é a largura média
+   de um caractere em negrito. Sem --fit-chars, vale o tamanho do design. */
+.total-value .value,
+.salary-card .value-amount,
+.result-value,
+.compare-value,
+#resultadoPorcentagem,
+.resultado-valor {
+  --fit-size: calc(100cqi / (var(--fit-chars, 1) * 0.62));
+  white-space: nowrap;
 }
 
 @keyframes slideIn {
@@ -579,7 +597,7 @@ small {
   }
 
   .total-value .value {
-    font-size: 2rem;
+    font-size: min(2rem, var(--fit-size));
   }
 
   /* Ajustes para select em mobile */

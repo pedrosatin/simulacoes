@@ -551,7 +551,7 @@ function displayResults(verbas, periodo, dados) {
   resultSection.style.display = 'block'
 
   // Atualiza valores
-  document.getElementById('valorTotal').textContent = formatMoney(verbas.total)
+  setFitText(document.getElementById('valorTotal'), formatMoney(verbas.total))
   document.getElementById('saldoSalario').textContent = formatMoney(
     verbas.saldoSalario,
   )

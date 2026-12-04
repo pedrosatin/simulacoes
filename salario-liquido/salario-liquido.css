@@ -72,6 +72,7 @@
 }
 
 .salary-card {
+  container-type: inline-size;
   padding: 20px;
   text-align: center;
 }
@@ -83,7 +84,7 @@
 }
 
 .salary-card .value-amount {
-  font-size: 1.8rem;
+  font-size: min(1.8rem, var(--fit-size));
   font-weight: 700;
   display: block;
 }
@@ -216,7 +217,7 @@
   }
 
   .salary-card .value-amount {
-    font-size: 1.5rem;
+    font-size: min(1.5rem, var(--fit-size));
   }
 
   .deductions-breakdown {
@@ -238,7 +239,7 @@
   }
 
   .salary-card .value-amount {
-    font-size: 1.3rem;
+    font-size: min(1.3rem, var(--fit-size));
   }
 
   .deduction-value {
