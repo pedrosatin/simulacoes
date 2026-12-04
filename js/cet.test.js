@@ -193,3 +193,28 @@ describe('compararPropostas', () => {
     expect(compararPropostas(semTarifa, semTarifa).maisBarata).toBeNull()
   })
 })
+
+describe('exemplo da PR: duas propostas de R$ 10.000 em 24 vezes', () => {
+  // IOF automático, custos somados ao financiamento.
+  const a = simularEmprestimo({
+    valor: 10000,
+    prazo: 24,
+    taxaMensal: 0.02,
+    tarifas: 500,
+    seguroUnico: 300,
+  })
+  const b = simularEmprestimo({ valor: 10000, prazo: 24, taxaMensal: 0.023 })
+
+  it('fixa parcela, total e CET anual das duas', () => {
+    expect(a.parcela).toBe(587.42)
+    expect(a.totalPago).toBe(14098.08)
+    expect(a.cet.anual).toBeCloseTo(0.4178, 4)
+    expect(b.parcela).toBe(562.66)
+    expect(b.totalPago).toBe(13503.84)
+    expect(b.cet.anual).toBeCloseTo(0.3539, 4)
+  })
+
+  it('aponta a proposta B, de juros maiores, como a mais barata', () => {
+    expect(compararPropostas(a, b).maisBarata).toBe('B')
+  })
+})
