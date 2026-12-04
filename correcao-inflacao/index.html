@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Calculadora de Correção pela Inflação: IPCA, INPC e IGP-M</title>
+    <meta
+      name="description"
+      content="Quanto um valor de uma data passada vale hoje pelo IPCA, INPC ou IGP-M, com séries do Banco Central. Veja também o ganho ou a perda real do reajuste de salário ou aluguel."
+    />
+    <meta
+      name="keywords"
+      content="correção pela inflação, IPCA, INPC, IGP-M, corrigir valor, ganho real, reajuste de salário, reajuste de aluguel, poder de compra"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/correcao-inflacao/"
+    />
+    <meta property="og:title" content="Correção pela Inflação" />
+    <meta
+      property="og:description"
+      content="Corrija um valor pelo IPCA, INPC ou IGP-M e veja o ganho ou a perda real de um salário ou aluguel reajustado."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Financeiras" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/correcao-inflacao/"
+    />
+    <meta property="twitter:title" content="Correção pela Inflação" />
+    <meta
+      property="twitter:description"
+      content="Corrija um valor pelo IPCA, INPC ou IGP-M e veja o ganho ou a perda real de um salário ou aluguel reajustado."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxYTFhMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTYyMTNlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJpY29uR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBkNGFhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzdjM2FlZCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgCiAgPCEtLSBCYWNrZ3JvdW5kIGNpcmNsZSAtLT4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OCIgZmlsbD0idXJsKCNiZ0dyYWRpZW50KSIgc3Ryb2tlPSIjMDBkNGFhIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8IS0tIENhbGN1bGF0b3IgaWNvbiAtLT4KICA8cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9InVybCgjaWNvbkdyYWRpZW50KSIgb3BhY2l0eT0iMC45Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjI1IiB3aWR0aD0iNDQiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjMWExYTJlIi8+CiAgPCEtLSBEb2xsYXIgc2lnbiAtLT4KICA8dGV4dCB4PSI1MCIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwZDRhYSI+UiQ8L3RleHQ+CiAgPCEtLSBDYWxjdWxhdG9yIGJ1dHRvbnMgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjQ1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTkiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjY4IiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNDEiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1OSIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNjgiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI2NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI2OCIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+Cjwvc3ZnPg=="
+    />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/correcao-inflacao/"
+    />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Calculadora de Correção pela Inflação",
+        "description": "Quanto um valor de uma data passada vale hoje pelo IPCA, INPC ou IGP-M, com séries do Banco Central. Veja também o ganho ou a perda real do reajuste de salário ou aluguel.",
+        "url": "https://pedrosatin.github.io/simulacoes/correcao-inflacao/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="correcao-inflacao.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link" aria-current="page">Correção pela inflação</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link" aria-current="page">Correção pela inflação</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Correção pela inflação</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Correção pela inflação</h1>
+          <p class="lede">
+            Quanto um valor de antes vale agora pelo IPCA, INPC ou IGP-M, e se o
+            reajuste do salário ou do aluguel ficou acima ou abaixo da inflação.
+          </p>
+          <p id="ciMeta" class="meta" role="status">
+            Consultando o índice no Banco Central...
+          </p>
+        </header>
+
+        <div class="choice ci-modo" role="group" aria-label="Modo de cálculo">
+          <button type="button" data-modo="corrigir" aria-pressed="true">
+            Corrigir um valor
+          </button>
+          <button type="button" data-modo="reajuste" aria-pressed="false">
+            Reajuste real
+          </button>
+        </div>
+
+        <div class="calc">
+          <form id="inflacaoForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Valores</legend>
+
+              <div class="field">
+                <label id="ciValorLabel" class="field__label" for="ciValor"
+                  >Valor a corrigir</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="ciValor"
+                    placeholder="1.000,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="ciValorHint"
+                  />
+                </div>
+                <span id="ciValorHint" class="field__hint"
+                  >Em reais do mês inicial.</span
+                >
+              </div>
+
+              <div id="ciValorNovoField" class="field" hidden>
+                <label class="field__label" for="ciValorNovo">Valor novo</label>
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="ciValorNovo"
+                    placeholder="1.100,00"
+                    autocomplete="off"
+                    aria-describedby="ciValorNovoHint"
+                  />
+                </div>
+                <span id="ciValorNovoHint" class="field__hint"
+                  >Salário ou aluguel depois do reajuste.</span
+                >
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Período e índice</legend>
+
+              <div
+                class="ci-periodo"
+                role="group"
+                aria-labelledby="ciInicioLabel"
+              >
+                <span id="ciInicioLabel" class="field__label">Valor em preços de</span>
+                <div class="ci-data">
+                  <select
+                    id="ciInicioMes"
+                    class="select"
+                    aria-label="Valor em preços de: mês"
+                  ></select>
+                  <select
+                    id="ciInicioAno"
+                    class="select"
+                    aria-label="Valor em preços de: ano"
+                  ></select>
+                </div>
+                <span class="field__hint"
+                  >Não inclui o índice deste mês: a conta parte do fim dele.</span
+                >
+              </div>
+
+              <div class="ci-periodo" role="group" aria-labelledby="ciFimLabel">
+                <span id="ciFimLabel" class="field__label">Converter para preços de</span>
+                <div class="ci-data">
+                  <select
+                    id="ciFimMes"
+                    class="select"
+                    aria-label="Converter para preços de: mês"
+                    aria-describedby="ciFimHint"
+                  ></select>
+                  <select
+                    id="ciFimAno"
+                    class="select"
+                    aria-label="Converter para preços de: ano"
+                  ></select>
+                </div>
+                <span id="ciFimHint" class="field__hint"></span>
+              </div>
+
+              <div class="field ci-periodo">
+                <label class="field__label" for="ciIndice">Índice</label>
+                <select
+                  id="ciIndice"
+                  class="select"
+                  aria-describedby="ciIndiceHint"
+                >
+                  <option value="ipca">IPCA (IBGE)</option>
+                  <option value="inpc">INPC (IBGE)</option>
+                  <option value="igpm">IGP-M (FGV)</option>
+                </select>
+                <span id="ciIndiceHint" class="field__hint"
+                  >Em contrato, use o índice que está escrito nele.</span
+                >
+              </div>
+
+              <div id="ciManualBox" class="field ci-periodo" hidden>
+                <label class="field__label" for="ciManual"
+                  >Inflação acumulada do período</label
+                >
+                <div class="input">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="ciManual"
+                    placeholder="4,50"
+                    autocomplete="off"
+                    aria-describedby="ciManualHint"
+                  />
+                  <span
+                    class="input__affix input__affix--end"
+                    aria-hidden="true"
+                    >%</span
+                  >
+                </div>
+                <span id="ciManualHint" class="field__hint"
+                  >Só é usada se o Banco Central não responder. Negativa em caso
+                  de deflação.</span
+                >
+              </div>
+            </fieldset>
+
+            <p id="ciError" class="form-error" role="alert" hidden></p>
+            <button
+              id="ciRetry"
+              type="button"
+              class="btn btn--ghost ci-retry"
+              hidden
+            >
+              Consultar de novo
+            </button>
+
+            <div class="actions">
+              <button id="ciSubmit" type="submit" class="btn btn--primary">
+                Corrigir
+              </button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="ciResultTitle"
+            aria-live="polite"
+          >
+            <p id="ciEmpty" class="result-empty">
+              Informe o valor e o período para ver o efeito da inflação.
+            </p>
+
+            <article id="ciResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="ciResultTitle" class="result__label">Resultado</h2>
+                <p id="ciFigure" class="result__figure num fit-text"></p>
+                <p id="ciContext" class="result__context"></p>
+                <p id="ciPeriodo" class="result__context"></p>
+              </div>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Detalhamento
+                </caption>
+                <tbody id="ciLinhas"></tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">
+                      <span id="ciTotalLabel"></span>
+                      <span id="ciTotalNota" class="ledger__note"></span>
+                    </th>
+                    <td id="ciTotal"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">Nota</span>
+                <span
+                  >Um índice geral mede uma cesta média, não a sua inflação.
+                  Este cálculo não substitui o cálculo judicial.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              O fator acumulado é o produto de (1 + índice do mês ÷ 100) de cada
+              mês do período. O valor corrigido é o valor original vezes o
+              fator, e a inflação do período é o fator menos 1.
+            </p>
+            <p>
+              <strong>Quais meses entram.</strong> Contam os meses depois do
+              inicial até o final, inclusive. De 01/2025 a 01/2026 são 12
+              índices, de fevereiro de 2025 a janeiro de 2026. A
+              <a
+                href="https://www3.bcb.gov.br/CALCIDADAO/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Calculadora do Cidadão</a
+              >
+              do Banco Central conta também o mês inicial: para chegar ao mesmo
+              número lá, informe a data inicial um mês depois (02/2025).
+            </p>
+            <ul>
+              <li>
+                <strong>Perda de poder de compra:</strong> 1 − 1 ÷ fator. Com
+                inflação de 25%, o mesmo dinheiro compra 20% menos.
+              </li>
+              <li>
+                <strong>Ganho real:</strong> (valor novo ÷ valor antigo) ÷ fator
+                − 1. Negativo é perda real. No aluguel, ganho real quer dizer
+                que ele subiu mais que o índice.
+              </li>
+              <li>
+                <strong>Valor que repõe a inflação:</strong> valor antigo ×
+                fator.
+              </li>
+            </ul>
+
+            <h2>De onde vêm os índices</h2>
+            <p>
+              Do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central:
+              série 433 (IPCA, IBGE), 188 (INPC, IBGE) e 28655 (IGP-M, FGV), todas
+              em % ao mês. O mês corrente costuma não ter índice ainda, então o
+              mês final vai até o último publicado. Os períodos começam em
+              07/1994, quando o Real entrou em circulação.
+            </p>
+            <p>
+              Para o IGP-M, a série 28655 traz a variação consistente com o
+              número-índice, com mais casas que a série 189 de duas casas. É a
+              mesma que a Calculadora do Cidadão usa; com a 189, a diferença
+              cresce com o período e chega a reais em correções longas.
+            </p>
+
+            <h2>O que a conta não cobre</h2>
+            <ul>
+              <li>
+                <strong>A sua inflação.</strong> Índice geral é a média de uma
+                cesta. Quem gasta mais com aluguel, escola ou plano de saúde
+                pode sentir um número bem diferente.
+              </li>
+              <li>
+                <strong>Meses incompletos.</strong> A conta é por mês cheio, sem
+                pró-rata por dia.
+              </li>
+              <li>
+                <strong>Cálculo judicial.</strong> Dívidas e condenações têm
+                juros de mora, multa e índices definidos pela decisão ou pelo
+                tribunal.
+              </li>
+              <li>
+                <strong>Contratos e acordos.</strong> A data-base, a regra para
+                índice negativo e a defasagem do mês usado são as do seu
+                contrato ou da convenção coletiva.
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os índices são os publicados no Banco Central;
+          confira o índice e a regra que valem no seu contrato.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/financeiro.js"></script>
+    <script src="correcao-inflacao.js"></script>
+  </body>
+</html>
