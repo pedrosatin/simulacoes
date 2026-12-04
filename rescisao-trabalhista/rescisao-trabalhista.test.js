@@ -11,6 +11,9 @@ const {
   calculateThirteenthSalary,
   calculateRescisionBenefits,
   validateDates,
+  collectFormData,
+  initializeCalculator,
+  setDefaultDates,
   formatWorkPeriod,
   formatVacationDueNote,
   updateObservations,
@@ -835,6 +838,101 @@ describe('formatVacationDueNote', () => {
   it('should format fractional periods with a decimal comma', () => {
     expect(formatVacationDueNote(1.5)).toBe(
       'Considerados 1,5 períodos de férias vencidas',
+    )
+  })
+})
+
+describe('datas vindas de <input type="date"> (fuso horário)', () => {
+  const preencher = (admissao, rescisao) => {
+    document.body.innerHTML = `
+      <input id="salario" value="4.500,00" />
+      <input type="date" id="dataAdmissao" value="${admissao}" />
+      <input type="date" id="dataRescisao" value="${rescisao}" />
+      <select id="tipoRescisao">
+        <option value="demissao-sem-justa-causa" selected></option>
+      </select>
+      <input id="diasAviso" value="0" />
+      <input id="feriasVencidas" value="0" />
+      <input type="checkbox" id="saqueAniversario" />
+      <input id="saldoFGTS" value="" />
+    `
+  }
+
+  const calcular = (admissao, rescisao) => {
+    preencher(admissao, rescisao)
+    const dados = collectFormData()
+    const periodo = calculateWorkPeriod(dados.dataAdmissao, dados.dataRescisao)
+    return { periodo, verbas: calculateRescisionBenefits(dados, periodo) }
+  }
+
+  it('should pay 20 days of salary balance for a rescisão on 20/11/2026', () => {
+    // Regressão: no Brasil a data virava 19/11 e o saldo saía R$ 2.850,00
+    const { periodo, verbas } = calcular('2022-03-10', '2026-11-20')
+    expect(verbas.saldoSalario).toBe(3000)
+    expect(periodo).toMatchObject({ anos: 4, meses: 8, dias: 10 })
+  })
+
+  it('should keep a rescisão on the 1st inside its own month', () => {
+    // Regressão: 01/11 virava 31/10, com saldo de 31 dias
+    const { verbas } = calcular('2022-03-10', '2026-11-01')
+    expect(verbas.saldoSalario).toBe(150)
+    expect(verbas.decimoTerceiro).toBe((4500 / 12) * 10)
+  })
+
+  it('should count the 13º month on a rescisão on the 15th', () => {
+    // Regressão: o dia 15 virava 14 e o mês deixava de contar
+    const { verbas } = calcular('2022-03-10', '2026-11-15')
+    expect(verbas.decimoTerceiro).toBe((4500 / 12) * 11)
+  })
+
+  it('should treat an admission on January 1st as the same year', () => {
+    // Regressão: 01/01/2026 virava 31/12/2025 e o 13º saía com 11 meses
+    // mesmo para quem entrou no próprio ano
+    const { verbas, periodo } = calcular('2026-01-01', '2026-11-20')
+    expect(verbas.decimoTerceiro).toBe((4500 / 12) * 11)
+    expect(periodo).toMatchObject({ anos: 0, meses: 10, dias: 19 })
+  })
+
+  it('should add the extra notice days on the exact anniversary', () => {
+    const { periodo, verbas } = calcular('2024-03-01', '2026-03-01')
+    expect(periodo).toMatchObject({ anos: 2, meses: 0, dias: 0 })
+    expect(verbas.avisoPrevio).toBe(5400)
+  })
+
+  it('should close whole months across the start of daylight saving time', () => {
+    // Em 04/11/2018 a meia-noite não existiu em São Paulo: o cursor passava
+    // para 1h e o mês seguinte deixava de fechar (1 mês e 30 dias)
+    const { periodo } = calcular('2018-10-04', '2018-12-04')
+    expect(periodo).toEqual({
+      anos: 0,
+      meses: 2,
+      dias: 0,
+      totalDias: 61,
+      totalMeses: 2,
+    })
+  })
+
+  describe('datas padrão', () => {
+    beforeEach(() => {
+      // 23h30 locais: no Brasil já é o dia seguinte em UTC
+      jest.useFakeTimers({ now: new Date(2026, 10, 20, 23, 30) })
+      preencher('', '')
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it.each([
+      ['initializeCalculator', initializeCalculator],
+      ['setDefaultDates', setDefaultDates],
+    ])(
+      '%s should fill today by the local calendar',
+      (_nome, preencherDatas) => {
+        preencherDatas()
+        expect(document.getElementById('dataRescisao').value).toBe('2026-11-20')
+        expect(document.getElementById('dataAdmissao').value).toBe('2025-11-20')
+      },
     )
   })
 })

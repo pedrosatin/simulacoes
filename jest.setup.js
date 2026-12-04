@@ -36,3 +36,6 @@ global.pluralize = utils.pluralize
 global.setFitText = utils.setFitText
 global.parseLocaleNumber = utils.parseLocaleNumber
 global.applyMoneyMask = utils.applyMoneyMask
+global.parseISODateLocal = utils.parseISODateLocal
+global.formatDateISOLocal = utils.formatDateISOLocal
+global.diffInCalendarDays = utils.diffInCalendarDays

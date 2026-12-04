@@ -41,13 +41,13 @@ function initializeCalculator() {
   // Define data atual para a data de rescisão
   const today = new Date()
   const dataRescisaoInput = document.getElementById('dataRescisao')
-  dataRescisaoInput.value = formatDateForInput(today)
+  dataRescisaoInput.value = formatDateISOLocal(today)
 
   // Define data de admissão como 1 ano atrás por padrão
   const oneYearAgo = new Date(today)
   oneYearAgo.setFullYear(today.getFullYear() - 1)
   const dataAdmissaoInput = document.getElementById('dataAdmissao')
-  dataAdmissaoInput.value = formatDateForInput(oneYearAgo)
+  dataAdmissaoInput.value = formatDateISOLocal(oneYearAgo)
 }
 
 /**
@@ -161,8 +161,8 @@ function updateFormBasedOnRescisionType({ recalculate = true } = {}) {
 function validateDates() {
   const admissaoInput = document.getElementById('dataAdmissao')
   const rescisaoInput = document.getElementById('dataRescisao')
-  const dataAdmissao = new Date(admissaoInput?.value)
-  const dataRescisao = new Date(rescisaoInput?.value)
+  const dataAdmissao = parseISODateLocal(admissaoInput?.value)
+  const dataRescisao = parseISODateLocal(rescisaoInput?.value)
 
   if (isNaN(dataAdmissao.getTime()) || isNaN(dataRescisao.getTime())) {
     alert('Por favor, informe datas válidas para admissão e rescisão.')
@@ -254,8 +254,12 @@ function calculateRescision() {
 function collectFormData() {
   return {
     salario: parseMoneyToFloat(document.getElementById('salario').value),
-    dataAdmissao: new Date(document.getElementById('dataAdmissao').value),
-    dataRescisao: new Date(document.getElementById('dataRescisao').value),
+    dataAdmissao: parseISODateLocal(
+      document.getElementById('dataAdmissao').value,
+    ),
+    dataRescisao: parseISODateLocal(
+      document.getElementById('dataRescisao').value,
+    ),
     tipoRescisao: document.getElementById('tipoRescisao').value,
     diasAviso: parseInt(document.getElementById('diasAviso').value) || 0,
     feriasVencidas:
@@ -284,7 +288,7 @@ function calculateCompleteYears(tempDate, dataRescisao) {
     const nextYear = new Date(tempDate)
     nextYear.setFullYear(tempDate.getFullYear() + 1)
 
-    if (nextYear > dataRescisao) break
+    if (diffInCalendarDays(dataRescisao, nextYear) > 0) break
 
     anos++
     tempDate.setTime(nextYear.getTime())
@@ -310,7 +314,7 @@ function calculateCompleteMonths(tempDate, dataRescisao) {
     const nextMonth = new Date(tempDate)
     nextMonth.setMonth(tempDate.getMonth() + 1)
 
-    if (nextMonth > dataRescisao) break
+    if (diffInCalendarDays(dataRescisao, nextMonth) > 0) break
 
     meses++
     tempDate.setTime(nextMonth.getTime())
@@ -330,8 +334,7 @@ function calculateRemainingDays(tempDate, dataRescisao) {
   ) {
     return 0
   }
-  const diffFinal = dataRescisao.getTime() - tempDate.getTime()
-  return Math.round(diffFinal / (1000 * 60 * 60 * 24))
+  return diffInCalendarDays(tempDate, dataRescisao)
 }
 
 /**
@@ -353,8 +356,7 @@ function calculateWorkPeriod(dataAdmissao, dataRescisao) {
     }
   }
 
-  const diffTime = dataRescisao.getTime() - dataAdmissao.getTime()
-  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24))
+  const diffDays = diffInCalendarDays(dataAdmissao, dataRescisao)
 
   // Cálculo mais preciso usando datas
   let tempDate = new Date(dataAdmissao)
@@ -699,11 +701,6 @@ function formatVacationDueNote(periodos) {
 const parseMoneyToFloat = parseLocaleNumber
 const formatMoney = formatCurrency
 
-// Formata data para input type="date"
-function formatDateForInput(date) {
-  return date.toISOString().split('T')[0]
-}
-
 // Atualiza data atual no cabeçalho
 function updateCurrentDate() {
   const now = new Date()
@@ -726,11 +723,11 @@ function setDefaultDates() {
   const dataAdmissaoInput = document.getElementById('dataAdmissao')
 
   if (!dataRescisaoInput.value) {
-    dataRescisaoInput.value = formatDateForInput(today)
+    dataRescisaoInput.value = formatDateISOLocal(today)
   }
 
   if (!dataAdmissaoInput.value) {
-    dataAdmissaoInput.value = formatDateForInput(oneYearAgo)
+    dataAdmissaoInput.value = formatDateISOLocal(oneYearAgo)
   }
 }
 
@@ -749,6 +746,9 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateRemainingDays,
     calculateRescisionBenefits,
     validateDates,
+    collectFormData,
+    initializeCalculator,
+    setDefaultDates,
     formatWorkPeriod,
     formatVacationDueNote,
     updateObservations,
