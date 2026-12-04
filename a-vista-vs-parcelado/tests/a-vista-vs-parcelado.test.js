@@ -13,6 +13,11 @@ const {
   fluxosDoParcelamento,
   limparCacheBCB,
 } = require('../../js/financeiro.js')
+const { parseISODateLocal } = require('../../js/utils.js')
+
+// Data fixa das aplicações: a parcela 5 vence em 151 dias, a 6 em 182 e a 12
+// em 365
+const COM_IR = { dataAplicacao: parseISODateLocal('2026-12-04') }
 
 describe('Utils', () => {
   describe('parseCurrencyInput', () => {
@@ -313,6 +318,7 @@ describe('FinancialCalculator', () => {
         1000,
         annualRate,
         12,
+        COM_IR,
       )
 
       expect(result.installmentValue).toBe(100)
@@ -323,8 +329,8 @@ describe('FinancialCalculator', () => {
       let net = 0
       for (let k = 1; k <= 12; k++) {
         gross += 100 / Math.pow(1 + i, k)
-        // 30..180 dias: 22,5%; 210..360 dias: 20%
-        const ir = k <= 6 ? 0.225 : 0.2
+        // 31..151 dias: 22,5%; 182..335 dias: 20%; 365 dias: 17,5%
+        const ir = k <= 5 ? 0.225 : k <= 11 ? 0.2 : 0.175
         net += 100 / (1 + (Math.pow(1 + i, k) - 1) * (1 - ir))
       }
 
@@ -343,6 +349,7 @@ describe('FinancialCalculator', () => {
         1000,
         0,
         12,
+        COM_IR,
       )
 
       expect(result.installmentValue).toBe(100)
@@ -358,11 +365,12 @@ describe('FinancialCalculator', () => {
         450,
         10.47,
         1,
+        COM_IR,
       )
 
       expect(result.installmentValue).toBe(500)
       const i = FinancialCalculator.annualToMonthlyRate(10.47)
-      // Paga no mês 1 (30 dias, IR de 22,5%)
+      // Paga no mês 1 (31 dias, IR de 22,5%)
       expect(result.effectiveCost).toBeCloseTo(500 / (1 + i * 0.775), 8)
       expect(result.effectiveCostGross).toBeCloseTo(500 / (1 + i), 8)
     })
@@ -380,19 +388,25 @@ describe('FinancialCalculator', () => {
     })
 
     it('should pay the first installment today when it is due at purchase', () => {
-      const base = FinancialCalculator.calculateInstallmentCost(300, 290, 12, 3)
+      const base = FinancialCalculator.calculateInstallmentCost(
+        300,
+        290,
+        12,
+        3,
+        COM_IR,
+      )
       const noAto = FinancialCalculator.calculateInstallmentCost(
         300,
         290,
         12,
         3,
-        { noAto: true },
+        { noAto: true, ...COM_IR },
       )
       // No ato: 100 hoje + parcelas nos meses 1 e 2. Custa mais, porque a
       // parcela de hoje não rende nada.
       const i = FinancialCalculator.annualToMonthlyRate(12)
       expect(noAto.effectiveCost - base.effectiveCost).toBeCloseTo(
-        100 - valorAplicarHoje(100, i, 3),
+        100 - valorAplicarHoje(100, i, 3, COM_IR),
         10,
       )
     })
@@ -400,17 +414,18 @@ describe('FinancialCalculator', () => {
 
   describe('calculateAnticipation', () => {
     // 12 × R$ 250 a 100% de um CDI de 13,65% com IR, antecipando as últimas
-    // 6. Aplicado hoje, R$ 1.382,25 pagam essas parcelas no vencimento.
+    // 6. Aplicado em 04/12/2026, R$ 1.381,55 pagam essas parcelas no vencimento.
     const base = {
       productValue: 3000,
       installments: 12,
       annualRate: 13.65,
       count: 6,
       month: 0,
+      ...COM_IR,
     }
     const i = FinancialCalculator.annualToMonthlyRate(13.65)
-    const kept = valorPresenteLiquido(fluxosDoParcelamento(6, 250), i)
-    const keep = valorPresenteLiquido(fluxosDoParcelamento(12, 250), i)
+    const kept = valorPresenteLiquido(fluxosDoParcelamento(6, 250), i, COM_IR)
+    const keep = valorPresenteLiquido(fluxosDoParcelamento(12, 250), i, COM_IR)
 
     it('should advise keeping the installments when the offer costs more', () => {
       const r = FinancialCalculator.calculateAnticipation({
@@ -420,16 +435,16 @@ describe('FinancialCalculator', () => {
 
       expect(r.firstNumber).toBe(7)
       expect(r.lastNumber).toBe(12)
-      expect(r.breakEven).toBeCloseTo(1382.25, 2)
+      expect(r.breakEven).toBeCloseTo(1381.55, 2)
       expect(r.worthIt).toBe(false)
       expect(r.savings).toBeCloseTo(1400 - r.breakEven, 8)
       expect(r.impliedRate).toBeCloseTo(0.007297, 6)
-      expect(r.breakEvenRate).toBeCloseTo(0.008655, 6)
+      expect(r.breakEvenRate).toBeCloseTo(0.008708, 6)
       expect(r.impliedRate).toBeLessThan(r.breakEvenRate)
-      // Manter: as 12 aplicadas hoje (R$ 2.839,41). Plano: 6 primeiras
+      // Manter: as 12 aplicadas hoje (R$ 2.838,35). Plano: 6 primeiras
       // aplicadas + R$ 1.400 hoje.
       expect(r.keepCost).toBeCloseTo(keep, 8)
-      expect(r.keepCost).toBeCloseTo(2839.41, 2)
+      expect(r.keepCost).toBeCloseTo(2838.35, 2)
       expect(r.planCost).toBeCloseTo(kept + 1400, 8)
     })
 
@@ -444,9 +459,9 @@ describe('FinancialCalculator', () => {
 
     it('should compare both plans today when anticipating in a future month', () => {
       // Antecipar no mês 3 por R$ 1.419: a oferta, aplicada hoje com IR de
-      // 3 meses, custa R$ 1.419 / 1,02512 = R$ 1.384,24, mais que os
-      // R$ 1.382,25 que pagam as seis parcelas no vencimento. O plano
-      // custa R$ 2.841,30 hoje, contra R$ 2.839,41 mantendo: manter.
+      // 90 dias, custa R$ 1.419 / 1,02520 = R$ 1.384,13, mais que os
+      // R$ 1.381,55 que pagam as seis parcelas no vencimento. O plano
+      // custa R$ 2.840,93 hoje, contra R$ 2.838,35 mantendo: manter.
       // Medir as parcelas a partir do mês 3 (IR reiniciado) dava
       // R$ 1.419,62 e recomendava antecipar, o plano mais caro.
       const r = FinancialCalculator.calculateAnticipation({
@@ -454,9 +469,12 @@ describe('FinancialCalculator', () => {
         month: 3,
         offer: 1419,
       })
-      expect(r.planCost).toBeCloseTo(kept + valorAplicarHoje(1419, i, 3), 8)
-      expect(r.planCost).toBeCloseTo(2841.3, 2)
-      expect(r.keepCost).toBeCloseTo(2839.41, 2)
+      expect(r.planCost).toBeCloseTo(
+        kept + valorAplicarHoje(1419, i, 3, COM_IR),
+        8,
+      )
+      expect(r.planCost).toBeCloseTo(2840.93, 2)
+      expect(r.keepCost).toBeCloseTo(2838.35, 2)
       expect(r.worthIt).toBe(false)
       expect(r.savings).toBeCloseTo(r.planCost - r.keepCost, 8)
       expect(r.impliedRate).toBeLessThan(r.breakEvenRate)
@@ -464,7 +482,7 @@ describe('FinancialCalculator', () => {
 
     it('should put the break-even offer where both plans cost the same', () => {
       // L* = (custo hoje das antecipadas) × [1 + ((1+i)^3 − 1)(1 − 22,5%)]
-      //    = 1.382,25 × 1,025200 = R$ 1.417,07
+      //    = 1.381,55 × 1,025192 = R$ 1.416,36
       const r = FinancialCalculator.calculateAnticipation({
         ...base,
         month: 3,
@@ -473,10 +491,11 @@ describe('FinancialCalculator', () => {
       const anticipated = valorPresenteLiquido(
         fluxosDoParcelamento(12, 250).slice(6),
         i,
+        COM_IR,
       )
       const factor = 1 + (Math.pow(1 + i, 3) - 1) * (1 - 0.225)
       expect(r.breakEven).toBeCloseTo(anticipated * factor, 8)
-      expect(r.breakEven).toBeCloseTo(1417.07, 2)
+      expect(r.breakEven).toBeCloseTo(1416.36, 2)
 
       // Na oferta de equilíbrio os planos empatam; um centavo abaixo, vale
       const atBreakEven = FinancialCalculator.calculateAnticipation({
@@ -493,6 +512,30 @@ describe('FinancialCalculator', () => {
       expect(below.worthIt).toBe(true)
     })
 
+    it('should keep the same origin for every redemption when anticipating', () => {
+      // De 31/08/2026, a antecipação no mês 3 é resgatada em 30/11/2026 (91
+      // dias, 22,5%) e a 6ª parcela em 28/02/2027 (181 dias, 20%): os dois
+      // prazos saem da data da aplicação, não da data da antecipação
+      const dataAplicacao = parseISODateLocal('2026-08-31')
+      const r = FinancialCalculator.calculateAnticipation({
+        ...base,
+        installments: 6,
+        productValue: 1500,
+        count: 1,
+        month: 3,
+        offer: 240,
+        dataAplicacao,
+      })
+      const net = (value, k, ir) =>
+        value / (1 + (Math.pow(1 + i, k) - 1) * (1 - ir))
+      let firstFive = 0
+      for (let k = 1; k <= 5; k++) firstFive += net(250, k, 0.225)
+
+      expect(r.keepCost).toBeCloseTo(firstFive + net(250, 6, 0.2), 8)
+      expect(r.planCost).toBeCloseTo(firstFive + net(240, 3, 0.225), 8)
+      expect(r.breakEven).toBeCloseTo(net(250, 6, 0.2) / net(1, 3, 0.225), 8)
+    })
+
     it('should report a monthly rate above 100% for a huge discount', () => {
       // 1 parcela de R$ 250 em 1 mês, antecipada hoje por R$ 100: 150% a.m.
       const r = FinancialCalculator.calculateAnticipation({
@@ -502,6 +545,7 @@ describe('FinancialCalculator', () => {
         count: 1,
         month: 0,
         offer: 100,
+        ...COM_IR,
       })
       expect(r.impliedRate).toBeCloseTo(1.5, 9)
       expect(r.worthIt).toBe(true)
@@ -977,7 +1021,13 @@ describe('SimulationController', () => {
   describe('performSimulation', () => {
     let getCdiRateSpy
 
+    // A página aplica na data de hoje: o relógio fica em 04/12/2026
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date(2026, 11, 4, 12) })
+    })
+
     afterEach(() => {
+      jest.useRealTimers()
       if (getCdiRateSpy) getCdiRateSpy.mockRestore()
     })
 
@@ -1028,7 +1078,7 @@ describe('SimulationController', () => {
     it('should flip the verdict to cash once income tax is counted', async () => {
       // 12 × R$ 100 a 1% a.m. (CDI de 12,6825% a.a., 100% do CDI):
       // sem IR o custo hoje seria R$ 1.125,51 e o parcelado ganharia de
-      // R$ 1.130 à vista; com IR ele é R$ 1.139,95 e o à vista ganha.
+      // R$ 1.130 à vista; com IR ele é R$ 1.139,55 e o à vista ganha.
       getCdiRateSpy = jest
         .spyOn(CdiAPI, 'getCdiRate')
         .mockResolvedValue({ rate: (Math.pow(1.01, 12) - 1) * 100 })
@@ -1043,8 +1093,8 @@ describe('SimulationController', () => {
         'Melhor opção: à vista',
       )
       expect(elements.installmentGrossCost.textContent).toContain('1.125,51')
-      expect(elements.installmentTotalCost.textContent).toContain('1.139,95')
-      expect(elements.savingsValue.textContent).toContain('9,95')
+      expect(elements.installmentTotalCost.textContent).toContain('1.139,55')
+      expect(elements.savingsValue.textContent).toContain('9,55')
       expect(elements.grossCostRow.hidden).toBe(false)
       expect(elements.monthlyRate.textContent).toBe('1,0000%')
       expect(elements.investmentPeriod.textContent).toBe('12 meses')
@@ -1085,7 +1135,7 @@ describe('SimulationController', () => {
       await SimulationController.performSimulation()
 
       // Exemplo real: 12 × R$ 250, 100% do CDI de 13,65%, à vista R$ 2.850
-      expect(elements.installmentTotalCost.textContent).toContain('2.839,41')
+      expect(elements.installmentTotalCost.textContent).toContain('2.838,35')
       expect(elements.recommendationTitle.textContent).toBe(
         'Melhor opção: parcelado',
       )
@@ -1093,15 +1143,15 @@ describe('SimulationController', () => {
       expect(elements.anticipationCaption.textContent).toBe(
         'Antecipação, parcelas 7 a 12',
       )
-      expect(elements.anticipationNeeded.textContent).toContain('1.382,25')
+      expect(elements.anticipationNeeded.textContent).toContain('1.381,55')
       expect(elements.anticipationRate.textContent).toBe('0,73% a.m.')
       expect(elements.anticipationYield.textContent).toBe('0,87% a.m.')
       expect(elements.anticipationVerdict.textContent).toMatch(
         /^Melhor manter as parcelas/,
       )
-      // 6 primeiras aplicadas (R$ 1.457,17) + R$ 1.400 hoje
-      expect(elements.planCost.textContent).toContain('2.857,17')
-      expect(elements.planNote.textContent).toContain('7,17 acima do à vista')
+      // 6 primeiras aplicadas (R$ 1.456,79) + R$ 1.400 hoje
+      expect(elements.planCost.textContent).toContain('2.856,79')
+      expect(elements.planNote.textContent).toContain('6,79 acima do à vista')
 
       elements.anticipateOffer.value = '1.350,00'
       await SimulationController.performSimulation()
@@ -1123,19 +1173,19 @@ describe('SimulationController', () => {
 
       await SimulationController.performSimulation()
 
-      // Antecipar no mês 3 por R$ 1.419 custa R$ 2.841,30 hoje, contra
-      // R$ 2.839,41 mantendo; o equilíbrio é R$ 1.417,07
+      // Antecipar no mês 3 por R$ 1.419 custa R$ 2.840,93 hoje, contra
+      // R$ 2.838,35 mantendo; o equilíbrio é R$ 1.416,36
       expect(elements.anticipationVerdict.textContent).toMatch(
         /^Melhor manter as parcelas/,
       )
       expect(elements.anticipationVerdict.textContent).toContain(
-        'cobrar menos de R$\u00a01.417,07',
+        'cobrar menos de R$\u00a01.416,36',
       )
-      expect(elements.anticipationNeeded.textContent).toContain('1.417,07')
+      expect(elements.anticipationNeeded.textContent).toContain('1.416,36')
       expect(elements.anticipationNeededNote.textContent).toContain(
         'vale a pena se o app cobrar menos de',
       )
-      expect(elements.planCost.textContent).toContain('2.841,30')
+      expect(elements.planCost.textContent).toContain('2.840,93')
     })
 
     it('should explain a discount without a monthly rate on the scale', async () => {
@@ -1161,6 +1211,24 @@ describe('SimulationController', () => {
       expect(elements.anticipationVerdict.textContent).not.toMatch(/—|NaN/)
     })
 
+    it('should tax each installment by the real days from today', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+
+      await SimulationController.performSimulation()
+
+      // Hoje é 04/12/2026: a 6ª parcela vence em 182 dias (20%) e a 12ª em
+      // 365 (17,5%). Com 30 dias por mês seriam R$ 2.839,41.
+      expect(elements.installmentTotalCost.textContent).toContain('2.838,35')
+      expect(elements.recommendationTitle.textContent).toBe(
+        'Melhor opção: parcelado',
+      )
+    })
+
     it('should apply the CDI percentage to the daily rate', async () => {
       getCdiRateSpy = jest
         .spyOn(CdiAPI, 'getCdiRate')
@@ -1172,10 +1240,10 @@ describe('SimulationController', () => {
 
       await SimulationController.performSimulation()
 
-      // 120% de 13,65% sobre a taxa diária: 16,5950% a.a. e R$ 2.808,34
-      // hoje (com o percentual sobre a taxa anual, 16,38% e R$ 2.810,57)
+      // 120% de 13,65% sobre a taxa diária: 16,5950% a.a. e R$ 2.807,10
+      // hoje (com o percentual sobre a taxa anual, 16,38% e R$ 2.809,34)
       expect(elements.applicationRate.textContent).toContain('16,60% a.a.')
-      expect(elements.installmentTotalCost.textContent).toContain('2.808,34')
+      expect(elements.installmentTotalCost.textContent).toContain('2.807,10')
     })
 
     it('should handle simulation error gracefully', async () => {

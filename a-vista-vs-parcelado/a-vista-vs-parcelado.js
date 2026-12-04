@@ -197,12 +197,14 @@ const FinancialCalculator = {
   // Custo hoje do parcelamento: quanto aplicar hoje, à taxa anual (%) da
   // aplicação, para resgatar cada parcela no vencimento já sem o IR.
   // effectiveCostGross é a mesma conta sem IR, para mostrar o efeito dele.
+  // dataAplicacao é o dia de hoje: dela saem os dias corridos até cada
+  // vencimento, que decidem a alíquota. Obrigatória com IR.
   calculateInstallmentCost(
     productValue,
     cashValue,
     annualRate,
     installments,
-    { isento = false, noAto = false } = {},
+    { isento = false, noAto = false, dataAplicacao } = {},
   ) {
     const installmentValue = productValue / installments
     const monthlyRate = this.annualToMonthlyRate(annualRate)
@@ -210,7 +212,7 @@ const FinancialCalculator = {
       noAto,
     })
 
-    const net = detalharAplicacao(flows, monthlyRate, { isento })
+    const net = detalharAplicacao(flows, monthlyRate, { isento, dataAplicacao })
     const effectiveCostGross = valorPresenteLiquido(flows, monthlyRate, {
       isento: true,
     })
@@ -245,6 +247,7 @@ const FinancialCalculator = {
     offer,
     isento = false,
     noAto = false,
+    dataAplicacao,
   }) {
     const monthlyRate = this.annualToMonthlyRate(annualRate)
     const flows = fluxosDoParcelamento(
@@ -254,7 +257,7 @@ const FinancialCalculator = {
     )
     const kept = flows.slice(0, installments - count)
     const anticipated = flows.slice(installments - count)
-    const opts = { isento }
+    const opts = { isento, dataAplicacao }
 
     // Hoje: o que paga as parcelas antecipadas no vencimento, e o que vira
     // `offer` no mês da antecipação
@@ -639,6 +642,9 @@ const SimulationController = {
       // Mostrar loading
       elements.form.classList.add('loading')
 
+      // A aplicação é feita hoje; a mesma data vale para todos os cenários
+      const dataAplicacao = new Date()
+
       // Obter valores do formulário
       const productValue = Utils.getNumericValue(elements.productValue)
       const cashValue = Utils.getNumericValue(elements.cashValue)
@@ -665,7 +671,7 @@ const SimulationController = {
         cashValue,
         annualRate,
         installments,
-        options,
+        { ...options, dataAplicacao },
       )
 
       // Comparar opções
@@ -684,6 +690,7 @@ const SimulationController = {
             ...options.anticipation,
             isento: options.isento,
             noAto: options.noAto,
+            dataAplicacao,
           })
         : null
 

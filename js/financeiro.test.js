@@ -33,6 +33,12 @@ const { parseISODateLocal, formatDateISOLocal } = require('./utils.js')
 // anual equivalente (12,6825...%).
 const I = 0.01
 
+// Data fixa das aplicações. De 04/12/2026, a parcela k vence em 31, 62, 90,
+// 121, 151, 182, 212, 243, 274, 304, 335 e 365 dias: IR de 22,5% até a 5ª,
+// 20% da 6ª à 11ª e 17,5% na 12ª.
+const APLICACAO = parseISODateLocal('2026-12-04')
+const COM_IR = { dataAplicacao: APLICACAO }
+
 describe('aliquotaIRRegressivo', () => {
   it('segue as faixas da Lei 11.033/2004 pelo prazo em dias', () => {
     expect(aliquotaIRRegressivo(30)).toBe(0.225)
@@ -289,23 +295,88 @@ describe('taxaMensalDeAnual', () => {
 
 describe('valorAplicarHoje', () => {
   it('(a) uma parcela em 30 dias a 100% do CDI: x1 = P / (1 + i × 0,775)', () => {
-    // P = 1.000, i = 1% ao mês, k = 1 (30 dias, IR de 22,5%):
+    // P = 1.000, i = 1% ao mês, k = 1 (31 dias, IR de 22,5%):
     // x1 = 1000 / (1 + 0,01 × (1 − 0,225)) = 1000 / 1,00775 = 992,3096006
     // Conferência: 992,31 rendem 9,9231 brutos; o IR de 22,5% leva 2,2327 e
     // sobram 7,6904 líquidos, que somados dão os 1.000 da parcela.
-    const x1 = valorAplicarHoje(1000, I, 1)
+    const x1 = valorAplicarHoje(1000, I, 1, COM_IR)
     expect(x1).toBeCloseTo(992.3096006, 6)
     const bruto = x1 * I
     expect(x1 + bruto * (1 - 0.225)).toBeCloseTo(1000, 9)
   })
 
   it('usa a alíquota do prazo de cada parcela', () => {
-    // k = 6 (180 dias): 1,01^6 − 1 = 0,0615202; IR 22,5%
-    //   x6 = 100 / (1 + 0,0615202 × 0,775) = 95,4492
-    // k = 7 (210 dias): 1,01^7 − 1 = 0,0721354; IR 20%
+    // k = 5 (151 dias): 1,01^5 − 1 = 0,0510101; IR 22,5%
+    //   x5 = 100 / (1 + 0,0510101 × 0,775) = 96,1971
+    // k = 6 (182 dias): 1,01^6 − 1 = 0,0615202; IR 20%
+    //   x6 = 100 / (1 + 0,0615202 × 0,8) = 95,3092
+    // k = 7 (212 dias): 1,01^7 − 1 = 0,0721354; IR 20%
     //   x7 = 100 / (1 + 0,0721354 × 0,8) = 94,5440
-    expect(valorAplicarHoje(100, I, 6)).toBeCloseTo(95.4492, 4)
-    expect(valorAplicarHoje(100, I, 7)).toBeCloseTo(94.544, 4)
+    expect(valorAplicarHoje(100, I, 5, COM_IR)).toBeCloseTo(96.1971, 4)
+    expect(valorAplicarHoje(100, I, 6, COM_IR)).toBeCloseTo(95.3092, 4)
+    expect(valorAplicarHoje(100, I, 7, COM_IR)).toBeCloseTo(94.544, 4)
+  })
+
+  it('a 12ª parcela de 04/12/2026 vence em 365 dias e paga 17,5%', () => {
+    // 04/12/2027 está a 365 dias: 1,01^12 − 1 = 0,1268250
+    //   x12 = 100 / (1 + 0,1268250 × 0,825) = 90,5280
+    // Com 12 × 30 = 360 dias a alíquota seria 20% (x12 = 90,7886).
+    const prazo = prazoDaAplicacao({ meses: 12 }, APLICACAO)
+    expect(formatDateISOLocal(prazo.vencimento)).toBe('2027-12-04')
+    expect(prazo.diasCorridos).toBe(365)
+    expect(valorAplicarHoje(100, I, 12, COM_IR)).toBeCloseTo(
+      100 / (1 + (Math.pow(1.01, 12) - 1) * 0.825),
+      10,
+    )
+    expect(valorAplicarHoje(100, I, 12, COM_IR)).toBeCloseTo(90.528, 4)
+  })
+
+  // [aplicação, meses, vencimento, dias, IR]. Em meses de calendário, 6
+  // meses duram de 181 a 184 dias e 12 meses, 365 ou 366: 180 e 360 dias não
+  // acontecem em nenhum vencimento mensal. As fronteiras exatas estão abaixo,
+  // em dias corridos.
+  it.each([
+    // fevereiro de 28 dias e vencimento no fim do mês: o menor semestre
+    ['2026-08-31', 6, '2027-02-28', 181, 0.2],
+    // o mesmo semestre com o 29/02 de 2028
+    ['2027-08-31', 6, '2028-02-29', 182, 0.2],
+    // 5 meses atravessando fevereiro ficam abaixo de 180
+    ['2026-10-01', 5, '2027-03-01', 151, 0.225],
+    ['2026-12-04', 11, '2027-11-04', 335, 0.2],
+    ['2027-02-28', 12, '2028-02-28', 365, 0.175],
+    ['2027-03-01', 12, '2028-03-01', 366, 0.175],
+    // 29/02/2028 + 12 meses = 28/02/2029
+    ['2028-02-29', 12, '2029-02-28', 365, 0.175],
+  ])('de %s, %i meses vencem em %s (%i dias)', (data, k, fim, dias, ir) => {
+    const dataAplicacao = parseISODateLocal(data)
+    const prazo = prazoDaAplicacao({ meses: k }, dataAplicacao)
+    expect(formatDateISOLocal(prazo.vencimento)).toBe(fim)
+    expect(prazo.diasCorridos).toBe(dias)
+    expect(valorAplicarHoje(100, I, k, { dataAplicacao })).toBeCloseTo(
+      100 / (1 + (Math.pow(1.01, k) - 1) * (1 - ir)),
+      10,
+    )
+  })
+
+  it.each([
+    ['2026-09-01', 180, '2027-02-28', 0.225],
+    ['2026-09-01', 181, '2027-03-01', 0.2],
+    ['2027-03-05', 360, '2028-02-28', 0.2],
+    ['2027-03-05', 361, '2028-02-29', 0.175],
+  ])('fronteira em dias: de %s, %i dias até %s', (data, dias, fim, ir) => {
+    const prazo = prazoDaAplicacao({ dias }, parseISODateLocal(data))
+    expect(formatDateISOLocal(prazo.vencimento)).toBe(fim)
+    expect(aliquotaIRRegressivo(prazo.diasCorridos)).toBe(ir)
+  })
+
+  it('exige a data da aplicação quando há IR', () => {
+    expect(() => valorAplicarHoje(100, I, 1)).toThrow(TypeError)
+    expect(() =>
+      valorAplicarHoje(100, I, 1, { dataAplicacao: new Date('x') }),
+    ).toThrow(TypeError)
+    expect(() => detalharAplicacao([{ valor: 100, mes: 1 }], I)).toThrow(
+      TypeError,
+    )
   })
 
   it('isento de IR vira o desconto composto P / (1 + i)^k', () => {
@@ -337,16 +408,16 @@ describe('valorPresenteLiquido', () => {
   it('(b) 12 × R$ 100: o IR muda o veredito contra R$ 1.130 à vista', () => {
     // Sem IR (regra antiga): 100 × (1 − 1,01^−12) / 0,01 = 1.125,5077.
     //   1.125,51 < 1.130: o parcelado pareceria melhor.
-    // Com IR: meses 1 a 6 com 22,5% e 7 a 12 com 20%; somando os x_k
-    //   (99,2310 + ... + 95,4492 + 94,5440 + ... + 90,7886) = 1.139,9489.
-    //   1.130 < 1.139,95: o à vista é melhor.
+    // Com IR, de 04/12/2026: meses 1 a 5 com 22,5%, 6 a 11 com 20% e 12 com
+    //   17,5%; somando os x_k (99,2310 + ... + 96,1971 + 95,3092 + ... +
+    //   90,5280) = 1.139,5484. 1.130 < 1.139,55: o à vista é melhor.
     const fluxos = fluxosDoParcelamento(12, 100)
     const semIR = valorPresenteLiquido(fluxos, I, { isento: true })
-    const comIR = valorPresenteLiquido(fluxos, I)
+    const comIR = valorPresenteLiquido(fluxos, I, COM_IR)
     const aVista = 1130
 
     expect(semIR).toBeCloseTo(1125.5077, 4)
-    expect(comIR).toBeCloseTo(1139.9489, 4)
+    expect(comIR).toBeCloseTo(1139.5484, 4)
     expect(semIR < aVista).toBe(true)
     expect(comIR > aVista).toBe(true)
   })
@@ -358,14 +429,18 @@ describe('valorPresenteLiquido', () => {
     // Em 12 meses o IR médio é perto de 21%, então o CDB rende uns 79% do
     // CDI líquido, menos que os 90% da LCI: aplicar na LCI exige menos hoje.
     const fluxos = fluxosDoParcelamento(12, 250)
-    const tributado = valorPresenteLiquido(fluxos, taxaMensalDeAnual(0.1365))
+    const tributado = valorPresenteLiquido(
+      fluxos,
+      taxaMensalDeAnual(0.1365),
+      COM_IR,
+    )
     const isento = valorPresenteLiquido(
       fluxos,
       taxaMensalDeAnual(0.1365 * 0.9),
       { isento: true },
     )
 
-    expect(tributado).toBeCloseTo(2839.41, 2)
+    expect(tributado).toBeCloseTo(2838.35, 2)
     expect(isento).toBeCloseTo(2819.06, 2)
     expect(isento).toBeLessThan(tributado)
   })
@@ -378,31 +453,52 @@ describe('valorPresenteLiquido', () => {
     // Em 30 dias: x1 + x2 + x3       = 295,4027
     // No ato:     100 + x1 + x2      = 297,6971
     // A diferença é 100 − x3 = 2,2944: a parcela que sai hoje não rende.
-    const trinta = valorPresenteLiquido(fluxosDoParcelamento(3, 100), I)
+    const trinta = valorPresenteLiquido(fluxosDoParcelamento(3, 100), I, COM_IR)
     const noAto = valorPresenteLiquido(
       fluxosDoParcelamento(3, 100, { noAto: true }),
       I,
+      COM_IR,
     )
 
     expect(trinta).toBeCloseTo(295.4027, 4)
     expect(noAto).toBeCloseTo(297.6971, 4)
-    expect(noAto - trinta).toBeCloseTo(100 - valorAplicarHoje(100, I, 3), 10)
+    expect(noAto - trinta).toBeCloseTo(
+      100 - valorAplicarHoje(100, I, 3, COM_IR),
+      10,
+    )
   })
 
   it('mede o prazo a partir de mesBase', () => {
     const fluxos = [{ valor: 100, mes: 5 }]
-    expect(valorPresenteLiquido(fluxos, I, { mesBase: 3 })).toBeCloseTo(
-      valorAplicarHoje(100, I, 2),
+    // Aplicado no mês 3 (04/03/2027), resgatado no mês 5 (04/05/2027)
+    expect(
+      valorPresenteLiquido(fluxos, I, { mesBase: 3, ...COM_IR }),
+    ).toBeCloseTo(
+      valorAplicarHoje(100, I, 2, {
+        dataAplicacao: parseISODateLocal('2027-03-04'),
+      }),
       12,
     )
+  })
+
+  it('com mesBase, os dois vencimentos partem da data do mês 0', () => {
+    // De 31/08/2026, o mês 6 é 28/02/2027 e o mês 12 é 31/08/2027: 184 dias
+    // (20%). Encadear a partir de 28/02 daria 28/08, outra data.
+    const dataAplicacao = parseISODateLocal('2026-08-31')
+    expect(
+      valorPresenteLiquido([{ valor: 100, mes: 12 }], I, {
+        mesBase: 6,
+        dataAplicacao,
+      }),
+    ).toBeCloseTo(100 / (1 + (Math.pow(1.01, 6) - 1) * 0.8), 10)
   })
 })
 
 describe('detalharAplicacao', () => {
   it('separa rendimento bruto, IR e rendimento líquido', () => {
-    // Uma parcela de 1.000 em 30 dias (caso a): rende 9,9231 brutos e paga
+    // Uma parcela de 1.000 em 1 mês (caso a): rende 9,9231 brutos e paga
     // 2,2327 de IR; o líquido é 1.000 − 992,3096 = 7,6904.
-    const d = detalharAplicacao([{ valor: 1000, mes: 1 }], I)
+    const d = detalharAplicacao([{ valor: 1000, mes: 1 }], I, COM_IR)
     expect(d.aplicar).toBeCloseTo(992.3096, 4)
     expect(d.rendimentoBruto).toBeCloseTo(9.9231, 4)
     expect(d.ir).toBeCloseTo(2.2327, 4)
@@ -428,11 +524,11 @@ describe('taxaMensalDoCDI', () => {
     )
   })
 
-  it('12 × R$ 250 a 120% de um CDI de 13,65% custam R$ 2.808,34 hoje', () => {
-    // Com o percentual sobre a taxa anual (16,38% a.a.), seriam 2.810,57.
+  it('12 × R$ 250 a 120% de um CDI de 13,65% custam R$ 2.807,10 hoje', () => {
+    // Com o percentual sobre a taxa anual (16,38% a.a.), seriam 2.809,34.
     const i = taxaMensalDoCDI(0.1365, 1.2)
-    const custo = valorPresenteLiquido(fluxosDoParcelamento(12, 250), i)
-    expect(custo).toBeCloseTo(2808.34, 2)
+    const custo = valorPresenteLiquido(fluxosDoParcelamento(12, 250), i, COM_IR)
+    expect(custo).toBeCloseTo(2807.1, 2)
   })
 })
 
@@ -447,14 +543,15 @@ describe('taxaImplicita', () => {
 
   it('(e) antecipar as últimas 6 de 12 × R$ 250: desvantajosa e vantajosa', () => {
     // CDI 13,65% a.a., 100% do CDI com IR, antecipando hoje (mês 0) as
-    // parcelas dos meses 7 a 12. Aplicado hoje, 1.382,25 pagam as seis no
-    // vencimento (IR de 20%); a taxa líquida equivalente é 0,8655% a.m.
+    // parcelas dos meses 7 a 12. Aplicado em 04/12/2026, 1.381,55 pagam as
+    // seis no vencimento (IR de 20% da 7ª à 11ª e 17,5% na 12ª); a taxa
+    // líquida equivalente é 0,8708% a.m.
     const i = taxaMensalDeAnual(0.1365)
     const ultimas = fluxosDoParcelamento(12, 250).slice(6)
-    const necessario = valorPresenteLiquido(ultimas, i)
+    const necessario = valorPresenteLiquido(ultimas, i, COM_IR)
     const rendimento = taxaImplicita(ultimas, necessario)
-    expect(necessario).toBeCloseTo(1382.25, 2)
-    expect(rendimento).toBeCloseTo(0.008655, 6)
+    expect(necessario).toBeCloseTo(1381.55, 2)
+    expect(rendimento).toBeCloseTo(0.008708, 6)
 
     // Oferta de R$ 1.400: o desconto rende 0,7297% a.m., menos que a
     // aplicação. Manter as parcelas.
