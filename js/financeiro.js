@@ -1,7 +1,7 @@
 // Matemática financeira compartilhada entre as calculadoras.
-// Funções puras (IR regressivo, taxas, valor a aplicar hoje, taxa implícita,
-// tabelas SAC e Price, custo efetivo total)
-// e a busca de séries do Banco Central com fallback. Funciona no navegador
+// Funções puras (IR e IOF regressivos, taxas, prazos de calendário, poupança,
+// valor a aplicar hoje, taxa implícita, tabelas SAC e Price, custo efetivo
+// total) e a busca de séries do Banco Central com fallback. Funciona no navegador
 // (funções globais via <script>) e no Jest (module.exports), como js/utils.js.
 //
 // Convenções:
@@ -9,11 +9,18 @@
 // - Um mês tem 30 dias. O prazo de uma parcela que vence no mês k é k × 30
 //   dias, que decide a alíquota do IR regressivo.
 // - Um fluxo é { valor, mes }: quanto sai do bolso e em que mês (0 = hoje).
+// - Prazo de uma aplicação (prazoDaAplicacao): em meses, o vencimento é a
+//   data da aplicação mais n meses de calendário, e os dias úteis são 21 × n;
+//   em dias corridos, os dias úteis são estimados em round(dias × 252/365).
+//   IR, IOF e carências contam sempre os dias corridos reais entre as datas.
 
 /** Séries do SGS (Banco Central) usadas pelas calculadoras. */
 const SERIES_BCB = {
   SELIC_META: 432, // Meta Selic definida pelo Copom, % a.a.
   CDI: 4389, // CDI anualizado base 252, % a.a.
+  SELIC_DIARIA: 11, // Selic efetiva (over) do dia, % a.d.
+  TR_DIARIA: 226, // TR do período mensal que começa em cada dia (aniversário), % a.m.
+  IPCA_12M: 13522, // IPCA acumulado em 12 meses, %
   TR: 7811, // Taxa Referencial, % no período mensal iniciado na data
 }
 
@@ -32,6 +39,65 @@ function aliquotaIRRegressivo(dias) {
   if (dias <= 360) return 0.2
   if (dias <= 720) return 0.175
   return 0.15
+}
+
+/**
+ * Percentual do rendimento retido pelo IOF no resgate de renda fixa antes de
+ * 30 dias (Decreto 6.306/2007, art. 32 e Anexo), do dia 1 ao dia 29.
+ */
+const TABELA_IOF_REGRESSIVO = [
+  96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36,
+  33, 30, 26, 23, 20, 16, 13, 10, 6, 3,
+]
+
+/**
+ * Alíquota do IOF regressivo sobre o rendimento, pelo prazo em dias corridos:
+ * 96% com 1 dia, 3% com 29 e zero a partir de 30. Incide antes do IR, que
+ * fica com o rendimento que sobra. Prazos abaixo de 1 dia usam a faixa de 1.
+ */
+function aliquotaIOFRegressivo(dias) {
+  if (dias >= 30) return 0
+  const dia = Math.max(1, Math.floor(dias))
+  return TABELA_IOF_REGRESSIVO[dia - 1] / 100
+}
+
+/** Dias úteis num ano, na convenção base 252. */
+const DIAS_UTEIS_ANO = 252
+
+/**
+ * Dias úteis aproximados num prazo em dias corridos, na proporção de 252
+ * para 365: 30 dias viram 21 e 365 viram 252. O calendário de feriados
+ * muda o número real em um ou dois dias.
+ */
+function diasUteisDeCorridos(dias) {
+  return Math.round((dias * DIAS_UTEIS_ANO) / 365)
+}
+
+/**
+ * Taxa anual base 252 de uma taxa diária: (1 + diária)^252 − 1. A Selic over
+ * de 0,050788% ao dia dá 13,65% ao ano.
+ */
+function taxaAnualDeDiaria(diaria) {
+  return Math.pow(1 + diaria, DIAS_UTEIS_ANO) - 1
+}
+
+/** Selic meta a partir da qual a poupança paga 0,5% ao mês, exclusive. */
+const POUPANCA_LIMIAR_SELIC = 0.085
+
+/**
+ * Rendimento de um mês da poupança (Lei 8.177/1991, art. 12, com a redação
+ * da Lei 12.703/2012): TR mais o adicional de 0,5% ao mês se a Selic meta
+ * passar de 8,5% ao ano; senão, 70% da Selic meta mensalizada,
+ * (1 + 0,7 × Selic)^(1/12) − 1. As duas parcelas se compõem, como na série
+ * 195 do Banco Central: com TR de 0,1388% e Selic acima de 8,5%, o mês rende
+ * 1,005 × 1,001388 − 1 = 0,6395%.
+ */
+function taxaMensalPoupanca(selicMetaAnual, trMensal) {
+  const adicional =
+    selicMetaAnual > POUPANCA_LIMIAR_SELIC
+      ? 0.005
+      : Math.pow(1 + 0.7 * selicMetaAnual, 1 / 12) - 1
+  return (1 + adicional) * (1 + trMensal) - 1
 }
 
 /** Taxa mensal equivalente composta: (1 + anual)^(1/12) − 1. */
@@ -53,6 +119,159 @@ const DIAS_UTEIS_MES = 21
 function taxaMensalDoCDI(cdiAnual, percentual) {
   const diaria = Math.pow(1 + cdiAnual, 1 / 252) - 1
   return Math.pow(1 + diaria * percentual, DIAS_UTEIS_MES) - 1
+}
+
+/**
+ * Fator de uma aplicação a `percentual` do CDI por `diasUteis` dias úteis,
+ * com o percentual sobre a taxa diária: (1 + d × percentual)^diasUteis. Com
+ * 21 dias úteis, é 1 + taxaMensalDoCDI.
+ */
+function fatorDoCDI(cdiAnual, percentual, diasUteis) {
+  const diaria = Math.pow(1 + cdiAnual, 1 / DIAS_UTEIS_ANO) - 1
+  return Math.pow(1 + diaria * percentual, diasUteis)
+}
+
+/**
+ * Funções de data de js/utils.js: globais no navegador, require no Node.
+ * Resolvidas na chamada para não redeclarar os nomes globais.
+ */
+function utilsDeData() {
+  if (typeof diffInCalendarDays === 'function') return { diffInCalendarDays }
+  return require('./utils.js')
+}
+
+/** Meia-noite local do dia de `data`. */
+function inicioDoDia(data) {
+  return new Date(data.getFullYear(), data.getMonth(), data.getDate())
+}
+
+/**
+ * Soma `meses` meses de calendário a `data`, à meia-noite local. Quando o dia
+ * não existe no mês de chegada, usa o último dia desse mês: 31/01 + 1 mês é
+ * 28/02 (ou 29/02 em ano bissexto) e 31/08 + 1 mês é 30/09. É a regra comum
+ * de vencimento dos títulos e evita "rolar" para o mês seguinte.
+ */
+function somarMesesCalendario(data, meses) {
+  const ano = data.getFullYear()
+  const mes = data.getMonth() + meses
+  const ultimoDia = new Date(ano, mes + 1, 0).getDate()
+  return new Date(ano, mes, Math.min(data.getDate(), ultimoDia))
+}
+
+/** Soma `dias` dias de calendário a `data`, à meia-noite local. */
+function somarDiasCalendario(data, dias) {
+  return new Date(data.getFullYear(), data.getMonth(), data.getDate() + dias)
+}
+
+/**
+ * Prazo de uma aplicação feita em `dataAplicacao`, informado em meses ou em
+ * dias corridos (só um dos dois):
+ * - `{ meses: n }`: vence em somarMesesCalendario(aplicação, n); os dias
+ *   corridos são a diferença real entre as datas (12 meses a partir de
+ *   04/12/2026 são 365 dias) e os dias úteis, 21 × n, a mesma convenção de
+ *   taxaMensalDoCDI (12 meses = 252 dias úteis).
+ * - `{ dias: n }`: vence n dias depois; os dias úteis são a estimativa
+ *   diasUteisDeCorridos(n).
+ * Devolve { aplicacao, vencimento, diasCorridos, diasUteis }, com as datas à
+ * meia-noite local. IR, IOF e carência devem usar `diasCorridos`.
+ */
+function prazoDaAplicacao({ meses, dias } = {}, dataAplicacao) {
+  const aplicacao = inicioDoDia(dataAplicacao)
+  if (meses !== undefined) {
+    const vencimento = somarMesesCalendario(aplicacao, meses)
+    return {
+      aplicacao,
+      vencimento,
+      diasCorridos: utilsDeData().diffInCalendarDays(aplicacao, vencimento),
+      diasUteis: DIAS_UTEIS_MES * meses,
+    }
+  }
+  return {
+    aplicacao,
+    vencimento: somarDiasCalendario(aplicacao, dias),
+    diasCorridos: dias,
+    diasUteis: diasUteisDeCorridos(dias),
+  }
+}
+
+/**
+ * true se um título aplicado em `dataAplicacao` e resgatado em `vencimento`
+ * cumpre um prazo mínimo de `meses` meses de calendário: aplicado em
+ * 04/12/2026, 6 meses vencem em 04/06/2027 (182 dias).
+ */
+function cumprePrazoMinimo(dataAplicacao, vencimento, meses) {
+  const minimo = somarMesesCalendario(inicioDoDia(dataAplicacao), meses)
+  return utilsDeData().diffInCalendarDays(minimo, inicioDoDia(vencimento)) >= 0
+}
+
+/**
+ * Aniversários completos da poupança entre a aplicação e o resgate. O
+ * aniversário é o dia do mês da aplicação; quem aplica nos dias 29, 30 e 31
+ * faz aniversário no dia 1º do mês seguinte (Banco Central, Remuneração dos
+ * Depósitos de Poupança). O resgate antes de um aniversário perde a fração
+ * do mês: de 04/12/2026 a 03/01/2027 não há aniversário; a 04/01/2027, um.
+ */
+function aniversariosPoupanca(dataAplicacao, resgate) {
+  const aplicacao = inicioDoDia(dataAplicacao)
+  const base =
+    aplicacao.getDate() >= 29
+      ? new Date(aplicacao.getFullYear(), aplicacao.getMonth() + 1, 1)
+      : aplicacao
+  const fim = inicioDoDia(resgate)
+  const { diffInCalendarDays: diff } = utilsDeData()
+  let aniversarios = 0
+  while (diff(somarMesesCalendario(base, aniversarios + 1), fim) >= 0) {
+    aniversarios++
+  }
+  return aniversarios
+}
+
+/**
+ * Percentual do CDI que um título tributado precisa pagar para deixar o mesmo
+ * líquido que um isento de `percentualIsento` do CDI no mesmo prazo. Forma
+ * fechada, com o percentual sobre a taxa diária d = (1 + CDI)^(1/252) − 1:
+ *   L = (1 + d × isento)^du − 1            rendimento do isento
+ *   G = L ÷ [(1 − IOF) × (1 − IR)]         bruto que sobra como L
+ *   tributado = [(1 + G)^(1/du) − 1] ÷ d
+ * IR e IOF pelos dias corridos. A regra prática isento ÷ (1 − IR) não
+ * empata: 90% do CDI de 13,65% em 12 meses (252 dias úteis, 365 corridos,
+ * IR de 17,5%) pedem 107,83% do CDI, e não 109,09%.
+ */
+function percentualCDIEquivalente({
+  cdiAnual,
+  percentualIsento,
+  diasUteis,
+  diasCorridos,
+}) {
+  const diaria = Math.pow(1 + cdiAnual, 1 / DIAS_UTEIS_ANO) - 1
+  const isento = fatorDoCDI(cdiAnual, percentualIsento, diasUteis) - 1
+  const bruto =
+    isento /
+    ((1 - aliquotaIOFRegressivo(diasCorridos)) *
+      (1 - aliquotaIRRegressivo(diasCorridos)))
+  return (Math.pow(1 + bruto, 1 / diasUteis) - 1) / diaria
+}
+
+/**
+ * Custódia cobrada dia a dia sobre o saldo que passa de `isencao`, à
+ * `taxaAnual` ao ano (dias corridos ÷ 365). O saldo cresce de `valor` até
+ * valor × `fator` com juros compostos: no dia t, valor × fator^(t/dias).
+ * R$ 9.500 a 10% ao ano por 365 dias passam de R$ 10 mil no dia 197 e pagam
+ * cerca de R$ 0,21 de custódia a 0,20% ao ano.
+ */
+function custodiaSobreExcedente({
+  valor,
+  fator,
+  diasCorridos,
+  taxaAnual,
+  isencao = 0,
+}) {
+  let custodia = 0
+  for (let t = 1; t <= diasCorridos; t++) {
+    const saldo = valor * Math.pow(fator, t / diasCorridos)
+    custodia += Math.max(0, saldo - isencao) * (taxaAnual / 365)
+  }
+  return custodia
 }
 
 /**
@@ -452,8 +671,20 @@ function limparCacheBCB() {
 const financeiro = {
   SERIES_BCB,
   aliquotaIRRegressivo,
+  aliquotaIOFRegressivo,
+  diasUteisDeCorridos,
+  somarMesesCalendario,
+  somarDiasCalendario,
+  prazoDaAplicacao,
+  cumprePrazoMinimo,
+  aniversariosPoupanca,
+  percentualCDIEquivalente,
+  custodiaSobreExcedente,
+  taxaAnualDeDiaria,
+  taxaMensalPoupanca,
   taxaMensalDeAnual,
   taxaMensalDoCDI,
+  fatorDoCDI,
   valorAplicarHoje,
   detalharAplicacao,
   valorPresenteLiquido,

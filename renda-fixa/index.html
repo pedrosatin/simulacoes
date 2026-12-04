@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>
+      Calculadora de Renda Fixa Líquida: CDB, LCI, Tesouro Selic e Poupança
+    </title>
+    <meta
+      name="description"
+      content="Compare quanto rendem CDB, CDB prefixado, IPCA+, LCI e LCA, Tesouro Selic e poupança no mesmo valor e prazo, já descontados IR, IOF e custódia. Veja a qual CDB uma LCI equivale."
+    />
+    <meta
+      name="keywords"
+      content="renda fixa, CDB, LCI, LCA, Tesouro Selic, poupança, IR regressivo, IOF, CDI, LCI equivale a CDB, rendimento líquido"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/renda-fixa/"
+    />
+    <meta property="og:title" content="Calculadora de Renda Fixa Líquida" />
+    <meta
+      property="og:description"
+      content="Compare CDB, LCI e LCA, Tesouro Selic e poupança no mesmo valor e prazo, já descontados IR, IOF e custódia."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Financeiras" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/renda-fixa/"
+    />
+    <meta
+      property="twitter:title"
+      content="Calculadora de Renda Fixa Líquida"
+    />
+    <meta
+      property="twitter:description"
+      content="Compare CDB, LCI e LCA, Tesouro Selic e poupança no mesmo valor e prazo, já descontados IR, IOF e custódia."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxYTFhMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTYyMTNlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJpY29uR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBkNGFhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzdjM2FlZCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgCiAgPCEtLSBCYWNrZ3JvdW5kIGNpcmNsZSAtLT4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OCIgZmlsbD0idXJsKCNiZ0dyYWRpZW50KSIgc3Ryb2tlPSIjMDBkNGFhIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8IS0tIENhbGN1bGF0b3IgaWNvbiAtLT4KICA8cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9InVybCgjaWNvbkdyYWRpZW50KSIgb3BhY2l0eT0iMC45Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjI1IiB3aWR0aD0iNDQiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjMWExYTJlIi8+CiAgPCEtLSBEb2xsYXIgc2lnbiAtLT4KICA8dGV4dCB4PSI1MCIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwZDRhYSI+UiQ8L3RleHQ+CiAgPCEtLSBDYWxjdWxhdG9yIGJ1dHRvbnMgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjQ1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTkiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjY4IiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNDEiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1OSIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNjgiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI2NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI2OCIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+Cjwvc3ZnPg=="
+    />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/renda-fixa/"
+    />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Calculadora de Renda Fixa Líquida",
+        "description": "Compara CDB, CDB prefixado, CDB IPCA+, LCI e LCA, Tesouro Selic e poupança no mesmo valor e prazo, já descontados IR, IOF e custódia, e mostra a qual CDB uma LCI equivale.",
+        "url": "https://pedrosatin.github.io/simulacoes/renda-fixa/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="renda-fixa.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link" aria-current="page">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link" aria-current="page">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Renda fixa líquida</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Renda fixa líquida</h1>
+          <p class="lede">
+            Quanto sobra de cada aplicação no mesmo valor e prazo, depois do
+            IOF, do imposto de renda e da custódia. Compara CDB, LCI e LCA,
+            Tesouro Selic e poupança.
+          </p>
+          <p class="meta">
+            CDI <span id="rfCdi" class="num">Carregando...</span>
+            (<span id="rfCdiData" class="num"></span>) · Selic meta
+            <span id="rfSelic" class="num">Carregando...</span>
+            (<span id="rfSelicData" class="num"></span>) · TR
+            <span id="rfTr" class="num">Carregando...</span>
+            (<span id="rfTrData" class="num"></span>)
+            <span id="rfFonte" class="meta__sep"></span>
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="rendaFixaForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Aplicação</legend>
+
+              <div class="field">
+                <label class="field__label" for="rfValor">Valor aplicado</label>
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="rfValor"
+                    placeholder="10.000,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="rfValor-help"
+                  />
+                </div>
+                <span id="rfValor-help" class="field__hint"
+                  >Aplicado de uma vez, hoje.</span
+                >
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="rfPrazo">Prazo</label>
+                  <div class="input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="rfPrazo"
+                      value="12"
+                      min="1"
+                      max="10950"
+                      required
+                      aria-describedby="rfPrazo-help"
+                    />
+                    <span
+                      id="rfPrazoAffix"
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >meses</span
+                    >
+                  </div>
+                  <span id="rfPrazo-help" class="field__hint"
+                    >Contado a partir de hoje. Em meses, vence no mesmo dia do
+                    mês.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <span id="rfUnidadeLabel" class="field__label"
+                    >Prazo em</span
+                  >
+                  <div
+                    class="choice"
+                    role="group"
+                    aria-labelledby="rfUnidadeLabel"
+                  >
+                    <button type="button" data-unidade="meses" aria-pressed="true">
+                      Meses
+                    </button>
+                    <button type="button" data-unidade="dias" aria-pressed="false">
+                      Dias
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Taxas das ofertas</legend>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="rfCdbPct"
+                    >CDB pós-fixado</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="rfCdbPct"
+                      value="100"
+                      autocomplete="off"
+                      aria-describedby="rfCdbPct-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >% do CDI</span
+                    >
+                  </div>
+                  <span id="rfCdbPct-help" class="field__hint"
+                    >Vale para RDB e LC.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="rfLciPct">LCI ou LCA</label>
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="rfLciPct"
+                      value="90"
+                      autocomplete="off"
+                      aria-describedby="rfLciPct-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >% do CDI</span
+                    >
+                  </div>
+                  <span id="rfLciPct-help" class="field__hint"
+                    >Isenta de IR para pessoa física.</span
+                  >
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="rfPrefixado"
+                  >CDB prefixado</label
+                >
+                <div class="input">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="rfPrefixado"
+                    value="13,00"
+                    autocomplete="off"
+                  />
+                  <span
+                    class="input__affix input__affix--end"
+                    aria-hidden="true"
+                    >% a.a.</span
+                  >
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="rfIpcaReal"
+                    >CDB IPCA+</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="rfIpcaReal"
+                      value="7,00"
+                      autocomplete="off"
+                      aria-describedby="rfIpcaReal-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >% a.a.</span
+                    >
+                  </div>
+                  <span id="rfIpcaReal-help" class="field__hint"
+                    >Taxa real, acima do IPCA.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="rfIpca"
+                    >IPCA projetado</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="rfIpca"
+                      value="4,50"
+                      autocomplete="off"
+                      aria-describedby="rfIpcaFonte"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >% a.a.</span
+                    >
+                  </div>
+                  <span id="rfIpcaFonte" class="field__hint"
+                    >Sua projeção para o prazo.</span
+                  >
+                </div>
+              </div>
+            </fieldset>
+
+            <p id="rfError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="rfResultTitle"
+            aria-live="polite"
+          >
+            <p id="rfEmpty" class="result-empty">
+              Informe o valor e o prazo e compare para ver qual aplicação deixa
+              mais dinheiro no bolso depois dos impostos.
+            </p>
+
+            <article id="rfResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="rfResultTitle" class="result__label">
+                  Maior rendimento líquido:
+                  <span id="rfMelhorNome"></span>
+                </h2>
+                <p id="rfMelhorValor" class="result__figure num fit-text"></p>
+                <p class="result__context">
+                  <strong id="rfMelhorTaxa" class="num"></strong> líquidos em
+                  <span id="rfPrazoResumo"></span>.
+                  <span id="rfAliquotas"></span>
+                </p>
+              </div>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Rendimento líquido
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Aplicação</th>
+                    <th scope="col">Líquido a.a.</th>
+                    <th scope="col">No prazo</th>
+                  </tr>
+                </thead>
+                <tbody id="rfResumo"></tbody>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">LCI × CDB</span>
+                <span id="rfEquivalencia"></span>
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section
+          id="rfDetalheSection"
+          class="section"
+          aria-labelledby="rfDetalheTitle"
+          hidden
+        >
+          <h2 id="rfDetalheTitle" class="section__title">
+            Do bruto ao líquido
+          </h2>
+          <div
+            class="table-scroll rf-detalhe"
+            role="region"
+            aria-labelledby="rfDetalheTitle"
+            tabindex="0"
+          >
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th scope="col">Aplicação</th>
+                  <th scope="col">Bruto</th>
+                  <th scope="col">IOF</th>
+                  <th scope="col">IR</th>
+                  <th scope="col">Custódia</th>
+                  <th scope="col">Líquido</th>
+                  <th scope="col">Resgate</th>
+                  <th scope="col">Líquido a.a.</th>
+                </tr>
+              </thead>
+              <tbody id="rfDetalhe"></tbody>
+            </table>
+          </div>
+          <p class="ref__source">
+            Rendimentos com taxa constante no prazo. O Tesouro Selic segue a
+            Selic over; a poupança, a TR e a Selic meta de hoje.
+          </p>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              Cada aplicação rende por conta própria no prazo informado. Do
+              rendimento bruto sai primeiro o IOF, se o resgate acontecer antes
+              de 30 dias. Do que sobra sai o imposto de renda, com a alíquota
+              do prazo. No Tesouro Selic sai também a custódia da B3. O
+              líquido é o que fica, e a taxa líquida ao ano é a mesma
+              rentabilidade levada a 365 dias.
+            </p>
+            <p>
+              <strong>O prazo.</strong> A aplicação é feita hoje. No prazo em
+              meses, o vencimento cai no mesmo dia do mês, n meses depois; se
+              o dia não existir no mês (31 de janeiro mais um mês), vale o
+              último dia dele (28 ou 29 de fevereiro). Os juros contam 21 dias
+              úteis por mês, 252 em 12 meses, a mesma convenção do
+              <a href="../a-vista-vs-parcelado/">À vista ou parcelado</a>. No
+              prazo em dias, os dias úteis são estimados em 252 a cada 365
+              dias corridos. O IR, o IOF e o prazo mínimo da LCI contam sempre
+              os dias corridos reais entre a aplicação e o vencimento: 12
+              meses a partir de hoje dão 365 ou 366 dias, e o IR já cai para
+              17,5%.
+            </p>
+            <ul>
+              <li>
+                <strong>CDB, RDB e LC pós-fixados:</strong> o percentual do CDI
+                incide sobre a taxa de cada dia útil, como na metodologia do DI
+                da B3: (1 + d × percentual)<sup>dias úteis</sup>, com d = (1 +
+                CDI)<sup>1/252</sup> − 1.
+              </li>
+              <li>
+                <strong>CDB prefixado:</strong> (1 + taxa)<sup>dias úteis ÷
+                252</sup>.
+              </li>
+              <li>
+                <strong>CDB IPCA+:</strong> a taxa real composta com o IPCA
+                que você projetar, [(1 + real) × (1 + IPCA)]<sup>dias úteis ÷
+                252</sup>. O campo começa com o IPCA dos últimos 12 meses.
+              </li>
+              <li>
+                <strong>LCI e LCA:</strong> mesma conta do CDB, sem IR para
+                pessoa física (Lei 11.033/2004, art. 3º, II e IV). O IOF segue
+                outra regra: a LCA tem alíquota zero (Decreto 6.306/2007, art.
+                32, § 2º, V), e a LCI resgatada antes de 30 dias pode pagar
+                IOF. Como as duas exigem pelo menos 6 meses até o vencimento, o
+                IOF não entra na conta.
+              </li>
+              <li>
+                <strong>Tesouro Selic:</strong> rende a Selic over (série 11
+                do Banco Central, anualizada na base 252), com IR e IOF. A
+                custódia da B3 é de 0,20% ao ano, e no Tesouro Selic só incide
+                no que passar de R$ 10 mil por CPF. A conta cobra a custódia
+                dia a dia sobre o saldo que passa de R$ 10 mil: quem aplica R$
+                9.500 e termina com R$ 10.450 paga só pelos dias acima do
+                limite.
+              </li>
+              <li>
+                <strong>Poupança:</strong> rende a cada aniversário mensal a
+                TR mais 0,5% ao mês, se a Selic meta estiver acima de 8,5% ao
+                ano, ou 70% da Selic meta mensalizada, nos demais casos (Lei
+                8.177/1991, art. 12, com a redação da Lei 12.703/2012). É
+                isenta de IR. O aniversário é o dia do mês da aplicação; quem
+                aplica nos dias 29, 30 ou 31 faz aniversário no dia 1º do mês
+                seguinte, pela regra do Banco Central. Resgatar antes do
+                aniversário perde o mês: aplicado em 4 de dezembro, o dinheiro
+                só rende em 4 de janeiro, e 30 dias não bastam.
+              </li>
+            </ul>
+
+            <h2>LCI de X% do CDI equivale a CDB de quanto?</h2>
+            <p>
+              A regra prática do mercado divide a taxa isenta por um menos a
+              alíquota do IR: LCI ÷ (1 − IR). Ela exagera, porque o percentual
+              do CDI incide sobre a taxa de cada dia útil e os juros se
+              compõem. Com o CDI a 13,65%, uma LCI de 90% do CDI por 12 meses
+              (IR de 17,5%) não empata com 90 ÷ 0,825 = 109,09% do CDI, e sim
+              com 107,83%. Em R$ 50 mil, o CDB da regra prática deixaria cerca
+              de R$ 76 a mais que a LCI.
+            </p>
+            <p>
+              A calculadora faz a conta exata. Primeiro, o rendimento da LCI
+              no prazo: L = (1 + d × LCI)<sup>dias úteis</sup> − 1, com d = (1
+              + CDI)<sup>1/252</sup> − 1. Depois, o bruto que sobraria como L
+              depois do IR: G = L ÷ (1 − IR), ou L ÷ [(1 − IOF) × (1 − IR)]
+              abaixo de 30 dias. Por fim, o percentual p tal que (1 + d ×
+              p)<sup>dias úteis</sup> = 1 + G. Esse CDB deixa o mesmo líquido
+              que a LCI, no centavo.
+            </p>
+          </div>
+
+          <div class="ref__grid">
+            <table class="ref-table">
+              <caption>
+                IR regressivo da renda fixa
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Prazo da aplicação</th>
+                  <th scope="col">Alíquota</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Até 180 dias</th>
+                  <td>22,5%</td>
+                </tr>
+                <tr>
+                  <th scope="row">De 181 a 360 dias</th>
+                  <td>20%</td>
+                </tr>
+                <tr>
+                  <th scope="row">De 361 a 720 dias</th>
+                  <td>17,5%</td>
+                </tr>
+                <tr>
+                  <th scope="row">Acima de 720 dias</th>
+                  <td>15%</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="table-scroll" role="region" aria-labelledby="iofCaption" tabindex="0">
+              <table class="ref-table">
+                <caption id="iofCaption">
+                  IOF regressivo, em % do rendimento
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Dias</th>
+                    <th scope="col">IOF</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">1</th>
+                    <td>96%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">2</th>
+                    <td>93%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">3</th>
+                    <td>90%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">4</th>
+                    <td>86%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">5</th>
+                    <td>83%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">6</th>
+                    <td>80%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">7</th>
+                    <td>76%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">8</th>
+                    <td>73%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">9</th>
+                    <td>70%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">10</th>
+                    <td>66%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">11</th>
+                    <td>63%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">12</th>
+                    <td>60%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">13</th>
+                    <td>56%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">14</th>
+                    <td>53%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">15</th>
+                    <td>50%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">16</th>
+                    <td>46%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">17</th>
+                    <td>43%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">18</th>
+                    <td>40%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">19</th>
+                    <td>36%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">20</th>
+                    <td>33%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">21</th>
+                    <td>30%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">22</th>
+                    <td>26%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">23</th>
+                    <td>23%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">24</th>
+                    <td>20%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">25</th>
+                    <td>16%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">26</th>
+                    <td>13%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">27</th>
+                    <td>10%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">28</th>
+                    <td>6%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">29</th>
+                    <td>3%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">30 ou mais</th>
+                    <td>0%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="ref__source">
+            IR: Lei 11.033/2004, art. 1º. IOF: Decreto 6.306/2007, art. 32 e
+            Anexo, do dia 1 (96%) ao dia 29 (3%); a partir de 30 dias, zero.
+          </p>
+        </section>
+
+        <section class="section" aria-labelledby="limitsTitle">
+          <div class="prose">
+            <h2 id="limitsTitle">O que a conta não cobre</h2>
+            <ul>
+              <li>
+                <strong>Taxas constantes.</strong> CDI, Selic, TR e IPCA ficam
+                iguais aos de hoje durante todo o prazo. Na prática, elas
+                mudam a cada reunião do Copom e a cada mês.
+              </li>
+              <li>
+                <strong>Dias úteis por convenção.</strong> Os juros do CDI, do
+                prefixado e da Selic contam 21 dias úteis por mês ou, no prazo
+                em dias, 252 a cada 365 dias corridos. O calendário real de
+                feriados muda o número em um ou dois dias. O IR, o IOF, a
+                poupança e o prazo mínimo da LCI usam as datas reais.
+              </li>
+              <li>
+                <strong>Tesouro Selic aproximado.</strong> O título rende a
+                Selic over, sem o ágio ou deságio do preço de mercado. A
+                custódia não abate a base do IR.
+              </li>
+              <li>
+                <strong>Aporte único.</strong> A comparação usa um valor só,
+                aplicado hoje. Com aportes mensais, cada depósito teria o
+                próprio prazo e a própria alíquota de IR, e a poupança, o
+                próprio aniversário.
+              </li>
+              <li>
+                <strong>Prazo mínimo da LCI e da LCA.</strong> Emissões novas
+                sem correção por índice de preços precisam de pelo menos 6
+                meses até o vencimento; com índice de preços, 12 meses na LCA
+                e na LCI atualizada anualmente, e 36 meses na LCI atualizada
+                mensalmente (Resoluções CMN 5.119/2024 e 5.215/2025). Os 6
+                meses são de calendário: aplicada em 4 de dezembro de 2026, a
+                LCI vence a partir de 4 de junho de 2027, 182 dias depois.
+                Abaixo disso, ela fica fora da disputa.
+              </li>
+              <li>
+                <strong>FGC.</strong> CDB, RDB, LC, LCI, LCA e poupança têm a
+                garantia do Fundo Garantidor de Créditos até R$ 250 mil por CPF
+                e por instituição ou conglomerado, com teto de R$ 1 milhão a
+                cada 4 anos. O Tesouro Direto não entra no FGC: é dívida do
+                governo federal.
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os resultados dependem das taxas vigentes e não
+          são recomendação de investimento. Para decisões importantes, consulte
+          um profissional qualificado.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/financeiro.js"></script>
+    <script src="renda-fixa.js"></script>
+  </body>
+</html>
