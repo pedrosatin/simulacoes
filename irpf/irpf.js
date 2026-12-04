@@ -1,7 +1,8 @@
 // Calculadora de IRPF: declaração completa ou simplificada
 
-// As regras e as tabelas vêm de js/irpf.js; moeda e máscara, de js/utils.js;
-// o stepper, de js/ui.js. Os três são carregados antes deste arquivo.
+// As regras e as tabelas vêm de js/irpf.js; o arredondamento, de js/folha.js;
+// moeda e máscara, de js/utils.js; o stepper, de js/ui.js. Todos são
+// carregados antes deste arquivo.
 
 const VALOR_MAXIMO_IRPF = 100000000 // R$ 100 milhões: acima disso é engano
 const MAXIMO_DEPENDENTES = 20
@@ -54,7 +55,7 @@ function lerDependentes(texto) {
  * resultado de compararModelos() com os avisos da simulação.
  *
  * `instrucao` é a lista de textos dos campos de instrução: o do titular e um
- * por dependente.
+ * por dependente. `aposentado` é a opção de aposentado ou pensionista.
  */
 function simularIRPF(entrada) {
   const campos = [
@@ -102,6 +103,7 @@ function simularIRPF(entrada) {
     ...valores,
     dependentes: dependentes.valor,
     instrucao,
+    aposentado: entrada.aposentado === true,
   })
   return { ...comparacao, avisos: avisosDaSimulacao(comparacao) }
 }
@@ -111,7 +113,7 @@ function avisosDaSimulacao({ completa }) {
   const avisos = []
   if (completa.pgblSemPrevidencia) {
     avisos.push(
-      'O PGBL só é dedutível para quem contribui ao INSS ou a regime próprio: sem previdência oficial informada, ele ficou de fora.',
+      'O PGBL só é dedutível para quem contribui ao INSS ou a regime próprio, ou recebe aposentadoria ou pensão de um deles. Sem previdência oficial informada, ele ficou de fora; se você é aposentado ou pensionista, marque a opção abaixo do campo do PGBL.',
     )
   } else if (completa.pgblInformado > completa.itens.pgbl) {
     avisos.push(
@@ -120,7 +122,7 @@ function avisosDaSimulacao({ completa }) {
   }
   if (completa.rendimentos > LIMITE_ALTAS_RENDAS) {
     avisos.push(
-      `Com mais de ${formatCurrency(LIMITE_ALTAS_RENDAS)} no ano, somados os isentos e os exclusivos, pode haver o imposto mínimo das altas rendas, que esta conta não inclui.`,
+      `Com mais de ${formatCurrency(LIMITE_ALTAS_RENDAS)} no ano, somados os exclusivos e parte dos isentos, pode haver o imposto mínimo das altas rendas, que esta conta não inclui.`,
     )
   }
   return avisos
@@ -186,7 +188,7 @@ function linhasDoRedutor() {
       `Até ${formatCurrency(r.reducaoMaxima)}, o que zera o imposto da simplificada`,
     ],
     [
-      `De ${formatCurrency(r.isencaoAte + 0.01)} a ${formatCurrency(r.limiteSuperior)}`,
+      `De ${formatCurrency(r.isencaoAte + 0.01)} a ${formatCurrency(r.limiteSuperior - 0.01)}`,
       `${formatCurrency(r.parcelaFixa)} − ${formatNumber(r.coeficiente, 6)} × rendimentos`,
     ],
     [`A partir de ${formatCurrency(r.limiteSuperior)}`, 'sem redução'],
@@ -249,17 +251,25 @@ if (typeof document !== 'undefined') {
       return field
     }
 
+    // Valores dos campos removidos, por número do dependente. Apagar o "2"
+    // para digitar "3" passa pelo campo vazio, que vale 0.
+    const instrucaoGuardada = new Map()
+
     /** Um campo de instrução por dependente, sem perder o que já foi digitado. */
     function syncInstrucao() {
       const lido = lerDependentes(dependentes.value)
       const quantidade = lido.erro ? 0 : lido.valor
       while (instrucaoBox.children.length > quantidade) {
-        instrucaoBox.lastElementChild.remove()
+        const n = instrucaoBox.children.length
+        const field = instrucaoBox.lastElementChild
+        instrucaoGuardada.set(n, field.querySelector('input').value)
+        field.remove()
       }
       while (instrucaoBox.children.length < quantidade) {
-        instrucaoBox.appendChild(
-          campoDeInstrucao(instrucaoBox.children.length + 1),
-        )
+        const n = instrucaoBox.children.length + 1
+        const field = campoDeInstrucao(n)
+        field.querySelector('input').value = instrucaoGuardada.get(n) ?? ''
+        instrucaoBox.appendChild(field)
       }
     }
 
@@ -377,7 +387,10 @@ if (typeof document !== 'undefined') {
       showError(null)
       hideResult()
       // O stepper só volta ao valor inicial depois do evento.
-      setTimeout(syncInstrucao)
+      setTimeout(() => {
+        syncInstrucao()
+        instrucaoGuardada.clear()
+      })
     })
 
     form.addEventListener('submit', (event) => {
@@ -391,6 +404,7 @@ if (typeof document !== 'undefined') {
         medicas: value('irMedicas'),
         pensao: value('irPensao'),
         pgbl: value('irPgbl'),
+        aposentado: byId('irAposentado').checked,
         instrucao: [...form.querySelectorAll('[data-instrucao]')].map(
           (input) => input.value,
         ),

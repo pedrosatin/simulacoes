@@ -69,6 +69,38 @@ describe('impostoAnual', () => {
     expect(impostoAnual(base)).toBe(imposto)
   })
 
+  it.each([
+    // 33.919,80 × 7,5% − 2.185,92 = 358,065
+    [33919.8, 0.075, 358.07],
+    // 33.919,81 × 15% − 4.729,91 = 358,0615
+    [33919.81, 0.15, 358.06],
+    // 45.012,60 × 15% − 4.729,91 = 2.021,98
+    [45012.6, 0.15, 2021.98],
+    // 45.012,61 × 22,5% − 8.105,85 = 2.021,98725
+    [45012.61, 0.225, 2021.99],
+    // 55.976,16 × 22,5% − 8.105,85 = 4.488,786
+    [55976.16, 0.225, 4488.79],
+    // 55.976,17 × 27,5% − 10.904,66 = 4.488,78675
+    [55976.17, 0.275, 4488.79],
+  ])('na fronteira, base de %p usa %p e paga %p', (base, aliquota, imposto) => {
+    expect(modeloCompleto({ rendimentos: base })).toMatchObject({
+      aliquota,
+      impostoTabela: imposto,
+    })
+  })
+
+  it.each([
+    // 30.001 × 7,5% − 2.185,92 = 64,155
+    [30001, 64.16],
+    // 40.000,10 × 15% − 4.729,91 = 1.270,105
+    [40000.1, 1270.11],
+  ])(
+    'meio centavo arredonda para cima: base de %p paga %p',
+    (base, imposto) => {
+      expect(impostoAnual(base)).toBe(imposto)
+    },
+  )
+
   it('não fica negativo logo acima do limite de isenção', () => {
     // 29.145,61 × 7,5% − 2.185,92 = 2.185,92075 − 2.185,92 → R$ 0,00
     expect(impostoAnual(29145.61)).toBe(0)
@@ -95,6 +127,21 @@ describe('redutorAnual', () => {
     expect(redutorAnual(80000, 10000)).toBe(783.73)
     // 8.429,73 − 0,095575 × 60.000,01 = 8.429,73 − 5.734,50096
     expect(redutorAnual(60000.01, 10000)).toBe(2695.23)
+  })
+
+  it('arredonda o meio centavo para cima', () => {
+    // 8.429,73 − 0,095575 × 65.000 = 8.429,73 − 6.212,375 = 2.217,355
+    expect(redutorAnual(65000, 10000)).toBe(2217.36)
+  })
+
+  it('acerta o centavo em todos os múltiplos de R$ 200,00 da faixa', () => {
+    // Conta em inteiros, em milionésimos de real: coeficiente 0,095575.
+    for (let renda = 60200; renda <= 88000; renda += 200) {
+      const milionesimos = 8429730000 - 95575 * renda
+      expect(redutorAnual(renda, 10000)).toBe(
+        Math.round(milionesimos / 10000) / 100,
+      )
+    }
   })
 
   it('zera a partir de R$ 88.200,00, onde a fórmula daria R$ 0,015', () => {
@@ -193,6 +240,24 @@ describe('modeloCompleto', () => {
     const semInss = modeloCompleto({ rendimentos: 100000, pgbl: 5000 })
     expect(semInss.itens.pgbl).toBe(0)
     expect(semInss.pgblSemPrevidencia).toBe(true)
+  })
+
+  it('deduz o PGBL de aposentado ou pensionista sem contribuição', () => {
+    // Lei 9.532/1997, art. 11, § 5º. 80.000 × 12% = 9.600.
+    const completo = modeloCompleto({
+      rendimentos: 80000,
+      previdencia: 0,
+      pgbl: 9600,
+      aposentado: true,
+    })
+    expect(completo.itens.pgbl).toBe(9600)
+    expect(completo.deducoes).toBe(9600)
+    expect(completo.pgblSemPrevidencia).toBe(false)
+    // O limite de 12% continua valendo.
+    expect(
+      modeloCompleto({ rendimentos: 80000, pgbl: 20000, aposentado: true })
+        .itens.pgbl,
+    ).toBe(9600)
   })
 
   it('não deixa a base negativa quando as deduções passam dos rendimentos', () => {

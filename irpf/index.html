@@ -369,9 +369,15 @@
                       />
                     </div>
                     <span id="irPgbl-help" class="field__hint"
-                      >Até 12% dos rendimentos, para quem paga INSS. VGBL não
-                      entra.</span
+                      >Até 12% dos rendimentos, para quem contribui ao INSS ou
+                      a regime próprio; aposentados e pensionistas deles são
+                      dispensados. VGBL não entra.</span
                     >
+                    <label class="checkbox">
+                      <input type="checkbox" id="irAposentado" />
+                      Sou aposentado ou pensionista do INSS ou de regime
+                      próprio
+                    </label>
                   </div>
                   <div class="field">
                     <label class="field__label" for="irInstrucao0"
@@ -654,8 +660,10 @@
               completa, entram as deduções legais: previdência oficial,
               R$ 2.275,08 por dependente, despesas médicas sem limite, instrução
               até R$ 3.561,50 por pessoa, pensão alimentícia judicial e PGBL até
-              12% dos rendimentos, só para quem também contribui ao INSS ou a
-              regime próprio.
+              12% dos rendimentos, para quem também contribui ao INSS ou a
+              regime próprio. Quem recebe aposentadoria ou pensão do INSS ou de
+              regime próprio deduz o PGBL mesmo sem contribuir (Lei
+              9.532/1997, art. 11, § 5º).
             </p>
             <p>
               Em cada modelo, os rendimentos menos as deduções formam a base de
@@ -663,8 +671,9 @@
               declaração de 2027, a Lei 15.270/2025 reduz esse imposto conforme
               os rendimentos tributáveis, não a base: quem recebeu até
               R$ 60.000,00 no ano tem até R$ 2.694,15 de redução, o que zera o
-              imposto na simplificada; entre R$ 60.000,01 e R$ 88.200,00, a
-              redução diminui em linha reta até zerar.
+              imposto na simplificada; entre R$ 60.000,01 e R$ 88.199,99, a
+              redução diminui em linha reta; a partir de R$ 88.200,00, não há
+              redução.
             </p>
             <p>
               O modelo recomendado é o de menor imposto devido; no empate, a
@@ -713,7 +722,8 @@
             <ul class="list">
               <li>
                 o imposto mínimo de quem recebe mais de R$ 600.000,00 no ano
-                (IRPFM, Lei 15.270/2025), que soma até os rendimentos isentos;
+                (IRPFM, Lei 15.270/2025), que soma também a tributação exclusiva e
+                parte dos isentos, como dividendos;
               </li>
               <li>
                 os rendimentos de tributação exclusiva na fonte, como o 13º
@@ -787,6 +797,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/ui.js"></script>
+    <script src="../js/folha.js"></script>
     <script src="../js/irpf.js"></script>
     <script src="irpf.js"></script>
   </body>

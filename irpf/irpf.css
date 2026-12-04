@@ -29,3 +29,8 @@
     font-size: var(--text-xs);
   }
 }
+
+/* A opção de aposentado fica separada da dica do PGBL. */
+.field > .checkbox {
+  margin-top: var(--space-2);
+}

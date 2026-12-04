@@ -1,6 +1,7 @@
 // Declaração anual do IRPF: imposto nos modelos completo e simplificado, com
 // o redutor anual da Lei 15.270/2025. Funções puras, no navegador (globais
 // via <script>) e no Jest (module.exports), como js/financeiro.js.
+// Usa roundToCents, de js/folha.js, carregado antes.
 //
 // Vale para a declaração de 2027, ano-calendário 2026. Ficam de fora o
 // imposto mínimo das altas rendas (art. 16-A da Lei 9.250/1995), os
@@ -52,7 +53,8 @@ const REDUTOR_IRPF_ANUAL = {
 // - Dependente e instrução: Lei 9.250/1995, art. 8º, II, "c" e "b".
 // - Desconto simplificado: art. 10, X (redação da Lei 15.270/2025).
 // - PGBL: Lei 9.532/1997, art. 11, só para quem contribui à previdência
-//   oficial (INSS ou regime próprio).
+//   oficial (INSS ou regime próprio). O § 5º dispensa a exigência de quem
+//   recebe aposentadoria ou pensão do INSS ou de regime próprio.
 const DEDUCOES_IRPF = {
   dependente: 2275.08,
   instrucaoPorPessoa: 3561.5,
@@ -61,9 +63,9 @@ const DEDUCOES_IRPF = {
   pgblPercentual: 0.12,
 }
 
-/** Arredonda ao centavo, sem o erro de ponto flutuante de 1.005 × 100. */
+/** Arredonda ao centavo (roundToCents, de js/folha.js), sem devolver -0. */
 function arredondarCentavos(valor) {
-  return Math.round((valor + Number.EPSILON) * 100) / 100
+  return roundToCents(valor) || 0
 }
 
 /** Valor finito e não negativo; o resto vira 0. */
@@ -150,6 +152,8 @@ function modeloSimplificado({ rendimentos }) {
  * - `pensao`: pensão alimentícia judicial ou por escritura, sem limite.
  * - `pgbl`: previdência complementar (PGBL e Funpresp), até 12% dos
  *   rendimentos, e só para quem contribui à previdência oficial.
+ * - `aposentado`: recebe aposentadoria ou pensão do INSS ou de regime
+ *   próprio, o que dispensa essa contribuição para deduzir o PGBL.
  */
 function modeloCompleto({
   rendimentos,
@@ -159,6 +163,7 @@ function modeloCompleto({
   instrucao = [],
   pensao = 0,
   pgbl = 0,
+  aposentado = false,
 }) {
   const renda = naoNegativo(rendimentos)
   const d = DEDUCOES_IRPF
@@ -179,8 +184,10 @@ function modeloCompleto({
   const previdenciaOficial = naoNegativo(previdencia)
   const pgblInformado = naoNegativo(pgbl)
   const pgblLimite = arredondarCentavos(renda * d.pgblPercentual)
-  const pgblDedutivel =
-    previdenciaOficial > 0 ? Math.min(pgblInformado, pgblLimite) : 0
+  const podeDeduzirPgbl = previdenciaOficial > 0 || aposentado === true
+  const pgblDedutivel = podeDeduzirPgbl
+    ? Math.min(pgblInformado, pgblLimite)
+    : 0
 
   const itens = {
     previdencia: previdenciaOficial,
@@ -202,7 +209,7 @@ function modeloCompleto({
     instrucaoInformada,
     pgblInformado,
     pgblLimite,
-    pgblSemPrevidencia: pgblInformado > 0 && previdenciaOficial === 0,
+    pgblSemPrevidencia: pgblInformado > 0 && !podeDeduzirPgbl,
   }
 }
 

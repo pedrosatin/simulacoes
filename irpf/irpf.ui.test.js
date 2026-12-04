@@ -41,6 +41,7 @@ describe('IRPF UI', () => {
     expect(scripts).toEqual([
       '../js/utils.js',
       '../js/ui.js',
+      '../js/folha.js',
       '../js/irpf.js',
       'irpf.js',
     ])
@@ -118,6 +119,48 @@ describe('IRPF UI', () => {
     expect(byId('irInstrucao1').value).toBe('123,45')
   })
 
+  it('restaura a instrução ao apagar e redigitar os dependentes', () => {
+    fill({ irDependentes: '2' })
+    fill({ irInstrucao1: '12345', irInstrucao2: '67890' })
+
+    fill({ irDependentes: '' })
+    expect(byId('irInstrucao1')).toBeNull()
+
+    fill({ irDependentes: '3' })
+    expect(byId('irInstrucao1').value).toBe('123,45')
+    expect(byId('irInstrucao2').value).toBe('678,90')
+    expect(byId('irInstrucao3').value).toBe('')
+  })
+
+  it('o reset remove os campos de instrução e esquece os valores', () => {
+    jest.useFakeTimers()
+    fill({ irDependentes: '2' })
+    fill({ irInstrucao1: '12345' })
+
+    byId('irForm').reset()
+    jest.runAllTimers()
+    jest.useRealTimers()
+    expect(byId('irInstrucaoDependentes').children).toHaveLength(0)
+
+    fill({ irDependentes: '1' })
+    expect(byId('irInstrucao1').value).toBe('')
+  })
+
+  it('avisa sobre PGBL sem INSS e deduz o de aposentado ou pensionista', () => {
+    fill({ irRendimentos: '8000000', irPgbl: '960000' })
+    submit()
+    expect(text('irWarning')).toMatch(
+      /INSS ou a regime próprio, ou recebe aposentadoria ou pensão/,
+    )
+    expect(byId('irItemPgbl').hidden).toBe(true)
+
+    byId('irAposentado').checked = true
+    submit()
+    expect(text('irWarning')).toBe('')
+    expect(text('irItemPgbl')).toBe('PGBL R$ 9.600,00')
+    expect(text('irDeducoesTotal')).toBe('R$ 9.600,00')
+  })
+
   it('renda isenta: nada a pagar e os dois modelos empatam', () => {
     fill({ irRendimentos: '5000000', irPrevidencia: '500000' })
     submit()
@@ -183,8 +226,12 @@ describe('IRPF UI', () => {
     ])
     expect(rows('irBrackets')[4][0]).toBe('Acima de R$ 55.976,16')
     expect(rows('irReduction')[1]).toEqual([
-      'De R$ 60.000,01 a R$ 88.200,00',
+      'De R$ 60.000,01 a R$ 88.199,99',
       'R$ 8.429,73 − 0,095575 × rendimentos',
+    ])
+    expect(rows('irReduction')[2]).toEqual([
+      'A partir de R$ 88.200,00',
+      'sem redução',
     ])
     expect(rows('irLimits')[0][1]).toBe('20% dos rendimentos, até R$ 17.640,00')
   })
