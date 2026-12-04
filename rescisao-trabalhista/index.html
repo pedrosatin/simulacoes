@@ -228,7 +228,8 @@
                 <summary>
                   Aviso, férias e FGTS
                   <span class="disclosure__summary"
-                    >aviso trabalhado, férias vencidas, saldo do FGTS</span
+                    >aviso trabalhado, férias vencidas, faltas, saldo do
+                    FGTS</span
                   >
                 </summary>
                 <div class="disclosure__body">
@@ -286,6 +287,32 @@
                     </div>
                   </div>
 
+                  <div class="field">
+                    <label class="field__label" for="faltas"
+                      >Faltas sem justificativa</label
+                    >
+                    <div class="input">
+                      <input
+                        type="number"
+                        inputmode="numeric"
+                        id="faltas"
+                        placeholder="0"
+                        min="0"
+                        max="366"
+                        step="1"
+                        aria-describedby="faltas-help"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >faltas</span
+                      >
+                    </div>
+                    <span id="faltas-help" class="field__hint"
+                      >No período aquisitivo em curso. De 6 em diante, as férias
+                      desse período diminuem (CLT, art. 130).</span
+                    >
+                  </div>
                   <div class="field">
                     <label class="field__label" for="saldoFGTS"
                       >Saldo do FGTS</label
@@ -539,6 +566,13 @@
               período aquisitivo que fecha no último dia do contrato entra como
               férias vencidas, uma vez só, e as vencidas valem um salário por
               período; as duas recebem o adicional de 1/3.
+            </p>
+            <p>
+              As faltas sem justificativa no período aquisitivo em curso reduzem
+              as férias desse período (CLT, art. 130): até 5 faltas, 30 dias; de
+              6 a 14, 24 dias; de 15 a 23, 18 dias; de 24 a 32, 12 dias; acima
+              de 32, não há férias do período. A mesma proporção vale para as
+              proporcionais. As vencidas informadas entram com 30 dias cada.
             </p>
             <p>
               A multa do FGTS é de 40% do saldo na demissão sem justa causa e de

@@ -82,6 +82,7 @@ function setupEventListeners() {
     'tipoRescisao',
     'diasAviso',
     'feriasVencidas',
+    'faltas',
     'saqueAniversario',
     'saldoFGTS',
   ]
@@ -265,6 +266,10 @@ function collectFormData() {
     diasAviso: parseInt(document.getElementById('diasAviso').value) || 0,
     feriasVencidas:
       parseFloat(document.getElementById('feriasVencidas').value) || 0,
+    faltas: Math.max(
+      0,
+      parseInt(document.getElementById('faltas')?.value) || 0,
+    ),
     saqueAniversario: document.getElementById('saqueAniversario').checked,
     saldoFGTS:
       parseMoneyToFloat(document.getElementById('saldoFGTS').value) || 0,
@@ -471,6 +476,18 @@ function projectedExitDate(dados) {
   return addDays(dataRescisao, diasProjecaoAviso(dados, anos))
 }
 
+/**
+ * Dias de férias pelo número de faltas injustificadas no período aquisitivo
+ * (CLT, art. 130). Acima de 32 faltas o artigo não prevê férias.
+ */
+function diasFeriasPorFaltas(faltas) {
+  if (faltas <= 5) return 30
+  if (faltas <= 14) return 24
+  if (faltas <= 23) return 18
+  if (faltas <= 32) return 12
+  return 0
+}
+
 /** Períodos aquisitivos de 12 meses fechados até o fim do dia `data` */
 function periodosAquisitivosCompletos(admissao, data) {
   if (!isValidRange(admissao, data)) return 0
@@ -483,10 +500,16 @@ function periodosAquisitivosCompletos(admissao, data) {
  * art. 146, caput), e não como 12/12 de proporcionais. As vencidas informadas
  * valem até o número de períodos fechados antes do dia da rescisão, para o
  * mesmo período não ser pago duas vezes.
+ *
+ * As faltas informadas são do período em curso no dia da rescisão e reduzem as
+ * férias dele pela tabela do art. 130: as proporcionais ou, se ele fecha na
+ * saída, o período pago como vencido (art. 146, parágrafo único).
  */
 function vacationSummary(dados, fim = projectedExitDate(dados)) {
   const { dataAdmissao, dataRescisao } = dados
   const informadas = Math.max(0, dados.feriasVencidas || 0)
+  const faltas = Math.max(0, dados.faltas || 0)
+  const diasFerias = diasFeriasPorFaltas(faltas)
   if (!isValidRange(dataAdmissao, dataRescisao)) {
     return {
       vencidasInformadas: informadas,
@@ -494,6 +517,10 @@ function vacationSummary(dados, fim = projectedExitDate(dados)) {
       vencidasAnteriores: 0,
       periodosFechadosNaSaida: 0,
       avosProporcionais: 0,
+      faltas,
+      diasFerias,
+      salariosVencidas: 0,
+      fatorProporcionais: 0,
     }
   }
 
@@ -505,14 +532,25 @@ function vacationSummary(dados, fim = projectedExitDate(dados)) {
   const fechaNoUltimoDia =
     ateOFim > periodosAquisitivosCompletos(dataAdmissao, addDays(fim, -1))
 
+  const vencidasAnteriores = Math.min(informadas, anteriores)
+  const fechadosNaSaida = ateOFim - anteriores
+  const fatorFaltas = diasFerias / CONSTANTS.DIAS_MES
+
   return {
     vencidasInformadas: informadas,
     periodosAnteriores: anteriores,
-    vencidasAnteriores: Math.min(informadas, anteriores),
-    periodosFechadosNaSaida: ateOFim - anteriores,
+    vencidasAnteriores,
+    periodosFechadosNaSaida: fechadosNaSaida,
     avosProporcionais: fechaNoUltimoDia
       ? 0
       : avosFeriasProporcionais(dataAdmissao, fim),
+    faltas,
+    diasFerias,
+    // Vencidas em salários: as faltas reduzem só o período em curso na rescisão
+    salariosVencidas:
+      vencidasAnteriores +
+      (fechadosNaSaida > 0 ? fechadosNaSaida - 1 + fatorFaltas : 0),
+    fatorProporcionais: fechadosNaSaida > 0 ? 1 : fatorFaltas,
   }
 }
 
@@ -586,9 +624,8 @@ function applyVacationBonus(valorFerias) {
  */
 function calculateVacationDue(dados) {
   // Devidas em qualquer saída, inclusive por justa causa (CLT, art. 146)
-  const ferias = vacationSummary(dados)
-  const periodos = ferias.vencidasAnteriores + ferias.periodosFechadosNaSaida
-  return applyVacationBonus(dados.salario * periodos)
+  const { salariosVencidas } = vacationSummary(dados)
+  return applyVacationBonus(dados.salario * salariosVencidas)
 }
 
 /**
@@ -600,8 +637,10 @@ function calculateProportionalVacation(dados) {
     return 0
   }
 
-  const { avosProporcionais } = vacationSummary(dados)
-  return applyVacationBonus((dados.salario / 12) * avosProporcionais)
+  const { avosProporcionais, fatorProporcionais } = vacationSummary(dados)
+  return applyVacationBonus(
+    (dados.salario / 12) * avosProporcionais * fatorProporcionais,
+  )
 }
 
 /**
@@ -784,6 +823,15 @@ function vacationNotes(dados) {
     )
   }
 
+  if (ferias.diasFerias < CONSTANTS.DIAS_MES) {
+    const faltas = pluralize(ferias.faltas, 'falta', 'faltas')
+    notas.push(
+      ferias.diasFerias === 0
+        ? `${faltas} no período aquisitivo atual: sem férias desse período (CLT, art. 130)`
+        : `${faltas} no período aquisitivo atual: férias de ${ferias.diasFerias} dias, não 30 (CLT, art. 130)`,
+    )
+  }
+
   const periodos = ferias.vencidasAnteriores + ferias.periodosFechadosNaSaida
   if (periodos > 0) notas.push(formatVacationDueNote(periodos))
   return notas
@@ -865,6 +913,7 @@ if (typeof module !== 'undefined' && module.exports) {
     periodosAquisitivosCompletos,
     vacationSummary,
     vacationNotes,
+    diasFeriasPorFaltas,
     formatDateBR,
     calculateWorkPeriod,
     calculateRescisionBenefits,

@@ -13,6 +13,7 @@ const {
   projectedExitDate,
   vacationSummary,
   vacationNotes,
+  diasFeriasPorFaltas,
   calculateRescisionBenefits,
   validateDates,
   collectFormData,
@@ -1167,5 +1168,128 @@ describe('período aquisitivo que fecha na saída', () => {
       'Férias vencidas não consideradas: nenhum período aquisitivo fechou antes do dia da rescisão',
       'Considerado 1 período de férias vencidas',
     ])
+  })
+})
+
+describe('faltas no período aquisitivo (CLT, art. 130)', () => {
+  it.each([
+    [0, 30],
+    [5, 30],
+    [6, 24],
+    [14, 24],
+    [15, 18],
+    [23, 18],
+    [24, 12],
+    [32, 12],
+    [33, 0],
+  ])('%i faltas dão %i dias de férias', (faltas, dias) => {
+    expect(diasFeriasPorFaltas(faltas)).toBe(dias)
+  })
+
+  // 10/03/2022 a 09/09/2022, pedido de demissão: 6/12 de férias proporcionais.
+  // Com 30 dias: 3000 / 12 x 6 = 1500 + 1/3 = 2000; a proporção do art. 130
+  // multiplica esse valor por dias / 30.
+  const proporcionais = (faltas) =>
+    calculateProportionalVacation({
+      salario: 3000,
+      dataAdmissao: d('2022-03-10'),
+      dataRescisao: d('2022-09-09'),
+      tipoRescisao: 'pedido-demissao',
+      faltas,
+    })
+
+  it.each([
+    [5, 2000],
+    [6, 1600],
+    [14, 1600],
+    [15, 1200],
+    [23, 1200],
+    [24, 800],
+    [32, 800],
+    [33, 0],
+  ])('%i faltas: proporcionais de R$ %d', (faltas, valor) => {
+    expect(proporcionais(faltas)).toBeCloseTo(valor, 2)
+  })
+
+  it('should reduce the period that closes at the exit, paid as vencidas', () => {
+    // 10/03/2022 a 09/03/2023 com 10 faltas: 24 dias -> 3000 x 24/30 = 2400
+    // + 1/3 = 3200
+    const dados = {
+      salario: 3000,
+      dataAdmissao: d('2022-03-10'),
+      dataRescisao: d('2023-03-09'),
+      tipoRescisao: 'pedido-demissao',
+      feriasVencidas: 0,
+      faltas: 10,
+    }
+    expect(calculateVacationDue(dados)).toBeCloseTo(3200, 2)
+    expect(calculateProportionalVacation(dados)).toBe(0)
+  })
+
+  it('should not reduce the older vencidas informed', () => {
+    // 10/03/2021 a 10/01/2023: 1 vencida informada fica com 30 dias (4.000);
+    // as 20 faltas reduzem as 10/12 proporcionais a 18 dias:
+    // 3000 / 12 x 10 x 18/30 = 1500 + 1/3 = 2000
+    const dados = {
+      salario: 3000,
+      dataAdmissao: d('2021-03-10'),
+      dataRescisao: d('2023-01-10'),
+      tipoRescisao: 'pedido-demissao',
+      feriasVencidas: 1,
+      faltas: 20,
+    }
+    expect(calculateVacationDue(dados)).toBe(4000)
+    expect(calculateProportionalVacation(dados)).toBeCloseTo(2000, 2)
+  })
+
+  it('should apply the absences to the period that closes in the projection', () => {
+    // 10/03/2020 a 20/02/2023 sem justa causa: projeção até 28/03/2023 fecha o
+    // período 10/03/2022 a 09/03/2023, que leva as 6 faltas (24 dias):
+    // 3000 x 24/30 = 2400 + 1/3 = 3200. O novo período (1/12) não tem faltas.
+    const dados = {
+      salario: 3000,
+      dataAdmissao: d('2020-03-10'),
+      dataRescisao: d('2023-02-20'),
+      tipoRescisao: 'demissao-sem-justa-causa',
+      diasAviso: 0,
+      feriasVencidas: 0,
+      faltas: 6,
+    }
+    expect(calculateVacationDue(dados)).toBeCloseTo(3200, 2)
+    expect(calculateProportionalVacation(dados)).toBeCloseTo(333.33, 2)
+  })
+
+  it('should note the reduced vacation days', () => {
+    const base = {
+      dataAdmissao: d('2022-03-10'),
+      dataRescisao: d('2022-09-09'),
+      tipoRescisao: 'pedido-demissao',
+    }
+    expect(vacationNotes({ ...base, faltas: 6 })).toContain(
+      '6 faltas no período aquisitivo atual: férias de 24 dias, não 30 (CLT, art. 130)',
+    )
+    expect(vacationNotes({ ...base, faltas: 33 })).toContain(
+      '33 faltas no período aquisitivo atual: sem férias desse período (CLT, art. 130)',
+    )
+    expect(vacationNotes({ ...base, faltas: 5 })).toEqual([])
+  })
+
+  it('should read the absences from the form', () => {
+    document.body.innerHTML = `
+      <input id="salario" value="3.000,00" />
+      <input type="date" id="dataAdmissao" value="2022-03-10" />
+      <input type="date" id="dataRescisao" value="2022-09-09" />
+      <select id="tipoRescisao">
+        <option value="pedido-demissao" selected></option>
+      </select>
+      <input id="diasAviso" value="0" />
+      <input id="feriasVencidas" value="0" />
+      <input id="faltas" value="15" />
+      <input type="checkbox" id="saqueAniversario" />
+      <input id="saldoFGTS" value="" />
+    `
+    const dados = collectFormData()
+    expect(dados.faltas).toBe(15)
+    expect(calculateProportionalVacation(dados)).toBeCloseTo(1200, 2)
   })
 })
