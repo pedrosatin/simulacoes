@@ -7,7 +7,7 @@
     <title>Simulações Online - Calculadoras Gratuitas</title>
     <meta
       name="description"
-      content="Quatorze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão trabalhista, seguro-desemprego, FGTS e saque-aniversário, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três. O cálculo roda no seu navegador."
+      content="Dezesseis calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão trabalhista, seguro-desemprego, FGTS e saque-aniversário, juros compostos, à vista ou parcelado, renda fixa, financiamento, CET de empréstimo, correção pela inflação, quitar dívidas, álcool ou gasolina e regra de três. O cálculo roda no seu navegador."
     />
     <meta
       name="keywords"
@@ -26,7 +26,7 @@
     />
     <meta
       property="og:description"
-      content="Quatorze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão, seguro-desemprego, FGTS, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três."
+      content="Dezesseis calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão, seguro-desemprego, FGTS, juros compostos, à vista ou parcelado, renda fixa, financiamento, CET de empréstimo, correção pela inflação, quitar dívidas, álcool ou gasolina e regra de três."
     />
     <meta
       property="og:image"
@@ -47,7 +47,7 @@
     />
     <meta
       property="twitter:description"
-      content="Quatorze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão, seguro-desemprego, FGTS, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três."
+      content="Dezesseis calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, imposto de renda, férias, 13º salário, rescisão, seguro-desemprego, FGTS, juros compostos, à vista ou parcelado, renda fixa, financiamento, CET de empréstimo, correção pela inflação, quitar dívidas, álcool ou gasolina e regra de três."
     />
     <meta
       property="twitter:image"
@@ -108,6 +108,12 @@
           },
           {
             "@type": "SoftwareApplication",
+            "name": "Calculadora de CET de Empréstimo",
+            "url": "https://pedrosatin.github.io/simulacoes/cet-emprestimo/",
+            "description": "Calcule o custo efetivo total com IOF, tarifas e seguros e compare duas propostas"
+          },
+          {
+            "@type": "SoftwareApplication",
             "name": "Calculadora de Correção pela Inflação",
             "url": "https://pedrosatin.github.io/simulacoes/correcao-inflacao/",
             "description": "Corrija um valor pelo IPCA, INPC ou IGP-M e veja o ganho ou a perda real de um reajuste"
@@ -117,6 +123,12 @@
             "name": "Calculadora para Quitar Dívidas",
             "url": "https://pedrosatin.github.io/simulacoes/quitar-dividas/",
             "description": "Compare as estratégias avalanche e bola de neve: prazo, juros e ordem de quitação"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Calculadora Álcool ou Gasolina",
+            "url": "https://pedrosatin.github.io/simulacoes/alcool-ou-gasolina/",
+            "description": "Compare o custo por km do etanol e da gasolina e veja o preço de equilíbrio"
           },
           {
             "@type": "SoftwareApplication",
@@ -197,8 +209,10 @@
               <li><a href="./a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
               <li><a href="./renda-fixa/" class="site-nav__link">Renda fixa</a></li>
               <li><a href="./financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="./cet-emprestimo/" class="site-nav__link">CET de empréstimo</a></li>
               <li><a href="./correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
               <li><a href="./quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+              <li><a href="./alcool-ou-gasolina/" class="site-nav__link">Álcool ou gasolina</a></li>
             </ul>
             <ul class="site-nav__list" aria-label="Matemática">
               <li><a href="./regra-de-tres/" class="site-nav__link">Regra de três</a></li>
@@ -227,8 +241,10 @@
                 <li><a href="./a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
                 <li><a href="./renda-fixa/" class="site-menu__link">Renda fixa</a></li>
                 <li><a href="./financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="./cet-emprestimo/" class="site-menu__link">CET de empréstimo</a></li>
                 <li><a href="./correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
                 <li><a href="./quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+                <li><a href="./alcool-ou-gasolina/" class="site-menu__link">Álcool ou gasolina</a></li>
               </ul>
             </div>
             <div class="site-menu__group">
@@ -248,7 +264,7 @@
         <div class="home-intro">
           <h1 class="page-title">Contas do dia a dia, sem planilha.</h1>
           <p class="lede">
-            Quatorze calculadoras gratuitas com as regras brasileiras de 2026. O
+            Dezesseis calculadoras gratuitas com as regras brasileiras de 2026. O
             cálculo roda no seu navegador e nada é enviado.
           </p>
           <p class="meta">
@@ -397,8 +413,20 @@
                 </a>
               </li>
               <li class="index__item">
-                <a href="./correcao-inflacao/" class="index__link">
+                <a href="./cet-emprestimo/" class="index__link">
                   <span class="index__n" aria-hidden="true">12</span>
+                  <span class="index__title">CET de empréstimo</span>
+                  <span class="index__desc"
+                    >Quanto o empréstimo custa de verdade, com IOF, tarifas e
+                    seguros, e qual de duas propostas sai mais barata.</span
+                  >
+                  <span class="index__tag">CET · IOF</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li class="index__item">
+                <a href="./correcao-inflacao/" class="index__link">
+                  <span class="index__n" aria-hidden="true">13</span>
                   <span class="index__title">Correção pela inflação</span>
                   <span class="index__desc"
                     >Quanto um valor de antes vale hoje e se o reajuste do
@@ -410,7 +438,7 @@
               </li>
               <li class="index__item">
                 <a href="./quitar-dividas/" class="index__link">
-                  <span class="index__n" aria-hidden="true">13</span>
+                  <span class="index__n" aria-hidden="true">14</span>
                   <span class="index__title">Quitar dívidas</span>
                   <span class="index__desc"
                     >Em quanto tempo você sai das dívidas e quanto paga de juros,
@@ -420,14 +448,26 @@
                   <span class="index__go" aria-hidden="true">→</span>
                 </a>
               </li>
+              <li class="index__item">
+                <a href="./alcool-ou-gasolina/" class="index__link">
+                  <span class="index__n" aria-hidden="true">15</span>
+                  <span class="index__title">Álcool ou gasolina</span>
+                  <span class="index__desc"
+                    >Qual combustível sai mais barato por quilômetro e até que
+                    preço o etanol compensa.</span
+                  >
+                  <span class="index__tag">Custo por km</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
             </ol>
           </section>
           <section class="index-group" aria-labelledby="index-matematica">
             <h2 id="index-matematica" class="eyebrow index-group__title">Matemática</h2>
-            <ol class="index" start="14">
+            <ol class="index" start="16">
               <li class="index__item">
                 <a href="./regra-de-tres/" class="index__link">
-                  <span class="index__n" aria-hidden="true">14</span>
+                  <span class="index__n" aria-hidden="true">16</span>
                   <span class="index__title">Regra de três e porcentagem</span>
                   <span class="index__desc"
                     >Proporção simples, aumento, desconto e variação

@@ -42,8 +42,10 @@ const GROUPS = [
       { dir: 'a-vista-vs-parcelado', label: 'À vista ou parcelado' },
       { dir: 'renda-fixa', label: 'Renda fixa' },
       { dir: 'financiamento', label: 'Financiamento' },
+      { dir: 'cet-emprestimo', label: 'CET de empréstimo' },
       { dir: 'correcao-inflacao', label: 'Correção pela inflação' },
       { dir: 'quitar-dividas', label: 'Quitar dívidas' },
+      { dir: 'alcool-ou-gasolina', label: 'Álcool ou gasolina' },
     ],
   },
   {

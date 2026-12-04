@@ -80,3 +80,6 @@ Object.assign(global, require('./js/fgts.js'))
 
 // js/irpf.js (declaração anual do IRPF) tambem vem via <script>.
 Object.assign(global, require('./js/irpf.js'))
+
+// js/cet.js (custo efetivo total de empréstimo) tambem vem via <script>.
+Object.assign(global, require('./js/cet.js'))

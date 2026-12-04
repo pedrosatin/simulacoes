@@ -1,0 +1,31 @@
+/* CET de empréstimo: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* Campo e select lado a lado: o select tem a largura do texto. */
+.rate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  gap: var(--space-3);
+}
+
+/* A manchete é o título do cartão. */
+.result__verdict--headline {
+  text-wrap: balance;
+}
+
+/* Uma proposta só: a coluna B some. */
+.comparison:not(.is-comparing) .col-b {
+  display: none;
+}
+
+/* Telas estreitas: duas colunas de valores precisam caber. */
+@media (max-width: 479px) {
+  .comparison th,
+  .comparison td {
+    font-size: var(--text-sm);
+  }
+
+  .comparison .ledger__note {
+    font-size: var(--text-xs);
+  }
+}
