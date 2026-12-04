@@ -202,7 +202,7 @@ function avisosCLTPJ({ pj, clt }) {
   }
   if (pj.retencaoDividendos > 0) {
     avisos.push(
-      `A distribuição de ${formatCurrency(pj.distribuicaoMensal)} por mês passa de ${formatCurrency(DIVIDENDOS.limiteMensal)}: a empresa retém 10% sobre o total, ${formatCurrency(pj.retencaoDividendos)} no ano. O valor é antecipação do imposto mínimo das altas rendas e é acertado na declaração anual.`,
+      `${pj.mesesComRetencao === 12 ? 'A distribuição de' : `Em ${pj.mesesComRetencao} dos 12 meses, a distribuição de`} ${formatCurrency(pj.distribuicaoMensal)} passa de ${formatCurrency(DIVIDENDOS.limiteMensal)}: a empresa retém 10% sobre o total do mês, ${formatCurrency(pj.retencaoDividendos)} no ano. O valor é antecipação do imposto mínimo das altas rendas e é acertado na declaração anual.`,
     )
   }
   const rendimentosPJ = pj.proLaboreAno.totalBruto + Math.max(0, pj.lucro)
@@ -374,7 +374,7 @@ if (typeof document !== 'undefined') {
       proLabore.placeholder =
         valor > 0 && valor <= SIMPLES_NACIONAL.limite
           ? formatNumber(proLaboreSugerido(valor), 2)
-          : '28% do faturamento'
+          : 'Fator R de 28%'
     }
 
     function showError(erro) {
@@ -487,7 +487,7 @@ if (typeof document !== 'undefined') {
       setText(
         'cpPjFatorRNote',
         pj.anexoPedido === 'auto'
-          ? `pró-labore ÷ faturamento; leva ao ${NOMES_ANEXO[pj.simples.anexo]}`
+          ? `(pró-labore + CPP do DAS) ÷ faturamento; leva ao ${NOMES_ANEXO[pj.simples.anexo]}`
           : `não usado: atividade sempre no ${NOMES_ANEXO[pj.simples.anexo]}`,
       )
       setText('cpPjLucro', formatCurrency(pj.lucro))

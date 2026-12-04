@@ -17,6 +17,11 @@
 //   214/2025 muda o Simples a partir de 2027 com a CBS e o IBS: confira antes
 //   de virar o ano.
 //   https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm
+// - Parte da CPP no DAS do Anexo III (tabela de repartição do Anexo III), que
+//   entra na folha do fator R (art. 18, § 24; Resolução CGSN 140/2018, art.
+//   26, § 1º; Perguntas e Respostas do Simples Nacional, pergunta 5.11).
+//   https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=92278
+//   https://www8.receita.fazenda.gov.br/SimplesNacional/Arquivos/manual/PerguntaoSN.pdf
 // - MEI: limite anual e mensal (art. 18-A, §§ 1º e 2º). A LC 238/2026 leva o
 //   limite a R$ 110.000,00 em 2027 e a R$ 140.000,00 a partir de 2028.
 //   https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp238.htm
@@ -45,6 +50,15 @@ const SIMPLES_NACIONAL = {
   // Folha de 12 meses ÷ RBT12 a partir da qual as atividades do § 5º-I vão
   // para o Anexo III (§ 5º-J); abaixo, Anexo V (§ 5º-M).
   fatorRMinimo: 0.28,
+  // Parte da CPP no DAS do Anexo III, por faixa (tabela de repartição do
+  // Anexo III). Na 5ª faixa, com alíquota efetiva acima de 14,92537%, o ISS
+  // fica em 5% e a CPP passa a ser (alíquota efetiva − 5%) × 65,26%.
+  cppAnexoIII: [0.434, 0.434, 0.434, 0.434, 0.434, 0.305],
+  cppAnexoIIIFaixa5: {
+    aliquotaEfetivaMinima: 0.1492537,
+    iss: 0.05,
+    cpp: 0.6526,
+  },
   anexos: {
     III: [
       { ate: 180000, aliquota: 0.06, deduzir: 0 },
@@ -67,7 +81,8 @@ const SIMPLES_NACIONAL = {
 
 // Contribuição do sócio sobre o pró-labore: 11%, até o teto, descontados pela
 // empresa (Lei 8.212/1991, art. 21 e art. 30, § 4º; Lei 10.666/2003, art. 4º).
-// A contribuição patronal (CPP) já está no DAS dos Anexos III e V.
+// A contribuição patronal (CPP) já está no DAS dos Anexos III e V, e entra na
+// folha do fator R (art. 18, § 24; Resolução CGSN 140/2018, art. 26, § 1º).
 const INSS_SOCIO = 0.11
 
 // MEI em 2026 (LC 123/2006, art. 18-A). O limite proporcional vale para quem
@@ -155,9 +170,25 @@ function simplesNacional(rbt12, anexo) {
 }
 
 /**
+ * CPP recolhida no DAS do Anexo III num ano com RBT12 igual à receita: a
+ * fração da CPP na repartição da faixa vezes o DAS.
+ */
+function cppAnexoIII(rbt12) {
+  const simples = simplesNacional(rbt12, 'III')
+  const faixa5 = SIMPLES_NACIONAL.cppAnexoIIIFaixa5
+  const percentual =
+    simples.faixa === 5 &&
+    simples.aliquotaEfetiva > faixa5.aliquotaEfetivaMinima
+      ? ((simples.aliquotaEfetiva - faixa5.iss) * faixa5.cpp) /
+        simples.aliquotaEfetiva
+      : SIMPLES_NACIONAL.cppAnexoIII[simples.faixa - 1]
+  return centavos(simples.das * percentual)
+}
+
+/**
  * Fator R: folha de salários de 12 meses ÷ receita bruta de 12 meses (art.
- * 18, § 24). Com só o sócio, a folha é o pró-labore: a CPP vai no DAS e não
- * há FGTS sobre pró-labore.
+ * 18, § 24). A folha soma o pró-labore e a CPP efetivamente recolhida,
+ * inclusive a que vem dentro do DAS. Não há FGTS sobre pró-labore.
  */
 function fatorR(folha12, rbt12) {
   return rbt12 > 0 ? folha12 / rbt12 : 0
@@ -168,15 +199,36 @@ function anexoPeloFatorR(fator) {
 }
 
 /**
- * Pró-labore mensal que leva o fator R a 28%, arredondado para cima ao
- * centavo, e nunca abaixo do salário mínimo, o piso da contribuição.
+ * Folha do fator R de quem só tem o sócio: 12 pró-labores mais a CPP do DAS.
+ *
+ * A conta é circular: o anexo define a CPP, e a CPP define o anexo. A
+ * calculadora supõe um histórico estável no Anexo III e usa a CPP dele. A
+ * empresa fica no Anexo III se essa folha chega a 28%; se não chega, não se
+ * sustenta no Anexo III e vai para o Anexo V.
+ */
+function folhaFatorR(proLaboreMensal, rbt12) {
+  const proLabore = centavos(proLaboreMensal * 12)
+  const cpp = rbt12 > 0 ? cppAnexoIII(rbt12) : 0
+  return { proLabore, cpp, total: centavos(proLabore + cpp) }
+}
+
+/**
+ * Menor pró-labore mensal, ao centavo, que leva o fator R a 28% com a CPP do
+ * Anexo III na folha, e nunca abaixo do salário mínimo, o piso da
+ * contribuição.
  */
 function proLaboreSugerido(faturamento) {
-  const mensal =
-    Math.ceil(
-      Number(((faturamento * FATOR_R_SUGERIDO * 100) / 12).toFixed(6)),
-    ) / 100
-  return Math.max(SALARIO_MINIMO, mensal)
+  const cpp = Math.round(cppAnexoIII(faturamento) * 100)
+  const receita = Math.round(faturamento * 100)
+  let mensal = Math.max(
+    0,
+    Math.ceil(Number(((receita * FATOR_R_SUGERIDO - cpp) / 12).toFixed(6))),
+  )
+  // A conta em ponto flutuante pode deixar o fator um centavo abaixo.
+  while (anexoPeloFatorR(fatorR(mensal * 12 + cpp, receita)) !== 'III') {
+    mensal += 1
+  }
+  return Math.max(SALARIO_MINIMO, mensal / 100)
 }
 
 /** IRRF da PLR pela tabela exclusiva. */
@@ -286,6 +338,37 @@ function retencaoProLabore(proLabore, dependentes = 0) {
 }
 
 /**
+ * Lucro do ano distribuído em 12 parcelas mensais, em centavos: os centavos
+ * que sobram da divisão vão um a um para os últimos meses. A retenção de 10%
+ * sobre o total do mês (Lei 9.250/1995, art. 6º-A) é apurada mês a mês, só
+ * nas parcelas acima de R$ 50.000,00. Lucro de R$ 600.000,01 dá onze meses de
+ * R$ 50.000,00 e um de R$ 50.000,01, e só este tem retenção.
+ */
+function distribuicaoDividendos(lucro) {
+  const total = Math.max(0, Math.round(naoNegativo(lucro) * 100))
+  const base = Math.floor(total / 12)
+  const resto = total - base * 12
+  const limite = Math.round(DIVIDENDOS.limiteMensal * 100)
+  const parcelas = []
+  let retencao = 0
+  let mesesComRetencao = 0
+  for (let mes = 0; mes < 12; mes++) {
+    const valor = base + (mes >= 12 - resto ? 1 : 0)
+    parcelas.push(valor / 100)
+    if (valor > limite) {
+      retencao += Math.round(valor * DIVIDENDOS.aliquota)
+      mesesComRetencao += 1
+    }
+  }
+  return {
+    parcelas,
+    maiorParcela: parcelas[11],
+    retencao: retencao / 100,
+    mesesComRetencao,
+  }
+}
+
+/**
  * Líquido do ano como PJ no Simples Nacional, com só o sócio e a mesma
  * receita todo mês.
  * - proLabore: mensal; vazio usa o sugerido (fator R de 28%).
@@ -293,9 +376,8 @@ function retencaoProLabore(proLabore, dependentes = 0) {
  * - contador: mensal, pago pela empresa.
  * - planoSaude e previdencia: mensais, pagos pela pessoa.
  *
- * O lucro que sobra na empresa é distribuído em 12 parcelas iguais, isentas
- * (LC 123/2006, art. 14). Acima de R$ 50.000,00 no mês, a empresa retém 10%
- * sobre o total (Lei 9.250/1995, art. 6º-A).
+ * O lucro que sobra na empresa é distribuído em 12 parcelas, isentas (LC
+ * 123/2006, art. 14), como em distribuicaoDividendos.
  */
 function liquidoAnualPJ({
   faturamento,
@@ -312,8 +394,9 @@ function liquidoAnualPJ({
     proLabore === null || proLabore === undefined
       ? sugerido
       : centavos(naoNegativo(proLabore))
-  const folha = centavos(retirada * 12)
-  const fator = fatorR(folha, receita)
+  const folhaR = folhaFatorR(retirada, receita)
+  const folha = folhaR.proLabore
+  const fator = fatorR(folhaR.total, receita)
   const anexoUsado = anexo === 'auto' ? anexoPeloFatorR(fator) : anexo
   const simples = simplesNacional(receita, anexoUsado)
 
@@ -323,12 +406,8 @@ function liquidoAnualPJ({
 
   // Lucro negativo: a empresa não tem o que distribuir e a pessoa cobre a
   // diferença do próprio bolso.
-  const distribuicaoMensal = lucro > 0 ? lucro / 12 : 0
-  const retencaoMensal =
-    distribuicaoMensal > DIVIDENDOS.limiteMensal
-      ? centavos(distribuicaoMensal * DIVIDENDOS.aliquota)
-      : 0
-  const retencaoDividendos = centavos(retencaoMensal * 12)
+  const dividendos = distribuicaoDividendos(lucro)
+  const retencaoDividendos = dividendos.retencao
 
   const custosPessoais = {
     planoSaude: centavos(naoNegativo(planoSaude) * 12),
@@ -351,12 +430,15 @@ function liquidoAnualPJ({
     proLaboreSugerido: sugerido,
     usouSugerido: retirada === sugerido,
     fatorR: fator,
+    folhaFatorR: folhaR,
     anexoPedido: anexo,
     simples,
     proLaboreAno,
     contador: contadorAno,
     lucro,
-    distribuicaoMensal: centavos(distribuicaoMensal),
+    distribuicaoMensal: dividendos.maiorParcela,
+    parcelasDividendos: dividendos.parcelas,
+    mesesComRetencao: dividendos.mesesComRetencao,
     retencaoDividendos,
     custosPessoais,
     liquido,
@@ -414,8 +496,78 @@ function mei({
   }
 }
 
-// Passo da busca em grade do faturamento de equilíbrio, em reais.
-const PASSO_EQUILIBRIO = 1000
+/**
+ * Primeiro centavo de [de, ate] em que `passa` é verdadeiro, por bisseção.
+ * Supõe que `passa` muda de falso para verdadeiro uma vez só no intervalo.
+ * Devolve null se `passa(ate)` é falso.
+ */
+function primeiroCentavo(de, ate, passa) {
+  if (!passa(ate)) return null
+  if (passa(de)) return de
+  let baixo = de
+  let alto = ate
+  while (alto - baixo > 1) {
+    const meio = Math.floor((baixo + alto) / 2)
+    if (passa(meio)) alto = meio
+    else baixo = meio
+  }
+  return alto
+}
+
+/**
+ * Pontos, em centavos de faturamento, em que o líquido do PJ pode dar
+ * degrau, para as opções de liquidoAnualPJ (sem o faturamento):
+ * - o início de cada faixa do Simples (na 6ª a alíquota efetiva cai);
+ * - na 5ª faixa do Anexo III, o ponto em que o ISS fica em 5% e a parte da
+ *   CPP muda de fórmula;
+ * - o ponto em que o fator R cruza 28% e o anexo troca;
+ * - cada ponto em que mais um mês de dividendos passa de R$ 50.000,00.
+ *
+ * Entre dois pontos seguidos, o anexo, a faixa e os meses com retenção não
+ * mudam, e o líquido cresce com o faturamento. Dentro de uma faixa, o fator
+ * R é (folha + CPP) ÷ receita, com a CPP afim na receita, então cruza 28%
+ * no máximo uma vez; o lucro também cresce, então cada mês passa do limite
+ * uma vez só.
+ */
+function degrausEquilibrio(opcoes) {
+  const limite = Math.round(SIMPLES_NACIONAL.limite * 100)
+  const pj = (c) => liquidoAnualPJ({ ...opcoes, faturamento: c / 100 })
+  const pontos = new Set([1])
+  for (const { ate } of SIMPLES_NACIONAL.anexos.III.slice(0, -1)) {
+    pontos.add(Math.round(ate * 100) + 1)
+  }
+  const faixa5 = SIMPLES_NACIONAL.anexos.III[4]
+  const inicio5 = Math.round(SIMPLES_NACIONAL.anexos.III[3].ate * 100) + 1
+  const issFixo = primeiroCentavo(
+    inicio5,
+    Math.round(faixa5.ate * 100),
+    (c) =>
+      simplesNacional(c / 100, 'III').aliquotaEfetiva >
+      SIMPLES_NACIONAL.cppAnexoIIIFaixa5.aliquotaEfetivaMinima,
+  )
+  if (issFixo !== null) pontos.add(issFixo)
+
+  // Divide cada intervalo nos pontos em que `chave` muda, supondo que ela
+  // anda num só sentido dentro dele.
+  const dividir = (lista, chave) => {
+    const novos = new Set(lista)
+    lista.forEach((de, i) => {
+      const ate = (lista[i + 1] ?? limite + 1) - 1
+      let atual = de
+      while (atual <= ate && chave(atual) !== chave(ate)) {
+        const valor = chave(atual)
+        const proximo = primeiroCentavo(atual, ate, (c) => chave(c) !== valor)
+        novos.add(proximo)
+        atual = proximo
+      }
+    })
+    return [...novos].sort((x, y) => x - y)
+  }
+  let lista = [...pontos].sort((x, y) => x - y)
+  lista = dividir(lista, (c) => pj(c).simples.anexo)
+  lista = dividir(lista, (c) => pj(c).mesesComRetencao)
+  return lista
+}
 
 /**
  * Menor faturamento anual, ao centavo, cujo líquido como PJ (opções de
@@ -423,35 +575,26 @@ const PASSO_EQUILIBRIO = 1000
  * limite do Simples alcança.
  *
  * O líquido do PJ nem sempre cresce com o faturamento: com pró-labore fixo,
- * o fator R pode cair abaixo de 28% e levar ao Anexo V; e a retenção dos
- * dividendos começa sobre o total quando a parcela passa de R$ 50.000,00.
- * Por isso a busca anda em passos de R$ 1.000,00 até o primeiro faturamento
- * que alcança o alvo e só então faz a bisseção, entre ele e o passo anterior.
+ * o fator R pode cair abaixo de 28% e levar ao Anexo V; a retenção dos
+ * dividendos começa quando uma parcela passa de R$ 50.000,00; e a alíquota
+ * efetiva cai na 6ª faixa. Por isso a busca divide o domínio nesses degraus
+ * (degrausEquilibrio) e, do menor intervalo para o maior, procura por
+ * bisseção o primeiro faturamento que alcança o alvo. Com o pró-labore
+ * sugerido, que muda de centavo em centavo, a resposta pode ficar alguns
+ * centavos acima da primeira.
  */
 function faturamentoEquilibrio(alvo, opcoes = {}) {
   if (!(alvo > 0)) return 0
-  const liquido = (receita) =>
-    liquidoAnualPJ({ ...opcoes, faturamento: receita }).liquido
-  const alcanca = (receita) => liquido(receita) >= alvo
-
-  const limite = SIMPLES_NACIONAL.limite
-  let anterior = 0
-  let atual = PASSO_EQUILIBRIO
-  while (!alcanca(atual)) {
-    if (atual >= limite) return null
-    anterior = atual
-    atual = Math.min(atual + PASSO_EQUILIBRIO, limite)
+  const alcanca = (c) =>
+    liquidoAnualPJ({ ...opcoes, faturamento: c / 100 }).liquido >= alvo
+  const limite = Math.round(SIMPLES_NACIONAL.limite * 100)
+  const lista = degrausEquilibrio(opcoes)
+  for (let i = 0; i < lista.length; i++) {
+    const ate = (lista[i + 1] ?? limite + 1) - 1
+    const primeiro = primeiroCentavo(lista[i], ate, alcanca)
+    if (primeiro !== null) return primeiro / 100
   }
-
-  // Bisseção em centavos: `baixo` não alcança, `alto` alcança.
-  let baixo = Math.round(anterior * 100)
-  let alto = Math.round(atual * 100)
-  while (alto - baixo > 1) {
-    const meio = Math.floor((baixo + alto) / 2)
-    if (meio > 0 && alcanca(meio / 100)) alto = meio
-    else baixo = meio
-  }
-  return alto / 100
+  return null
 }
 
 /**
@@ -499,14 +642,18 @@ const cltPJ = {
   CONTADOR_PADRAO,
   faixaSimples,
   simplesNacional,
+  cppAnexoIII,
   fatorR,
   anexoPeloFatorR,
+  folhaFatorR,
   proLaboreSugerido,
   irrfPLR,
   liquidoAnualCLT,
   retencaoProLabore,
+  distribuicaoDividendos,
   liquidoAnualPJ,
   mei,
+  degrausEquilibrio,
   faturamentoEquilibrio,
   compararCLTePJ,
 }

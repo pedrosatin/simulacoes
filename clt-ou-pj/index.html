@@ -366,14 +366,15 @@
                     type="text"
                     inputmode="decimal"
                     id="pjProLabore"
-                    placeholder="28% do faturamento"
+                    placeholder="Fator R de 28%"
                     autocomplete="off"
                     aria-describedby="pjProLabore-help"
                   />
                 </div>
                 <span id="pjProLabore-help" class="field__hint"
-                  >Vazio: 28% do faturamento por mês, o mínimo para o fator R
-                  levar ao Anexo III, e nunca menos que o salário mínimo.</span
+                  >Vazio: o menor pró-labore que, somado à CPP do DAS, leva o
+                  fator R a 28% e ao Anexo III, e nunca menos que o salário
+                  mínimo.</span
                 >
               </div>
 
@@ -996,19 +997,33 @@
               (receita de 12 meses × alíquota nominal − parcela a deduzir) ÷
               receita de 12 meses, pela faixa do anexo. Serviços como
               desenvolvimento e consultoria ficam no Anexo III quando a folha de
-              12 meses, com o pró-labore, chega a 28% da receita (o fator R);
-              abaixo disso, vão para o Anexo V, bem mais caro. Por isso a
-              sugestão de pró-labore é 28% do faturamento por mês, nunca abaixo
-              do salário mínimo.
+              12 meses chega a 28% da receita (o fator R); abaixo disso, vão
+              para o Anexo V, bem mais caro. A folha soma o pró-labore e a
+              contribuição patronal (CPP) efetivamente recolhida, inclusive a
+              que vem dentro do DAS (LC 123/2006, art. 18, § 24, e Resolução
+              CGSN 140/2018, art. 26, § 1º).
+            </p>
+            <p>
+              A conta é circular: o anexo define a CPP, e a CPP define o anexo.
+              A calculadora supõe um histórico estável no Anexo III e usa a
+              parte da CPP no DAS dele: 43,4% da 1ª à 5ª faixa (na 5ª, com o
+              ISS limitado a 5%, a parte muda) e 30,5% na 6ª. Com R$ 180.000,00
+              por ano, o DAS é R$ 10.800,00 e a CPP, R$ 4.687,20. Se a folha
+              com essa CPP não chega a 28%, a empresa não se sustenta no Anexo
+              III e vai para o Anexo V. A sugestão de pró-labore é o menor
+              valor que chega a 28% com a CPP, nunca abaixo do salário mínimo:
+              R$ 3.809,40 por mês com R$ 180.000,00 por ano.
             </p>
             <p>
               Sobre o pró-labore, a empresa desconta 11% de INSS, até o teto de
               R$ 8.475,55, e o IRRF pela tabela mensal, com o mesmo redutor do
               salário. O que sobra depois do DAS, do pró-labore e do contador é
-              lucro, distribuído em 12 parcelas iguais e isento de IR. Desde
-              janeiro de 2026, quando uma mesma empresa paga mais de R$
-              50.000,00 de lucros a uma pessoa no mês, retém 10% sobre o total
-              (Lei 9.250/1995, art. 6º-A). A Receita aplica a regra também ao
+              lucro, distribuído em 12 parcelas mensais, ao centavo, e isento
+              de IR. Desde janeiro de 2026, quando uma mesma empresa paga mais
+              de R$ 50.000,00 de lucros a uma pessoa no mês, retém 10% sobre o
+              total do mês (Lei 9.250/1995, art. 6º-A). A retenção é apurada
+              mês a mês: com R$ 600.000,01 no ano, onze meses recebem R$
+              50.000,00 e um recebe R$ 50.000,01, e só este tem retenção. A Receita aplica a regra também ao
               Simples Nacional. A retenção é antecipação do imposto mínimo das
               altas rendas e é acertada na declaração anual.
             </p>
@@ -1029,8 +1044,11 @@
               A manchete compara o total do CLT, com ou sem FGTS, ao líquido do
               PJ no Simples. O faturamento de equilíbrio é o menor faturamento
               anual em que o PJ, com o mesmo pró-labore (ou a sugestão) e os
-              mesmos custos, alcança o CLT: a busca anda de R$ 1.000,00 em R$
-              1.000,00 até passar do alvo e termina por bisseção, ao centavo.
+              mesmos custos, alcança o CLT. Esse líquido dá degraus: na troca
+              de anexo pelo fator R, quando uma parcela de dividendos passa de
+              R$ 50.000,00 e na 6ª faixa do Simples. A busca divide o
+              faturamento nesses degraus e, do menor para o maior, procura por
+              bisseção o primeiro valor que alcança o CLT, ao centavo.
             </p>
             <p>
               Fontes:
@@ -1039,6 +1057,18 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 >LC 123/2006, arts. 18 e 18-A e Anexos III e V</a
+              >,
+              <a
+                href="https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=92278"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Resolução CGSN 140/2018, art. 26</a
+              >,
+              <a
+                href="https://www8.receita.fazenda.gov.br/SimplesNacional/Arquivos/manual/PerguntaoSN.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                >perguntas e respostas do Simples Nacional, pergunta 5.11</a
               >,
               <a
                 href="https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp238.htm"

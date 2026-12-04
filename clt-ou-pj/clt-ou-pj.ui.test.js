@@ -66,9 +66,10 @@ describe('simularCLTPJ', () => {
 
   it('usa a sugestão de pró-labore com o campo vazio', () => {
     const r = simularCLTPJ({ ...base, contador: '300,00' })
-    expect(r.pj.proLabore).toBe(4200)
-    expect(r.pj.liquido).toBe(160056)
-    expect(r.diferenca).toBe(50221.98)
+    // 28% de 180.000, menos a CPP de 4.687,20 do DAS, ÷ 12 (js/clt-pj.test.js).
+    expect(r.pj.proLabore).toBe(3809.4)
+    expect(r.pj.liquido).toBe(160571.64)
+    expect(r.diferenca).toBe(50737.62)
   })
 
   it('lista o que se perde como PJ', () => {
@@ -167,7 +168,7 @@ describe('CLT ou PJ UI', () => {
   it('mostra a sugestão de pró-labore ao digitar o faturamento', () => {
     fill({ pjFaturamento: '18000000' })
     expect(byId('pjFaturamento').value).toBe('180.000,00')
-    expect(byId('pjProLabore').placeholder).toBe('4.200,00')
+    expect(byId('pjProLabore').placeholder).toBe('3.809,40')
   })
 
   it('compara CLT de R$ 10.000 e PJ de R$ 180.000', () => {
@@ -175,19 +176,33 @@ describe('CLT ou PJ UI', () => {
     submit()
     expect(byId('cpResults').style.display).toBe('block')
     expect(text('cpTitle')).toBe('PJ rende a mais por ano')
-    expect(text('cpFigure')).toBe('R$ 50.221,98')
-    expect(text('cpContext')).toMatch(/R\$ 4\.185,17 por mês/)
+    expect(text('cpFigure')).toBe('R$ 50.737,62')
+    expect(text('cpContext')).toMatch(/R\$ 4\.228,14 por mês/)
     expect(byId('cpPjTag').hidden).toBe(false)
     expect(text('cpCltTotal')).toBe('R$ 109.834,02')
-    expect(text('cpPjTotal')).toBe('R$ 160.056,00')
+    expect(text('cpPjTotal')).toBe('R$ 160.571,64')
     expect(text('cpPjDas')).toBe('− R$ 10.800,00')
     // IRRF zerado pelo redutor: aplica-se ao PJ, então mostra R$ 0,00.
     expect(text('cpPjIrrf')).toBe('R$ 0,00')
     expect(text('cpDasNote')).toMatch(/Anexo III/)
-    expect(text('cpEquilibrioAno')).toBe('R$ 124.762,40')
+    expect(text('cpEquilibrioAno')).toBe('R$ 124.370,62')
     expect(byId('cpMeiTable').hidden).toBe(true)
     expect(text('cpMeiExcesso')).toMatch(/acima de 20%/)
     expect(text('cpPerdaMulta')).toBe('R$ 4.266,67')
+  })
+
+  it('conta a CPP do DAS no fator R com pró-labore de R$ 4.000', () => {
+    fill({
+      cltSalario: '1000000',
+      pjFaturamento: '18000000',
+      pjProLabore: '400000',
+    })
+    submit()
+    // (48.000 + 4.687,20) ÷ 180.000 = 29,27%: Anexo III, líquido 160.320.
+    expect(text('cpPjTotal')).toBe('R$ 160.320,00')
+    expect(text('cpPjFatorR')).toBe('29,27%')
+    expect(text('cpPjFatorRNote')).toMatch(/CPP/)
+    expect(text('cpDasNote')).toMatch(/Anexo III/)
   })
 
   it('mostra o MEI quando o faturamento cabe', () => {
