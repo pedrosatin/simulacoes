@@ -22,7 +22,6 @@ const CONSTANTS = {
   AVISO_PREVIO_ADICIONAL: 3, // 3 dias por ano trabalhado
   MULTA_FGTS_DEMISSAO: 0.4, // 40%
   MULTA_FGTS_ACORDO: 0.2, // 20%
-  MULTA_FGTS_SAQUE_ANIVERSARIO: 0.2, // 20% para optantes do saque-aniversário
   // Atualizar anualmente conforme decreto do salário mínimo nacional
   SALARIO_MINIMO_VIGENTE: 1621, // Salário mínimo 2026
 }
@@ -524,7 +523,9 @@ function calculateProportionalVacation(dados, periodo) {
 }
 
 /**
- * Calcula multa do FGTS
+ * Calcula multa do FGTS. O percentual depende só do tipo de rescisão: o
+ * saque-aniversário muda o que pode ser sacado, não a multa (Lei 8.036/1990,
+ * art. 20-D, § 7º).
  */
 function calculateFGTSPenalty(dados) {
   // Apenas demissão sem justa causa e acordo têm multa
@@ -545,14 +546,6 @@ function calculateFGTSPenalty(dados) {
   // Acordo: 20%
   if (dados.tipoRescisao === 'acordo') {
     percentualMulta = CONSTANTS.MULTA_FGTS_ACORDO
-  }
-
-  // Saque-aniversário: reduz multa para 20%
-  if (
-    dados.saqueAniversario &&
-    dados.tipoRescisao === 'demissao-sem-justa-causa'
-  ) {
-    percentualMulta = CONSTANTS.MULTA_FGTS_SAQUE_ANIVERSARIO
   }
 
   return dados.saldoFGTS * percentualMulta
@@ -610,6 +603,10 @@ function displayResults(verbas, periodo, dados) {
   }
 }
 
+// Vale para demissão sem justa causa e acordo, as saídas que pagam multa
+const SAQUE_ANIVERSARIO_NOTE =
+  'Saque do FGTS: só a multa (saque-aniversário). O saldo da conta fica retido'
+
 /**
  * Atualiza observações baseadas no tipo de rescisão
  */
@@ -634,11 +631,11 @@ function updateObservations(dados) {
   switch (dados.tipoRescisao) {
     case 'demissao-sem-justa-causa':
       addObservation('Direito ao seguro-desemprego')
-      addObservation('Liberação total do FGTS + multa de 40%')
       if (dados.saqueAniversario) {
-        addObservation(
-          'Como optante do saque-aniversário, multa reduzida para 20%',
-        )
+        addObservation('Multa de 40% do FGTS')
+        addObservation(SAQUE_ANIVERSARIO_NOTE)
+      } else {
+        addObservation('Liberação total do FGTS + multa de 40%')
       }
       break
 
@@ -657,8 +654,12 @@ function updateObservations(dados) {
       break
 
     case 'acordo':
-      addObservation('Saque de até 80% do FGTS')
       addObservation('Multa reduzida para 20% do FGTS')
+      addObservation(
+        dados.saqueAniversario
+          ? SAQUE_ANIVERSARIO_NOTE
+          : 'Saque de até 80% do FGTS',
+      )
       addObservation('Sem direito ao seguro-desemprego')
       addObservation('Aviso prévio reduzido pela metade')
       break
@@ -750,6 +751,7 @@ if (typeof module !== 'undefined' && module.exports) {
     validateDates,
     formatWorkPeriod,
     formatVacationDueNote,
+    updateObservations,
     CONSTANTS,
   }
 }
