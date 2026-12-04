@@ -1,0 +1,99 @@
+/* Amortizar ou investir: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* Taxa e período lado a lado: o select tem a largura do texto. */
+.rate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  gap: var(--space-3);
+}
+
+/* Campos lado a lado dividem a coluna mesmo quando ela estreita (entre 960
+   e 1100 px): sem minmax(0, …), o afixo "% do CDI" empurra o CDI para fora. */
+@media (min-width: 560px) {
+  .calc__form .field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A prévia da taxa pode quebrar linha: .num sozinho não deixaria. */
+.rate-preview {
+  white-space: normal;
+}
+
+/* A manchete é o título do cartão. */
+.result__verdict--headline {
+  text-wrap: balance;
+}
+
+/* Três colunas de valores no cartão: letra menor e o rótulo da linha
+   quebra quando falta espaço. */
+.comparison th,
+.comparison td {
+  font-size: var(--text-sm);
+}
+
+.comparison td .ledger__note {
+  display: block;
+}
+
+/* A coluna do caminho que vence fica em destaque. */
+.comparison .is-best {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.comparison thead .is-best {
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-1);
+  text-underline-offset: 0.3em;
+}
+
+/* O empilhamento depende da largura do cartão, não da tela: entre 960 e
+   cerca de 1100 px o cartão divide a linha com o formulário e fica estreito
+   como num celular. */
+.calc__result {
+  container: resultado / inline-size;
+}
+
+/* Cartão estreito: o rótulo de cada linha ocupa uma linha própria e os três
+   valores dividem a largura do cartão embaixo dele. */
+@container resultado (max-width: 459px) {
+  .comparison tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .comparison tr > :first-child {
+    grid-column: 1 / -1;
+    padding-right: var(--space-4);
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  /* A célula vazia do canto não ocupa uma linha. */
+  .comparison thead tr > :first-child {
+    display: none;
+  }
+
+  .comparison tr > :nth-child(2) {
+    padding-left: var(--space-4);
+  }
+
+  .comparison th .ledger__note {
+    display: inline;
+  }
+
+  .comparison td .ledger__note {
+    font-size: var(--text-xs);
+  }
+
+  .comparison th .ledger__note::before {
+    content: ' · ';
+  }
+
+  /* No total, o fio de 2px fica só sobre o rótulo, no alto da linha. */
+  .comparison tfoot td {
+    border-top: 0;
+  }
+}

@@ -84,3 +84,7 @@ Object.assign(global, require('./js/irpf.js'))
 // js/clt-pj.js (CLT, Simples Nacional e MEI) tambem vem via <script>, depois
 // de js/folha.js e js/fgts.js.
 Object.assign(global, require('./js/clt-pj.js'))
+// js/amortizar.js (amortizar ou investir) tambem e carregado via <script>.
+Object.assign(global, require('./js/amortizar.js'))
+// js/cet.js (custo efetivo total de empréstimo) tambem vem via <script>.
+Object.assign(global, require('./js/cet.js'))

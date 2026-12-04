@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Amortizar o financiamento ou investir? Simulador SAC e Price</title>
+    <meta
+      name="description"
+      content="Vale mais amortizar o financiamento, reduzindo o prazo ou a parcela, ou investir o 13º, a PLR, o FGTS ou a sobra do mês? Compare juros economizados e o patrimônio no fim do contrato."
+    />
+    <meta
+      name="keywords"
+      content="amortizar financiamento, amortização extraordinária, reduzir prazo ou parcela, amortizar ou investir, FGTS, SAC, tabela Price"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pedrosatin.github.io/simulacoes/amortizar-ou-investir/" />
+    <meta property="og:title" content="Amortizar o financiamento ou investir? Simulador SAC e Price" />
+    <meta
+      property="og:description"
+      content="Vale mais amortizar o financiamento, reduzindo o prazo ou a parcela, ou investir o 13º, a PLR, o FGTS ou a sobra do mês? Compare juros economizados e o patrimônio no fim do contrato."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Online" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://pedrosatin.github.io/simulacoes/amortizar-ou-investir/" />
+    <meta property="twitter:title" content="Amortizar o financiamento ou investir? Simulador SAC e Price" />
+    <meta
+      property="twitter:description"
+      content="Vale mais amortizar o financiamento, reduzindo o prazo ou a parcela, ou investir o 13º, a PLR, o FGTS ou a sobra do mês? Compare juros economizados e o patrimônio no fim do contrato."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/amortizar-ou-investir/" />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Amortizar o financiamento ou investir? Simulador SAC e Price",
+        "description": "Vale mais amortizar o financiamento, reduzindo o prazo ou a parcela, ou investir o 13º, a PLR, o FGTS ou a sobra do mês? Compare juros economizados e o patrimônio no fim do contrato.",
+        "url": "https://pedrosatin.github.io/simulacoes/amortizar-ou-investir/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="amortizar-ou-investir.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../irpf/" class="site-nav__link">Imposto de renda</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+              <li><a href="../fgts/" class="site-nav__link">FGTS</a></li>
+              <li><a href="../clt-ou-pj/" class="site-nav__link">CLT ou PJ</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../amortizar-ou-investir/" class="site-nav__link" aria-current="page">Amortizar ou investir</a></li>
+              <li><a href="../cet-emprestimo/" class="site-nav__link">CET de empréstimo</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+              <li><a href="../alcool-ou-gasolina/" class="site-nav__link">Álcool ou gasolina</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../irpf/" class="site-menu__link">Imposto de renda</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+                <li><a href="../seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+                <li><a href="../fgts/" class="site-menu__link">FGTS</a></li>
+                <li><a href="../clt-ou-pj/" class="site-menu__link">CLT ou PJ</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../amortizar-ou-investir/" class="site-menu__link" aria-current="page">Amortizar ou investir</a></li>
+                <li><a href="../cet-emprestimo/" class="site-menu__link">CET de empréstimo</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+                <li><a href="../alcool-ou-gasolina/" class="site-menu__link">Álcool ou gasolina</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Amortizar ou investir</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Amortizar o financiamento ou investir?</h1>
+          <p class="lede">
+            Recebeu 13º, PLR, FGTS ou sobra dinheiro todo mês? Compare abater o
+            saldo do financiamento, reduzindo o prazo ou a parcela, com aplicar
+            o dinheiro e manter o contrato.
+          </p>
+          <p class="meta">
+            CDI <span id="cdiLast" class="num">Carregando...</span>
+            <span id="cdiLastDate" class="meta__sep"></span>
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="payoffForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Financiamento hoje</legend>
+
+              <div class="field">
+                <label class="field__label" for="balance">Saldo devedor</label>
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="balance"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    aria-describedby="balance-help"
+                    required
+                  />
+                </div>
+                <span id="balance-help" class="field__hint"
+                  >O que falta pagar, no extrato do banco ou no app.</span
+                >
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="rate">Taxa de juros</label>
+                <div class="rate-row">
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="rate"
+                      placeholder="11,00"
+                      autocomplete="off"
+                      required
+                      aria-describedby="rate-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <select
+                    id="ratePeriod"
+                    class="select"
+                    aria-label="Período da taxa"
+                  >
+                    <option value="ano" selected>ao ano</option>
+                    <option value="mes">ao mês</option>
+                  </select>
+                </div>
+                <span id="rate-help" class="field__hint"
+                  >Juros do contrato, sem seguros nem tarifas.</span
+                >
+                <span
+                  id="ratePreview"
+                  class="field__hint num rate-preview"
+                  aria-live="polite"
+                  hidden
+                ></span>
+              </div>
+
+              <div id="conventionField" class="field">
+                <label class="field__label" for="rateConvention"
+                  >Taxa anual informada</label
+                >
+                <select
+                  id="rateConvention"
+                  class="select"
+                  aria-describedby="rateConvention-help"
+                >
+                  <option value="efetiva" selected>efetiva</option>
+                  <option value="nominal">nominal</option>
+                </select>
+                <span id="rateConvention-help" class="field__hint"
+                  >No contrato aparecem as duas; a nominal dividida por 12 dá a
+                  taxa do mês.</span
+                >
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="term">Prazo restante</label>
+                  <div class="input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="term"
+                      placeholder="300"
+                      min="1"
+                      max="420"
+                      required
+                      aria-describedby="term-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >meses</span
+                    >
+                  </div>
+                  <span id="term-help" class="field__hint"
+                    >Parcelas que faltam, de 1 a 420.</span
+                  >
+                </div>
+                <div class="field">
+                  <label class="field__label" for="system">Sistema</label>
+                  <select id="system" class="select" aria-describedby="system-help">
+                    <option value="sac" selected>SAC</option>
+                    <option value="price">Price</option>
+                  </select>
+                  <span id="system-help" class="field__hint"
+                    >SAC: parcela cai todo mês. Price: parcela fixa.</span
+                  >
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Dinheiro extra</legend>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="oneOff">Valor único</label>
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="oneOff"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="oneOff-help"
+                    />
+                  </div>
+                  <span id="oneOff-help" class="field__hint"
+                    >13º, PLR, FGTS ou outra sobra.</span
+                  >
+                </div>
+                <div class="field">
+                  <label class="field__label" for="oneOffMonth">No mês</label>
+                  <div class="input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="oneOffMonth"
+                      value="1"
+                      min="1"
+                      max="420"
+                      aria-describedby="oneOffMonth-help"
+                    />
+                  </div>
+                  <span id="oneOffMonth-help" class="field__hint"
+                    >1 é junto da próxima parcela.</span
+                  >
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="monthly">Valor por mês</label>
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="monthly"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    aria-describedby="monthly-help"
+                  />
+                </div>
+                <span id="monthly-help" class="field__hint"
+                  >Opcional. Sobra de todo mês, até o fim do contrato.</span
+                >
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Se investir</legend>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="cdiPercent"
+                    >Rentabilidade</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="cdiPercent"
+                      value="100"
+                      autocomplete="off"
+                      aria-describedby="cdiPercent-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >% do CDI</span
+                    >
+                  </div>
+                  <span id="cdiPercent-help" class="field__hint"
+                    >CDB e Tesouro Selic rendem perto de 100%.</span
+                  >
+                </div>
+                <div class="field">
+                  <label class="field__label" for="cdi">CDI ao ano</label>
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="cdi"
+                      value="13,65"
+                      autocomplete="off"
+                      aria-describedby="cdi-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <span id="cdi-help" class="field__hint"
+                    >O último do Banco Central, mantido no prazo todo.</span
+                  >
+                </div>
+              </div>
+
+              <label class="checkbox">
+                <input type="checkbox" id="exempt" />
+                Isento de IR (LCI, LCA)
+              </label>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">TR, opcional</legend>
+              <details class="disclosure">
+                <summary>
+                  TR do contrato
+                  <span class="disclosure__summary">só se houver</span>
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field">
+                    <label class="field__label" for="trRate"
+                      >TR presumida ao mês (%)</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="trRate"
+                        value="0"
+                        autocomplete="off"
+                        aria-describedby="trRate-help"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >%</span
+                      >
+                    </div>
+                    <span id="trRate-help" class="field__hint"
+                      >A mesma em todos os meses, de 0 a 2%.</span
+                    >
+                  </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <p id="payoffError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="resultTitle"
+            aria-live="polite"
+          >
+            <p id="payoffEmpty" class="result-empty">
+              Preencha o saldo, a taxa, o prazo e o dinheiro extra para ver
+              qual caminho deixa mais patrimônio no fim do contrato.
+            </p>
+
+            <article id="payoffResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="resultTitle" class="result__label">
+                  No fim do contrato
+                </h2>
+                <p
+                  id="headline"
+                  class="result__verdict result__verdict--headline"
+                ></p>
+                <p class="result__context">
+                  <span id="context"></span>
+                </p>
+              </div>
+
+              <table class="ledger comparison">
+                <caption class="eyebrow">
+                  Três caminhos, em reais
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Item</span>
+                    </th>
+                    <th scope="col" data-path="prazo">Prazo menor</th>
+                    <th scope="col" data-path="parcela">Parcela menor</th>
+                    <th scope="col" data-path="investir">Investir</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Termina em</th>
+                    <td data-path="prazo">
+                      <span id="prazoTerm"></span>
+                      <span id="prazoTermNote" class="ledger__note"></span>
+                    </td>
+                    <td data-path="parcela">
+                      <span id="parcelaTerm"></span>
+                      <span id="parcelaTermNote" class="ledger__note"></span>
+                    </td>
+                    <td data-path="investir">
+                      <span id="investirTerm"></span>
+                      <span id="investirTermNote" class="ledger__note"></span>
+                    </td>
+                  </tr>
+                  <tr id="afterRow">
+                    <th scope="row">
+                      Parcela seguinte
+                      <span class="ledger__note">depois do 1º extra</span>
+                    </th>
+                    <td id="prazoAfter" data-path="prazo"></td>
+                    <td id="parcelaAfter" data-path="parcela"></td>
+                    <td id="investirAfter" data-path="investir"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Última parcela</th>
+                    <td id="prazoLast" data-path="prazo"></td>
+                    <td id="parcelaLast" data-path="parcela"></td>
+                    <td id="investirLast" data-path="investir"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Juros pagos</th>
+                    <td id="prazoInterest" data-path="prazo"></td>
+                    <td id="parcelaInterest" data-path="parcela"></td>
+                    <td id="investirInterest" data-path="investir"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Juros economizados
+                      <span id="savedNote" class="ledger__note"></span>
+                    </th>
+                    <td id="prazoSaved" data-path="prazo"></td>
+                    <td id="parcelaSaved" data-path="parcela"></td>
+                    <td id="investirSaved" data-path="investir"></td>
+                  </tr>
+                  <tr id="trSavedRow" hidden>
+                    <th scope="row">
+                      Correção (TR) economizada
+                      <span class="ledger__note">contra manter o contrato</span>
+                    </th>
+                    <td id="prazoTrSaved" data-path="prazo"></td>
+                    <td id="parcelaTrSaved" data-path="parcela"></td>
+                    <td id="investirTrSaved" data-path="investir"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Aplicado
+                      <span class="ledger__note">soma dos aportes</span>
+                    </th>
+                    <td id="prazoInvested" data-path="prazo"></td>
+                    <td id="parcelaInvested" data-path="parcela"></td>
+                    <td id="investirInvested" data-path="investir"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">IR e IOF</th>
+                    <td id="prazoTax" data-path="prazo"></td>
+                    <td id="parcelaTax" data-path="parcela"></td>
+                    <td id="investirTax" data-path="investir"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">
+                      Patrimônio
+                      <span id="horizonNote" class="ledger__note"></span>
+                    </th>
+                    <td id="prazoWealth" data-path="prazo"></td>
+                    <td id="parcelaWealth" data-path="parcela"></td>
+                    <td id="investirWealth" data-path="investir"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">Reserva</span>
+                <span
+                  >Dinheiro usado para amortizar não volta: só sai do imóvel
+                  vendendo ou refinanciando. Antes de amortizar, guarde uma
+                  reserva de emergência de alguns meses de gastos numa
+                  aplicação com resgate imediato.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              A comparação vai de hoje até o fim do contrato atual, o horizonte.
+              Nos três caminhos sai do bolso o mesmo valor todo mês: a parcela
+              que o contrato cobra hoje mais o dinheiro extra. O que não vai
+              para o banco vai para a aplicação, no mesmo mês. No horizonte não
+              há dívida em nenhum caminho, então o patrimônio de cada um é o
+              que a aplicação vale, já sem IR.
+            </p>
+            <ul>
+              <li>
+                <strong>Investir:</strong> o contrato segue igual e o extra
+                vai para a aplicação.
+              </li>
+              <li>
+                <strong>Parcela menor:</strong> o extra abate o saldo e a
+                parcela cai; o prazo só encurta se o extra mensal quitar o saldo
+                antes do fim. A diferença entre a parcela antiga e a nova é
+                aplicada todo mês.
+              </li>
+              <li>
+                <strong>Prazo menor:</strong> o extra abate o saldo e o contrato
+                acaba antes. A partir daí, a parcela que deixou de existir é
+                aplicada todo mês até o horizonte, junto do extra mensal, se
+                houver.
+              </li>
+            </ul>
+            <h2>A amortização extra</h2>
+            <p>
+              O extra é pago junto da parcela do mês escolhido e abate o saldo
+              devedor. No SAC, reduzindo o prazo, a amortização mensal continua
+              a mesma e o número de parcelas cai para o saldo dividido por ela;
+              reduzindo a parcela, a amortização passa a ser o saldo dividido
+              pelos meses que faltam. Na Price, reduzindo o prazo, a prestação
+              continua a mesma e o contrato acaba quando ela quita o saldo, com
+              a última menor; reduzindo a parcela, a prestação é recalculada
+              pelo saldo e pelos meses que faltam. A
+              <a
+                href="https://www.caixa.gov.br/voce/habitacao/servicos/Paginas/default.aspx"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Caixa</a
+              >
+              e os outros bancos oferecem essas duas opções.
+            </p>
+            <p>
+              O Código de Defesa do Consumidor (art. 52, § 2º) garante a
+              liquidação antecipada, total ou parcial, com redução proporcional
+              dos juros, e a
+              <a
+                href="https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20CMN&numero=5004"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Resolução CMN 5.004/2022</a
+              >
+              manda o banco calcular o valor presente pela taxa do contrato. Na
+              prática, cada real amortizado deixa de pagar os juros do contrato
+              daqui em diante.
+            </p>
+            <h2>A aplicação</h2>
+            <p>
+              A aplicação rende um percentual do CDI sobre a taxa de cada dia
+              útil: d = (1 + CDI)<sup>1/252</sup> − 1 e o mês rende (1 + d ×
+              percentual)<sup>21</sup> − 1. Cada aporte fica aplicado do mês em
+              que entra até o horizonte e paga IR sobre o próprio rendimento,
+              pela tabela regressiva: 22,5% até 180 dias, 20% até 360, 17,5% até
+              720 e 15% acima. Aportes de menos de 30 dias pagam também IOF.
+              LCI e LCA são isentas.
+            </p>
+            <p>
+              A regra de bolso é que amortizar compensa quando a taxa do
+              financiamento passa do rendimento líquido da aplicação. Só que o
+              IR é cobrado no resgate, sobre todo o rendimento acumulado: em
+              prazos longos, o líquido ao ano fica acima de 85% do CDI. Em 25
+              anos, 100% de um CDI de 13,65% rende cerca de 12,9% ao ano
+              líquido, e não 11,6%. A conta aqui mostra o tamanho da diferença
+              com esse efeito e com o IR caindo conforme o prazo de cada
+              aporte.
+            </p>
+            <p>
+              Esses 12,9% valem para um resgate único no fim. CDB e Tesouro
+              vencem antes, e fundos têm come-cotas: cada vencimento ou
+              come-cotas antecipa o IR e reduz o rendimento em prazos longos.
+              Rolando um CDB a 100% do CDI a cada 5 anos, o líquido cai de
+              12,95% para 11,99% ao ano, abaixo de um financiamento a 12% ao
+              ano, e o veredito se inverte.
+            </p>
+            <h2>O que fica de fora</h2>
+            <p>
+              O CDI e a TR ficam constantes no prazo todo. Seguros e taxa de
+              administração não entram: no contrato real, o seguro cai junto
+              com o saldo, o que favorece um pouco amortizar. A conta também
+              não considera a liquidez: o dinheiro aplicado pode ser resgatado
+              a qualquer momento, e o amortizado não.
+            </p>
+            <p>
+              A conta assume um resgate único no fim, sem vencimentos
+              intermediários nem come-cotas. Na prática eles antecipam o IR e
+              reduzem o rendimento em prazos longos: rolando um CDB a 100% do
+              CDI de 13,65% a cada 5 anos, o líquido cai de 12,95% para 11,99%
+              ao ano. Contra um financiamento a 12% ao ano, isso inverte o
+              resultado.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e não são proposta de
+          crédito. Peça ao banco a simulação da amortização antes de pagar.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/financeiro.js"></script>
+    <script src="../js/amortizar.js"></script>
+    <script src="amortizar-ou-investir.js"></script>
+  </body>
+</html>

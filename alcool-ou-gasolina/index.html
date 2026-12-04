@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Álcool ou gasolina: calculadora do combustível mais barato</title>
+    <meta
+      name="description"
+      content="Com os preços do posto e o consumo do seu carro, veja se sai mais barato abastecer com etanol ou gasolina, o custo por km e o preço de equilíbrio."
+    />
+    <meta
+      name="keywords"
+      content="álcool ou gasolina, etanol ou gasolina, calculadora flex, custo por km, regra dos 70%"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pedrosatin.github.io/simulacoes/alcool-ou-gasolina/" />
+    <meta property="og:title" content="Álcool ou gasolina: calculadora do combustível mais barato" />
+    <meta
+      property="og:description"
+      content="Com os preços do posto e o consumo do seu carro, veja se sai mais barato abastecer com etanol ou gasolina, o custo por km e o preço de equilíbrio."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Online" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://pedrosatin.github.io/simulacoes/alcool-ou-gasolina/" />
+    <meta property="twitter:title" content="Álcool ou gasolina: calculadora do combustível mais barato" />
+    <meta
+      property="twitter:description"
+      content="Com os preços do posto e o consumo do seu carro, veja se sai mais barato abastecer com etanol ou gasolina, o custo por km e o preço de equilíbrio."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/alcool-ou-gasolina/" />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Álcool ou gasolina: calculadora do combustível mais barato",
+        "description": "Com os preços do posto e o consumo do seu carro, veja se sai mais barato abastecer com etanol ou gasolina, o custo por km e o preço de equilíbrio.",
+        "url": "https://pedrosatin.github.io/simulacoes/alcool-ou-gasolina/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="alcool-ou-gasolina.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../irpf/" class="site-nav__link">Imposto de renda</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+              <li><a href="../fgts/" class="site-nav__link">FGTS</a></li>
+              <li><a href="../clt-ou-pj/" class="site-nav__link">CLT ou PJ</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../amortizar-ou-investir/" class="site-nav__link">Amortizar ou investir</a></li>
+              <li><a href="../cet-emprestimo/" class="site-nav__link">CET de empréstimo</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+              <li><a href="../alcool-ou-gasolina/" class="site-nav__link" aria-current="page">Álcool ou gasolina</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../irpf/" class="site-menu__link">Imposto de renda</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+                <li><a href="../seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+                <li><a href="../fgts/" class="site-menu__link">FGTS</a></li>
+                <li><a href="../clt-ou-pj/" class="site-menu__link">CLT ou PJ</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../amortizar-ou-investir/" class="site-menu__link">Amortizar ou investir</a></li>
+                <li><a href="../cet-emprestimo/" class="site-menu__link">CET de empréstimo</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+                <li><a href="../alcool-ou-gasolina/" class="site-menu__link" aria-current="page">Álcool ou gasolina</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Álcool ou gasolina</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Álcool ou gasolina</h1>
+          <p class="lede">
+            Com os preços do posto e o consumo do seu carro, veja qual
+            combustível sai mais barato por quilômetro.
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="fuelForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Preços no posto</legend>
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="precoEtanol">Etanol, preço do litro</label>
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input type="text" inputmode="decimal" id="precoEtanol" placeholder="0,00" autocomplete="off" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="precoGasolina">Gasolina, preço do litro</label>
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input type="text" inputmode="decimal" id="precoGasolina" placeholder="0,00" autocomplete="off" />
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Consumo do carro</legend>
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="consumoEtanol">Com etanol</label>
+                  <div class="input">
+                    <input type="text" inputmode="decimal" id="consumoEtanol" placeholder="8,5" autocomplete="off" />
+                    <span class="input__affix input__affix--end" aria-hidden="true">km/l</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="consumoGasolina">Com gasolina</label>
+                  <div class="input">
+                    <input type="text" inputmode="decimal" id="consumoGasolina" placeholder="12" autocomplete="off" />
+                    <span class="input__affix input__affix--end" aria-hidden="true">km/l</span>
+                  </div>
+                </div>
+              </div>
+              <p class="field__hint">
+                Opcional. Em branco, a conta usa a referência de 70%.
+              </p>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Economia</legend>
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="tanque">Tanque</label>
+                  <div class="input">
+                    <input type="text" inputmode="decimal" id="tanque" value="50" placeholder="50" autocomplete="off" aria-describedby="tanque-help" />
+                    <span class="input__affix input__affix--end" aria-hidden="true">litros</span>
+                  </div>
+                  <span id="tanque-help" class="field__hint">Para a economia a cada tanque cheio.</span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="kmMes">Quilômetros por mês</label>
+                  <div class="input">
+                    <input type="text" inputmode="decimal" id="kmMes" placeholder="1.000" autocomplete="off" aria-describedby="kmMes-help" />
+                    <span class="input__affix input__affix--end" aria-hidden="true">km</span>
+                  </div>
+                  <span id="kmMes-help" class="field__hint">Opcional, para a economia no mês.</span>
+                </div>
+              </div>
+            </fieldset>
+
+            <p id="fuelError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section class="calc__result" aria-labelledby="resultTitle" aria-live="polite">
+            <p id="fuelEmpty" class="result-empty">
+              Informe os preços do etanol e da gasolina para ver qual compensa.
+            </p>
+
+            <article id="fuelResults" class="result" hidden>
+              <div class="result__head">
+                <h2 id="resultTitle" class="result__label">O que compensa</h2>
+                <p id="headline" class="result__verdict result__verdict--headline"></p>
+                <p id="headlineNote" class="result__context"></p>
+              </div>
+
+              <table class="ledger fuel-ledger">
+                <caption class="eyebrow">Detalhamento</caption>
+                <tbody id="costRows">
+                  <tr>
+                    <th scope="row">Custo por km com etanol</th>
+                    <td id="costEthanol"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Custo por km com gasolina</th>
+                    <td id="costGasoline"></td>
+                  </tr>
+                </tbody>
+                <tbody>
+                  <tr>
+                    <th scope="row">Preço do etanol sobre o da gasolina</th>
+                    <td id="parity"></td>
+                  </tr>
+                  <tr id="tankRow">
+                    <th scope="row">Economia por tanque<span id="tankNote" class="ledger__note"></span></th>
+                    <td id="tankSaving"></td>
+                  </tr>
+                  <tr id="monthRow">
+                    <th scope="row">Economia por mês</th>
+                    <td id="monthSaving"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Etanol compensa abaixo de<span id="equilibriumNote" class="ledger__note"></span></th>
+                    <td id="equilibrium"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              O custo por quilômetro de cada combustível é o preço do litro
+              dividido pelos quilômetros que o carro faz com um litro. Vence o
+              menor.
+            </p>
+            <p>
+              O preço de equilíbrio do etanol, o máximo que ainda empata, é
+              preço da gasolina × (consumo com etanol ÷ consumo com gasolina).
+              Com gasolina a R$ 6,30 e um carro que faz 8,4 km/l no etanol e 12
+              km/l na gasolina, são R$ 4,41.
+            </p>
+            <p>
+              A economia por tanque compara encher o tanque com o combustível
+              que compensa e rodar a mesma distância com o outro. A do mês é a
+              diferença do custo por km vezes os quilômetros informados.
+            </p>
+            <h2>A regra dos 70%</h2>
+            <p>
+              Sem saber o consumo, a referência é a paridade de preços: o etanol
+              tende a compensar quando o litro custa menos de 70% do da
+              gasolina. A ANP descreve essa regra de bolso no
+              <a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/publicacoes/boletins-anp/arquivos-boletim-trimestral-do-mercado-de-combustiveis/boletim-trimestral-2.pdf" target="_blank" rel="noopener noreferrer">Boletim Trimestral do Mercado de Combustíveis, 3º trimestre de 2024</a>.
+              Ela vem do conteúdo de energia: um litro de etanol hidratado tem
+              cerca de 0,72 da energia de um litro de gasolina. O mesmo boletim
+              lembra que isso não se traduz necessariamente no desempenho do
+              motor, que depende do carro e de quem dirige. Por isso o consumo
+              medido no seu carro vale mais que a regra.
+            </p>
+            <h2>Onde achar os números</h2>
+            <p>
+              Para medir o consumo, encha o tanque, zere o hodômetro parcial e,
+              no abastecimento seguinte, divida os quilômetros pelos litros que
+              couberam. Faça isso com cada combustível.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas: o consumo real muda
+          com o carro, o trajeto e o modo de dirigir.
+        </p>
+        <ul class="site-footer__links">
+          <li><a href="https://github.com/pedrosatin/simulacoes" target="_blank" rel="noopener noreferrer">Código no GitHub</a></li>
+          <li>Feito por <a href="https://github.com/pedrosatin" target="_blank" rel="noopener noreferrer">@pedrosatin</a></li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="alcool-ou-gasolina.js"></script>
+  </body>
+</html>
