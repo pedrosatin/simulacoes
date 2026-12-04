@@ -2,8 +2,13 @@ const {
   SERIES_BCB,
   aliquotaIRRegressivo,
   aliquotaIOFRegressivo,
-  taxaBrutaEquivalente,
   diasUteisDeCorridos,
+  somarMesesCalendario,
+  prazoDaAplicacao,
+  cumprePrazoMinimo,
+  aniversariosPoupanca,
+  percentualCDIEquivalente,
+  custodiaSobreExcedente,
   taxaAnualDeDiaria,
   taxaMensalPoupanca,
   fatorDoCDI,
@@ -17,6 +22,7 @@ const {
   fetchSerieBCB,
   limparCacheBCB,
 } = require('./financeiro.js')
+const { parseISODateLocal, formatDateISOLocal } = require('./utils.js')
 
 // Taxa mensal de 1%: deixa as contas à mão curtas. 1,01^12 − 1 é a taxa
 // anual equivalente (12,6825...%).
@@ -50,21 +56,166 @@ describe('aliquotaIOFRegressivo', () => {
   })
 })
 
-describe('taxaBrutaEquivalente', () => {
-  it('divide a taxa isenta por (1 − IR) do prazo', () => {
-    // 1 ano (365 dias, IR 17,5%): 90 ÷ 0,825 = 109,0909...
-    expect(taxaBrutaEquivalente(0.9, 365)).toBeCloseTo(1.090909, 6)
-    // 180 dias (22,5%): 90 ÷ 0,775 = 116,1290...
-    expect(taxaBrutaEquivalente(0.9, 180)).toBeCloseTo(1.16129, 5)
-    // 181 dias (20%): 90 ÷ 0,8 = 112,5
-    expect(taxaBrutaEquivalente(0.9, 181)).toBeCloseTo(1.125, 12)
-    // 721 dias (15%): 90 ÷ 0,85 = 105,8824...
-    expect(taxaBrutaEquivalente(0.9, 721)).toBeCloseTo(1.058824, 6)
+describe('percentualCDIEquivalente', () => {
+  // Líquido de um título a `pct` do CDI, com IOF e IR pelos dias corridos.
+  const liquido = (cdi, pct, du, dc) => {
+    const bruto = fatorDoCDI(cdi, pct, du) - 1
+    const iof = bruto * aliquotaIOFRegressivo(dc)
+    return (bruto - iof) * (1 - aliquotaIRRegressivo(dc))
+  }
+
+  it.each([
+    // [CDI, dias úteis, dias corridos, percentual equivalente]
+    [0.1365, 252, 365, 1.078326], // 12 meses: IR de 17,5%
+    [0.1365, 249, 360, 1.109921], // 360 dias: IR de 20%
+    [0.1365, 126, 182, 1.117191], // 6 meses: IR de 22,5%
+    [0.1, 20, 29, 1.195933], // 29 dias: IOF de 3% e IR de 22,5%
+    [0.1365, 504, 730, 1.039383], // 24 meses: IR de 15%
+  ])(
+    'CDI %f, %i dias úteis e %i corridos: LCI de 90%% empata com %f',
+    (cdi, du, dc, esperado) => {
+      const pct = percentualCDIEquivalente({
+        cdiAnual: cdi,
+        percentualIsento: 0.9,
+        diasUteis: du,
+        diasCorridos: dc,
+      })
+      expect(pct).toBeCloseTo(esperado, 6)
+      // R$ 50.000: os líquidos empatam no centavo.
+      const lci = 50000 * (fatorDoCDI(cdi, 0.9, du) - 1)
+      expect(Math.abs(50000 * liquido(cdi, pct, du, dc) - lci)).toBeLessThan(
+        0.01,
+      )
+    },
+  )
+
+  it('a regra prática 90 ÷ (1 − IR) paga mais que a LCI', () => {
+    // 360 dias, 249 úteis, IR de 20%: 112,50% do CDI rende 6.113,64
+    // líquidos, contra 6.025,84 da LCI de 90%.
+    const lci = 50000 * (fatorDoCDI(0.1365, 0.9, 249) - 1)
+    const regra = 50000 * liquido(0.1365, 0.9 / 0.8, 249, 360)
+    expect(lci).toBeCloseTo(6025.84, 2)
+    expect(regra).toBeCloseTo(6113.64, 2)
+  })
+})
+
+describe('somarMesesCalendario', () => {
+  it('mantém o dia ou usa o último dia do mês de chegada', () => {
+    const d = parseISODateLocal
+    expect(formatDateISOLocal(somarMesesCalendario(d('2026-12-04'), 12))).toBe(
+      '2027-12-04',
+    )
+    expect(formatDateISOLocal(somarMesesCalendario(d('2027-01-31'), 1))).toBe(
+      '2027-02-28',
+    )
+    expect(formatDateISOLocal(somarMesesCalendario(d('2028-01-31'), 1))).toBe(
+      '2028-02-29',
+    )
+    expect(formatDateISOLocal(somarMesesCalendario(d('2026-08-31'), 1))).toBe(
+      '2026-09-30',
+    )
+    expect(formatDateISOLocal(somarMesesCalendario(d('2026-12-31'), 2))).toBe(
+      '2027-02-28',
+    )
+  })
+})
+
+describe('prazoDaAplicacao', () => {
+  const aplicacao = parseISODateLocal('2026-12-04')
+  const resumo = (prazo) => {
+    const r = prazoDaAplicacao(prazo, aplicacao)
+    return [formatDateISOLocal(r.vencimento), r.diasCorridos, r.diasUteis]
+  }
+
+  it('em meses: data + n meses, dias corridos reais e 21 dias úteis por mês', () => {
+    expect(resumo({ meses: 12 })).toEqual(['2027-12-04', 365, 252])
+    expect(resumo({ meses: 6 })).toEqual(['2027-06-04', 182, 126])
+    expect(resumo({ meses: 1 })).toEqual(['2027-01-04', 31, 21])
   })
 
-  it('inclui o IOF antes de 30 dias', () => {
-    // 29 dias: IOF 3% e IR 22,5%: 90 ÷ (0,97 × 0,775) = 119,7207...
-    expect(taxaBrutaEquivalente(0.9, 29)).toBeCloseTo(1.197207, 6)
+  it('em dias: dias úteis estimados em round(dias × 252/365)', () => {
+    expect(resumo({ dias: 30 })).toEqual(['2027-01-03', 30, 21])
+    expect(resumo({ dias: 360 })).toEqual(['2027-11-29', 360, 249])
+  })
+
+  it('ignora a hora da data da aplicação', () => {
+    const r = prazoDaAplicacao({ meses: 1 }, new Date(2026, 11, 4, 23, 59))
+    expect(formatDateISOLocal(r.aplicacao)).toBe('2026-12-04')
+    expect(r.diasCorridos).toBe(31)
+  })
+
+  it('atravessa o horário de verão sem perder um dia', () => {
+    // Datas de calendário: 365 dias em qualquer fuso.
+    const r = prazoDaAplicacao({ meses: 12 }, parseISODateLocal('2018-10-01'))
+    expect(r.diasCorridos).toBe(365)
+  })
+})
+
+describe('cumprePrazoMinimo', () => {
+  it('6 meses a partir de 04/12/2026 vencem em 04/06/2027, 182 dias', () => {
+    const a = parseISODateLocal('2026-12-04')
+    expect(cumprePrazoMinimo(a, parseISODateLocal('2027-06-03'), 6)).toBe(false)
+    expect(cumprePrazoMinimo(a, parseISODateLocal('2027-06-04'), 6)).toBe(true)
+    expect(
+      cumprePrazoMinimo(a, prazoDaAplicacao({ dias: 181 }, a).vencimento, 6),
+    ).toBe(false)
+    expect(
+      cumprePrazoMinimo(a, prazoDaAplicacao({ dias: 182 }, a).vencimento, 6),
+    ).toBe(true)
+  })
+
+  it('de 31/08, o último dia de fevereiro cumpre 6 meses', () => {
+    const a = parseISODateLocal('2026-08-31')
+    expect(cumprePrazoMinimo(a, parseISODateLocal('2027-02-27'), 6)).toBe(false)
+    expect(cumprePrazoMinimo(a, parseISODateLocal('2027-02-28'), 6)).toBe(true)
+  })
+})
+
+describe('aniversariosPoupanca', () => {
+  const d = parseISODateLocal
+
+  it('conta os aniversários do dia da aplicação; o mês incompleto não rende', () => {
+    expect(aniversariosPoupanca(d('2026-12-04'), d('2027-01-03'))).toBe(0)
+    expect(aniversariosPoupanca(d('2026-12-04'), d('2027-01-04'))).toBe(1)
+    expect(aniversariosPoupanca(d('2026-12-04'), d('2027-12-04'))).toBe(12)
+    expect(aniversariosPoupanca(d('2026-12-04'), d('2027-12-03'))).toBe(11)
+  })
+
+  it.each(['2026-12-29', '2026-12-30', '2026-12-31'])(
+    'aplicação em %s faz aniversário no dia 1º do mês seguinte',
+    (aplicacao) => {
+      expect(aniversariosPoupanca(d(aplicacao), d('2027-01-01'))).toBe(0)
+      expect(aniversariosPoupanca(d(aplicacao), d('2027-01-31'))).toBe(0)
+      expect(aniversariosPoupanca(d(aplicacao), d('2027-02-01'))).toBe(1)
+    },
+  )
+
+  it('aplicação no dia 28 mantém o dia 28, inclusive em fevereiro', () => {
+    expect(aniversariosPoupanca(d('2027-01-28'), d('2027-02-27'))).toBe(0)
+    expect(aniversariosPoupanca(d('2027-01-28'), d('2027-02-28'))).toBe(1)
+  })
+})
+
+describe('custodiaSobreExcedente', () => {
+  const tesouro = (valor) =>
+    custodiaSobreExcedente({
+      valor,
+      fator: 1.1,
+      diasCorridos: 365,
+      taxaAnual: 0.002,
+      isencao: 10000,
+    })
+
+  it('cobra só o excedente sobre R$ 10 mil, dia a dia', () => {
+    // R$ 9.500 a 10% ao ano chegam a 10.450: o saldo passa de R$ 10 mil no
+    // dia 197 e o excedente médio desse trecho paga cerca de R$ 0,21.
+    expect(tesouro(9500)).toBeCloseTo(0.2075, 4)
+    // R$ 10.000: excedente médio de 10.000 × (0,1 ÷ ln 1,1 − 1) ≈ 492
+    expect(tesouro(10000)).toBeCloseTo(0.9869, 4)
+  })
+
+  it('saldo final abaixo da isenção não paga', () => {
+    expect(tesouro(9000)).toBe(0)
   })
 })
 

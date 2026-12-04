@@ -244,7 +244,8 @@
                     >
                   </div>
                   <span id="rfPrazo-help" class="field__hint"
-                    >Até o resgate. Um mês conta 30 dias.</span
+                    >Contado a partir de hoje. Em meses, vence no mesmo dia do
+                    mês.</span
                   >
                 </div>
 
@@ -492,6 +493,19 @@
               líquido é o que fica, e a taxa líquida ao ano é a mesma
               rentabilidade levada a 365 dias.
             </p>
+            <p>
+              <strong>O prazo.</strong> A aplicação é feita hoje. No prazo em
+              meses, o vencimento cai no mesmo dia do mês, n meses depois; se
+              o dia não existir no mês (31 de janeiro mais um mês), vale o
+              último dia dele (28 ou 29 de fevereiro). Os juros contam 21 dias
+              úteis por mês, 252 em 12 meses, a mesma convenção do
+              <a href="../a-vista-vs-parcelado/">À vista ou parcelado</a>. No
+              prazo em dias, os dias úteis são estimados em 252 a cada 365
+              dias corridos. O IR, o IOF e o prazo mínimo da LCI contam sempre
+              os dias corridos reais entre a aplicação e o vencimento: 12
+              meses a partir de hoje dão 365 ou 366 dias, e o IR já cai para
+              17,5%.
+            </p>
             <ul>
               <li>
                 <strong>CDB, RDB e LC pós-fixados:</strong> o percentual do CDI
@@ -509,33 +523,53 @@
                 252</sup>. O campo começa com o IPCA dos últimos 12 meses.
               </li>
               <li>
-                <strong>LCI e LCA:</strong> mesma conta do CDB, sem IR e sem
-                IOF para pessoa física (Lei 11.033/2004, art. 3º).
+                <strong>LCI e LCA:</strong> mesma conta do CDB, sem IR para
+                pessoa física (Lei 11.033/2004, art. 3º, II e IV). O IOF segue
+                outra regra: a LCA tem alíquota zero (Decreto 6.306/2007, art.
+                32, § 2º, V), e a LCI resgatada antes de 30 dias pode pagar
+                IOF. Como as duas exigem pelo menos 6 meses até o vencimento, o
+                IOF não entra na conta.
               </li>
               <li>
                 <strong>Tesouro Selic:</strong> rende a Selic over (série 11
-                do Banco Central, anualizada na base 252), com IR e IOF. A custódia da B3 é de 0,20% ao
-                ano, e no Tesouro Selic só incide no que passar de R$ 10 mil
-                por CPF.
+                do Banco Central, anualizada na base 252), com IR e IOF. A
+                custódia da B3 é de 0,20% ao ano, e no Tesouro Selic só incide
+                no que passar de R$ 10 mil por CPF. A conta cobra a custódia
+                dia a dia sobre o saldo que passa de R$ 10 mil: quem aplica R$
+                9.500 e termina com R$ 10.450 paga só pelos dias acima do
+                limite.
               </li>
               <li>
                 <strong>Poupança:</strong> rende a cada aniversário mensal a
                 TR mais 0,5% ao mês, se a Selic meta estiver acima de 8,5% ao
                 ano, ou 70% da Selic meta mensalizada, nos demais casos (Lei
                 8.177/1991, art. 12, com a redação da Lei 12.703/2012). É
-                isenta de IR. Resgatar antes do aniversário perde o mês.
+                isenta de IR. O aniversário é o dia do mês da aplicação; quem
+                aplica nos dias 29, 30 ou 31 faz aniversário no dia 1º do mês
+                seguinte, pela regra do Banco Central. Resgatar antes do
+                aniversário perde o mês: aplicado em 4 de dezembro, o dinheiro
+                só rende em 4 de janeiro, e 30 dias não bastam.
               </li>
             </ul>
 
             <h2>LCI de X% do CDI equivale a CDB de quanto?</h2>
             <p>
-              Basta dividir a taxa isenta por um menos a alíquota do IR do
-              prazo: CDB equivalente = LCI ÷ (1 − IR). Uma LCI de 90% do CDI
-              por um ano (IR de 17,5%) empata com um CDB de 90 ÷ 0,825 =
-              109,09% do CDI. Em prazos menores que 30 dias, o IOF entra
-              também: LCI ÷ [(1 − IOF) × (1 − IR)]. A divisão é a regra
-              prática do mercado; como o percentual do CDI incide sobre a taxa
-              diária, a diferença exata no líquido fica em centavos.
+              A regra prática do mercado divide a taxa isenta por um menos a
+              alíquota do IR: LCI ÷ (1 − IR). Ela exagera, porque o percentual
+              do CDI incide sobre a taxa de cada dia útil e os juros se
+              compõem. Com o CDI a 13,65%, uma LCI de 90% do CDI por 12 meses
+              (IR de 17,5%) não empata com 90 ÷ 0,825 = 109,09% do CDI, e sim
+              com 107,83%. Em R$ 50 mil, o CDB da regra prática deixaria cerca
+              de R$ 76 a mais que a LCI.
+            </p>
+            <p>
+              A calculadora faz a conta exata. Primeiro, o rendimento da LCI
+              no prazo: L = (1 + d × LCI)<sup>dias úteis</sup> − 1, com d = (1
+              + CDI)<sup>1/252</sup> − 1. Depois, o bruto que sobraria como L
+              depois do IR: G = L ÷ (1 − IR), ou L ÷ [(1 − IOF) × (1 − IR)]
+              abaixo de 30 dias. Por fim, o percentual p tal que (1 + d ×
+              p)<sup>dias úteis</sup> = 1 + G. Esse CDB deixa o mesmo líquido
+              que a LCI, no centavo.
             </p>
           </div>
 
@@ -722,16 +756,16 @@
                 mudam a cada reunião do Copom e a cada mês.
               </li>
               <li>
-                <strong>Dias corridos e dias úteis.</strong> O IR, o IOF e a
-                poupança contam dias corridos. Os juros do CDI, do prefixado e
-                da Selic contam dias úteis, estimados em 252 a cada 365 dias.
-                Os feriados do período mudam o número real em um ou dois dias.
-                No prazo em meses, cada mês vale 30 dias.
+                <strong>Dias úteis por convenção.</strong> Os juros do CDI, do
+                prefixado e da Selic contam 21 dias úteis por mês ou, no prazo
+                em dias, 252 a cada 365 dias corridos. O calendário real de
+                feriados muda o número em um ou dois dias. O IR, o IOF, a
+                poupança e o prazo mínimo da LCI usam as datas reais.
               </li>
               <li>
                 <strong>Tesouro Selic aproximado.</strong> O título rende a
                 Selic over, sem o ágio ou deságio do preço de mercado. A
-                custódia sai do saldo médio e não abate a base do IR.
+                custódia não abate a base do IR.
               </li>
               <li>
                 <strong>Aporte único.</strong> A comparação usa um valor só,
@@ -744,8 +778,10 @@
                 sem correção por índice de preços precisam de pelo menos 6
                 meses até o vencimento; com índice de preços, 12 meses na LCA
                 e na LCI atualizada anualmente, e 36 meses na LCI atualizada
-                mensalmente (Resoluções CMN 5.119/2024 e 5.215/2025). Abaixo de
-                6 meses, a LCI fica fora da disputa.
+                mensalmente (Resoluções CMN 5.119/2024 e 5.215/2025). Os 6
+                meses são de calendário: aplicada em 4 de dezembro de 2026, a
+                LCI vence a partir de 4 de junho de 2027, 182 dias depois.
+                Abaixo disso, ela fica fora da disputa.
               </li>
               <li>
                 <strong>FGC.</strong> CDB, RDB, LC, LCI, LCA e poupança têm a

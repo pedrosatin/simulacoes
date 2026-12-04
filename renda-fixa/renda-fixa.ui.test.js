@@ -54,12 +54,26 @@ describe('Renda fixa UI', () => {
   let originalFetch
 
   beforeEach(() => {
+    // Só o Date é falso: a aplicação acontece "hoje", em 04/12/2026.
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 4, 10, 30),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'queueMicrotask',
+        'nextTick',
+      ],
+    })
     limparCacheBCB()
     originalFetch = global.fetch
     warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
   afterEach(() => {
+    jest.useRealTimers()
     global.fetch = originalFetch
     warnSpy.mockRestore()
   })
@@ -97,7 +111,8 @@ describe('Renda fixa UI', () => {
 
   it('compara as seis aplicações e aponta a melhor', async () => {
     await abrirPagina(jest.fn(() => Promise.reject(new Error('offline'))))
-    // R$ 10.000,00 (a máscara lê centavos) por 12 meses = 360 dias
+    // R$ 10.000,00 (a máscara lê centavos) por 12 meses: de 04/12/2026 a
+    // 04/12/2027, 365 dias corridos e 252 úteis.
     preencher({ valor: '1000000', prazo: '12' })
     submeter()
 
@@ -107,8 +122,12 @@ describe('Renda fixa UI', () => {
     expect(document.querySelectorAll('#rfResumo tr')).toHaveLength(6)
     expect(document.querySelectorAll('#rfDetalhe tr')).toHaveLength(6)
     expect(text('rfMelhorNome')).not.toBe('')
-    expect(text('rfAliquotas')).toBe('IR de 20,0% no prazo, sem IOF.')
-    expect(text('rfEquivalencia')).toContain('112,50% do CDI')
+    expect(text('rfPrazoResumo')).toBe(
+      '365 dias corridos, de 04/12/2026 a 04/12/2027, e 252 dias úteis',
+    )
+    expect(text('rfAliquotas')).toBe('IR de 17,5% no prazo, sem IOF.')
+    // CDI de referência de 13,65%: a LCI de 90% empata com 107,83% do CDI.
+    expect(text('rfEquivalencia')).toContain('107,83% do CDI')
   })
 
   it('em dias, abaixo de 30 mostra o IOF e tira a LCI da disputa', async () => {
@@ -125,6 +144,33 @@ describe('Renda fixa UI', () => {
     expect(ultima.classList.contains('is-zero')).toBe(true)
     expect(ultima.textContent).toContain('Prazo mínimo de 6 meses')
     expect(text('rfMelhorNome')).not.toBe('LCI ou LCA')
+  })
+
+  it('recusa valor negativo antes da máscara e marca o campo', async () => {
+    await abrirPagina(jest.fn(() => Promise.reject(new Error('offline'))))
+    const input = document.getElementById('rfValor')
+    const erro = document.getElementById('rfError')
+    preencher({ valor: '-50.000,00', prazo: '12' })
+
+    // A máscara não roda: o sinal fica visível e o erro aparece já.
+    expect(input.value).toBe('-50.000,00')
+    expect(erro.hidden).toBe(false)
+    expect(erro.textContent).toBe('O valor não pode ser negativo.')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(input.classList.contains('error')).toBe(true)
+
+    submeter()
+    expect(erro.textContent).toBe('O valor não pode ser negativo.')
+    expect(document.activeElement).toBe(input)
+    expect(document.getElementById('rfResults').style.display).toBe('none')
+
+    // Corrigido o valor, o erro e a marca saem.
+    preencher({ valor: '5000000', prazo: '12' })
+    expect(input.value).toBe('50.000,00')
+    expect(erro.hidden).toBe(true)
+    expect(input.hasAttribute('aria-invalid')).toBe(false)
+    submeter()
+    expect(document.getElementById('rfResults').style.display).toBe('block')
   })
 
   it('mostra o erro de validação e não calcula', async () => {

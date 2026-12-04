@@ -1,19 +1,25 @@
 const {
   REFERENCIA,
-  prazoEmDias,
+  prazoDoFormulario,
   simularRendaFixa,
   validarEntrada,
   buscarTaxas,
   textoEquivalencia,
 } = require('./renda-fixa.js')
 const { limparCacheBCB } = require('../js/financeiro.js')
+const { parseISODateLocal } = require('../js/utils.js')
+
+// Data fixa da aplicação: as contas não dependem do dia em que o teste roda.
+const APLICACAO = parseISODateLocal('2026-12-04')
 
 // Cenário das contas à mão: R$ 10.000, CDI, Selic over e prefixado de 10%
-// ao ano. Com 365 dias corridos, a conta usa 252 dias úteis, um ano exato
-// na base 252: tudo que rende 10% ao ano dá R$ 1.000 brutos.
+// ao ano, aplicados em 04/12/2026. Com 365 dias corridos, a conta usa 252
+// dias úteis, um ano exato na base 252: tudo que rende 10% ao ano dá
+// R$ 1.000 brutos.
 const BASE = {
   valor: 10000,
-  dias: 365,
+  prazo: { dias: 365 },
+  dataAplicacao: APLICACAO,
   cdi: 0.1,
   selicMeta: 0.1,
   selicOver: 0.1,
@@ -27,12 +33,23 @@ const BASE = {
 
 const produto = (resultado, id) => resultado.produtos.find((p) => p.id === id)
 
-describe('prazoEmDias', () => {
-  it('conta 30 dias por mês', () => {
-    expect(prazoEmDias(6, 'meses')).toBe(180)
-    expect(prazoEmDias(7, 'meses')).toBe(210)
-    expect(prazoEmDias(45, 'dias')).toBe(45)
-    expect(prazoEmDias('', 'dias')).toBe(0)
+describe('prazoDoFormulario', () => {
+  it('devolve meses ou dias inteiros', () => {
+    expect(prazoDoFormulario('6', 'meses')).toEqual({ meses: 6 })
+    expect(prazoDoFormulario(45, 'dias')).toEqual({ dias: 45 })
+    expect(prazoDoFormulario('', 'dias')).toEqual({ dias: 0 })
+  })
+})
+
+describe('simularRendaFixa: 12 meses a partir de 04/12/2026', () => {
+  const r = simularRendaFixa({ ...BASE, prazo: { meses: 12 } })
+
+  it('vence em 04/12/2027: 365 dias corridos, 252 úteis, IR de 17,5%', () => {
+    expect(r.dias).toBe(365)
+    expect(r.diasUteis).toBe(252)
+    expect(r.aliquotaIR).toBe(0.175)
+    expect(r.aniversarios).toBe(12)
+    expect(produto(r, 'cdb').bruto).toBeCloseTo(1000, 8)
   })
 })
 
@@ -82,18 +99,27 @@ describe('simularRendaFixa: 1 ano, contas à mão', () => {
     expect(lci.disponivel).toBe(true)
   })
 
-  it('Tesouro Selic: custódia de 0,20% só sobre o saldo médio acima de R$ 10 mil', () => {
-    // Saldo médio = 10.000 + 1.000 ÷ 2 = 10.500; excedente 500;
-    // custódia = 0,002 × 365/365 × 500 = 1,00. Líquido = 1.000 − 175 − 1.
+  it('Tesouro Selic: custódia de 0,20% ao ano só sobre o excedente de R$ 10 mil', () => {
+    // Dia a dia, sobre 10.000 × 1,1^(t/365) − 10.000: excedente médio de
+    // 10.000 × (0,1 ÷ ln 1,1 − 1) ≈ 492,1, custódia ≈ 0,9869.
     const tesouro = produto(r, 'tesouro')
     expect(tesouro.bruto).toBeCloseTo(1000, 8)
     expect(tesouro.ir).toBeCloseTo(175, 8)
-    expect(tesouro.custodia).toBeCloseTo(1, 8)
-    expect(tesouro.liquido).toBeCloseTo(824, 8)
+    expect(tesouro.custodia).toBeCloseTo(0.9869, 4)
+    expect(tesouro.liquido).toBeCloseTo(825 - 0.9869, 4)
   })
 
-  it('Tesouro Selic até R$ 10 mil de saldo médio não paga custódia', () => {
-    // 9.000 aplicados, 900 brutos: saldo médio de 9.450.
+  it('Tesouro Selic que passa de R$ 10 mil no meio do prazo paga o excedente', () => {
+    // R$ 9.500 chegam a 10.450; o saldo passa de R$ 10 mil no dia 197.
+    const tesouro = produto(
+      simularRendaFixa({ ...BASE, valor: 9500 }),
+      'tesouro',
+    )
+    expect(tesouro.custodia).toBeCloseTo(0.21, 2)
+  })
+
+  it('Tesouro Selic que termina abaixo de R$ 10 mil não paga custódia', () => {
+    // 9.000 aplicados chegam a 9.900.
     const tesouro = produto(
       simularRendaFixa({ ...BASE, valor: 9000 }),
       'tesouro',
@@ -112,8 +138,18 @@ describe('simularRendaFixa: 1 ano, contas à mão', () => {
   it('aponta a LCI como melhor e calcula a equivalência', () => {
     // LCI: 895,67 líquidos, contra 825 do CDB e 824 do Tesouro.
     expect(r.melhor.id).toBe('lci')
-    // 90% ÷ (1 − 0,175) = 109,0909% do CDI
-    expect(r.equivalencia.cdbPct).toBeCloseTo(1.090909, 6)
+    // Exato: 108,1410% do CDI, abaixo da regra prática 90 ÷ 0,825 = 109,09%
+    expect(r.equivalencia.cdbPct).toBeCloseTo(1.08141, 5)
+  })
+
+  it('o CDB equivalente deixa o mesmo líquido da LCI, no centavo', () => {
+    const empate = simularRendaFixa({
+      ...BASE,
+      cdbPct: r.equivalencia.cdbPct,
+    })
+    expect(
+      Math.abs(produto(empate, 'cdb').liquido - produto(empate, 'lci').liquido),
+    ).toBeLessThan(0.01)
   })
 })
 
@@ -130,7 +166,7 @@ describe('simularRendaFixa: fronteiras do IR', () => {
   ])(
     '%i dias: %i dias úteis, bruto %f, IR de %f',
     (dias, du, bruto, aliquota) => {
-      const r = simularRendaFixa({ ...BASE, dias })
+      const r = simularRendaFixa({ ...BASE, prazo: { dias } })
       const pre = produto(r, 'prefixado')
       expect(r.diasUteis).toBe(du)
       expect(r.aliquotaIR).toBe(aliquota)
@@ -142,8 +178,14 @@ describe('simularRendaFixa: fronteiras do IR', () => {
   )
 
   it('361 dias rende o mesmo bruto que 360 e paga menos IR', () => {
-    const a = produto(simularRendaFixa({ ...BASE, dias: 360 }), 'prefixado')
-    const b = produto(simularRendaFixa({ ...BASE, dias: 361 }), 'prefixado')
+    const a = produto(
+      simularRendaFixa({ ...BASE, prazo: { dias: 360 } }),
+      'prefixado',
+    )
+    const b = produto(
+      simularRendaFixa({ ...BASE, prazo: { dias: 361 } }),
+      'prefixado',
+    )
     expect(b.liquido - a.liquido).toBeCloseTo(987.526 * 0.025, 3)
   })
 })
@@ -153,7 +195,10 @@ describe('simularRendaFixa: fronteira do IOF', () => {
     // du = 20; bruto = 10.000 × (1,1^(20/252) − 1) = 75,9298
     // IOF = 3% × 75,9298 = 2,2779; IR = 22,5% × 73,6519 = 16,5717
     // líquido = 57,0802
-    const pre = produto(simularRendaFixa({ ...BASE, dias: 29 }), 'prefixado')
+    const pre = produto(
+      simularRendaFixa({ ...BASE, prazo: { dias: 29 } }),
+      'prefixado',
+    )
     expect(pre.bruto).toBeCloseTo(75.9298, 4)
     expect(pre.iof).toBeCloseTo(2.2779, 4)
     expect(pre.ir).toBeCloseTo(16.5717, 4)
@@ -162,7 +207,10 @@ describe('simularRendaFixa: fronteira do IOF', () => {
 
   it('30 dias: sem IOF', () => {
     // du = 21; bruto = 10.000 × (1,1^(1/12) − 1) = 79,7414; IR 22,5%
-    const pre = produto(simularRendaFixa({ ...BASE, dias: 30 }), 'prefixado')
+    const pre = produto(
+      simularRendaFixa({ ...BASE, prazo: { dias: 30 } }),
+      'prefixado',
+    )
     expect(pre.bruto).toBeCloseTo(79.7414, 4)
     expect(pre.iof).toBe(0)
     expect(pre.liquido).toBeCloseTo(79.7414 * 0.775, 4)
@@ -170,7 +218,7 @@ describe('simularRendaFixa: fronteira do IOF', () => {
 
   it('poupança não paga IOF e, antes do primeiro aniversário, não rende', () => {
     const poupanca = produto(
-      simularRendaFixa({ ...BASE, dias: 29 }),
+      simularRendaFixa({ ...BASE, prazo: { dias: 29 } }),
       'poupanca',
     )
     expect(poupanca.bruto).toBe(0)
@@ -180,10 +228,10 @@ describe('simularRendaFixa: fronteira do IOF', () => {
 
 describe('simularRendaFixa: poupança nos dois regimes', () => {
   it('Selic meta de 13,75% e TR de 0,1388%: 0,6395% ao mês', () => {
-    // 6 meses (180 dias): 10.000 × (1,00639494^6 − 1) = 389,8832
+    // 6 meses: 10.000 × (1,00639494^6 − 1) = 389,8832
     const r = simularRendaFixa({
       ...BASE,
-      dias: 180,
+      prazo: { meses: 6 },
       selicMeta: 0.1375,
       tr: 0.001388,
     })
@@ -196,24 +244,49 @@ describe('simularRendaFixa: poupança nos dois regimes', () => {
 
   it('Selic meta de 2% e TR zero: 0,1159% ao mês', () => {
     // 12 meses: 10.000 × (1,014^(12/12) − 1) = 140,00 — 70% de 2% ao ano
-    const r = simularRendaFixa({ ...BASE, dias: 360, selicMeta: 0.02 })
+    const r = simularRendaFixa({
+      ...BASE,
+      prazo: { meses: 12 },
+      selicMeta: 0.02,
+    })
     expect(produto(r, 'poupanca').bruto).toBeCloseTo(140, 8)
   })
 })
 
-describe('simularRendaFixa: prazo mínimo da LCI', () => {
-  it('abaixo de 180 dias a LCI fica indisponível e fora do melhor', () => {
-    // Com 179 dias, a LCI de 90% ganharia do CDB de 100% (IR de 22,5%),
-    // mas não pode ser emitida.
-    const r = simularRendaFixa({ ...BASE, dias: 179 })
-    expect(produto(r, 'lci').disponivel).toBe(false)
-    expect(r.melhor.id).not.toBe('lci')
+describe('simularRendaFixa: poupança nos aniversários reais', () => {
+  it('de 04/12/2026, 30 dias (03/01/2027) não rendem; 31 dias rendem 1 mês', () => {
+    const trinta = simularRendaFixa({ ...BASE, prazo: { dias: 30 } })
+    expect(trinta.aniversarios).toBe(0)
+    expect(produto(trinta, 'poupanca').bruto).toBe(0)
+    const trintaEUm = simularRendaFixa({ ...BASE, prazo: { dias: 31 } })
+    expect(trintaEUm.aniversarios).toBe(1)
+    expect(produto(trintaEUm, 'poupanca').bruto).toBeCloseTo(50, 8)
   })
 
-  it('a partir de 180 dias volta a contar', () => {
-    const r = simularRendaFixa({ ...BASE, dias: 180 })
-    expect(produto(r, 'lci').disponivel).toBe(true)
-    expect(r.melhor.id).toBe('lci')
+  it('aplicação em 30/01 faz aniversário em 1º/02 e rende em 1º/03', () => {
+    const dataAplicacao = parseISODateLocal('2027-01-30')
+    const r = (dias) =>
+      simularRendaFixa({ ...BASE, dataAplicacao, prazo: { dias } })
+    // 30/01 + 29 dias = 28/02; + 30 dias = 1º/03
+    expect(r(29).aniversarios).toBe(0)
+    expect(r(30).aniversarios).toBe(1)
+  })
+})
+
+describe('simularRendaFixa: prazo mínimo da LCI (6 meses de calendário)', () => {
+  // De 04/12/2026, 6 meses vencem em 04/06/2027: 182 dias.
+  it.each([
+    [{ dias: 180 }, false],
+    [{ dias: 181 }, false],
+    [{ dias: 182 }, true],
+    [{ meses: 5 }, false],
+    [{ meses: 6 }, true],
+  ])('%o: disponível = %s', (prazo, disponivel) => {
+    const r = simularRendaFixa({ ...BASE, prazo })
+    expect(produto(r, 'lci').disponivel).toBe(disponivel)
+    // Com IR de 22,5%, a LCI de 90% ganharia do CDB de 100%: só concorre
+    // quando pode ser emitida.
+    expect(r.melhor.id === 'lci').toBe(disponivel)
   })
 })
 
@@ -223,17 +296,17 @@ describe('textoEquivalencia', () => {
     // Intl usa espaço normal no percentual; normaliza por garantia
     const texto = (pct) => textoEquivalencia(r, pct).replace(/\s/g, ' ')
     expect(texto(1)).toBe(
-      'LCI ou LCA de 90% do CDI rende o mesmo, em 365 dias, que um CDB de 109,09% do CDI. O seu CDB, de 100%, paga menos.',
+      'LCI ou LCA de 90% do CDI deixa o mesmo líquido, em 365 dias, que um CDB de 108,14% do CDI. O seu CDB, de 100%, paga menos.',
     )
     expect(texto(1.2)).toContain('O seu CDB, de 120%, paga mais.')
-    expect(texto(0.9 / 0.825)).toContain('O seu CDB empata.')
+    expect(texto(r.equivalencia.cdbPct)).toContain('O seu CDB empata.')
   })
 })
 
 describe('validarEntrada', () => {
   const ok = {
     valor: 1000,
-    dias: 365,
+    prazo: { meses: 12 },
     cdbPct: 100,
     prefixado: 13,
     ipcaReal: 7,
@@ -242,21 +315,48 @@ describe('validarEntrada', () => {
   }
 
   it('aceita dados válidos', () => {
-    expect(validarEntrada(ok)).toBe('')
+    expect(validarEntrada(ok)).toBeNull()
   })
 
   it.each([
-    [{ valor: 0 }, 'Informe o valor a aplicar.'],
-    [{ valor: 2e9 }, 'Use um valor de até R$ 1 bilhão.'],
-    [{ dias: 0 }, 'Informe o prazo, de pelo menos 1 dia.'],
-    [{ dias: 11000 }, 'Use um prazo de até 30 anos.'],
-    [{ cdbPct: 0 }, 'O CDB precisa render entre 0% e 300% do CDI.'],
-    [{ lciPct: 400 }, 'A LCI precisa render entre 0% e 300% do CDI.'],
-    [{ prefixado: -1 }, 'Use uma taxa prefixada entre 0% e 100% ao ano.'],
-    [{ ipcaReal: 60 }, 'Use uma taxa real entre −10% e 50% ao ano.'],
-    [{ ipca: -30 }, 'Use um IPCA projetado entre −20% e 100% ao ano.'],
-  ])('recusa %o', (troca, mensagem) => {
-    expect(validarEntrada({ ...ok, ...troca })).toBe(mensagem)
+    [{ valor: -50000 }, 'rfValor', 'O valor não pode ser negativo.'],
+    [{ valor: 0 }, 'rfValor', 'Informe o valor a aplicar.'],
+    [{ valor: 2e9 }, 'rfValor', 'Use um valor de até R$ 1 bilhão.'],
+    [
+      { prazo: { dias: 0 } },
+      'rfPrazo',
+      'Informe o prazo, de pelo menos 1 dia.',
+    ],
+    [
+      { prazo: { meses: 0 } },
+      'rfPrazo',
+      'Informe o prazo, de pelo menos 1 mês.',
+    ],
+    [{ prazo: { dias: 11000 } }, 'rfPrazo', 'Use um prazo de até 30 anos.'],
+    [{ prazo: { meses: 361 } }, 'rfPrazo', 'Use um prazo de até 30 anos.'],
+    [{ cdbPct: 0 }, 'rfCdbPct', 'O CDB precisa render entre 0% e 300% do CDI.'],
+    [
+      { lciPct: 400 },
+      'rfLciPct',
+      'A LCI precisa render entre 0% e 300% do CDI.',
+    ],
+    [
+      { prefixado: -1 },
+      'rfPrefixado',
+      'Use uma taxa prefixada entre 0% e 100% ao ano.',
+    ],
+    [
+      { ipcaReal: 60 },
+      'rfIpcaReal',
+      'Use uma taxa real entre −10% e 50% ao ano.',
+    ],
+    [
+      { ipca: -30 },
+      'rfIpca',
+      'Use um IPCA projetado entre −20% e 100% ao ano.',
+    ],
+  ])('recusa %o', (troca, campo, mensagem) => {
+    expect(validarEntrada({ ...ok, ...troca })).toEqual({ campo, mensagem })
   })
 })
 
