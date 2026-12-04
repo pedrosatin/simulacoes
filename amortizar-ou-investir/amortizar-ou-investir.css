@@ -1,0 +1,54 @@
+/* Amortizar ou investir: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* Taxa e período lado a lado: o select tem a largura do texto. */
+.rate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  gap: var(--space-3);
+}
+
+/* A prévia da taxa pode quebrar linha: .num sozinho não deixaria. */
+.rate-preview {
+  white-space: normal;
+}
+
+/* A manchete é o título do cartão. */
+.result__verdict--headline {
+  text-wrap: balance;
+}
+
+/* A coluna do caminho que vence fica em destaque. */
+.comparison .is-best {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.comparison thead .is-best {
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-1);
+  text-underline-offset: 0.3em;
+}
+
+/* Três colunas de valores: em telas estreitas, letra menor e sem respiro
+   extra entre as colunas. */
+@media (max-width: 479px) {
+  .comparison th,
+  .comparison td {
+    font-size: var(--text-xs);
+  }
+
+  .comparison th:not(:last-child),
+  .comparison td:not(:last-child) {
+    padding-right: var(--space-2);
+  }
+
+  .comparison thead th {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .comparison .ledger__note {
+    font-size: var(--text-xs);
+  }
+}
