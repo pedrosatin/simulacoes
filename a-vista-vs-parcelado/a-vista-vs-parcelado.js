@@ -177,9 +177,12 @@ const FinancialCalculator = {
     return principal * Math.pow(1 + monthlyRate, months)
   },
 
-  // Taxa anual (%) da aplicação: CDI × percentual do CDI
+  // Taxa anual (%) equivalente da aplicação que rende cdiPercent do CDI.
+  // O percentual incide sobre a taxa diária do CDI (taxaMensalDoCDI), então
+  // 120% de 13,65% dá 16,5950% a.a., e não 13,65 × 1,2 = 16,38%.
   applicationAnnualRate(cdiRate, cdiPercent) {
-    return (cdiRate * cdiPercent) / 100
+    const monthly = taxaMensalDoCDI(cdiRate / 100, cdiPercent / 100)
+    return (Math.pow(1 + monthly, 12) - 1) * 100
   },
 
   // Custo do pagamento à vista: o valor pago hoje
@@ -226,9 +229,13 @@ const FinancialCalculator = {
   },
 
   // Antecipação das últimas `count` parcelas no mês `month` pelo valor
-  // `offer`. Compara a oferta com o quanto precisaria estar aplicado naquele
-  // mês para pagar essas parcelas no vencimento, e monta o plano completo:
-  // as parcelas mantidas mais a oferta, tudo trazido para hoje.
+  // `offer`. Os dois planos são comparados na mesma origem, hoje, cada um
+  // com uma aplicação única feita hoje:
+  // - manter: aplicar hoje o que paga todas as parcelas no vencimento;
+  // - antecipar: aplicar hoje o que paga as parcelas mantidas mais o que
+  //   rende `offer` líquido no mês `month`.
+  // Medir as parcelas antecipadas a partir do mês da antecipação reiniciaria
+  // o prazo do IR regressivo e podia recomendar o plano mais caro.
   calculateAnticipation({
     productValue,
     installments,
@@ -247,32 +254,48 @@ const FinancialCalculator = {
     )
     const kept = flows.slice(0, installments - count)
     const anticipated = flows.slice(installments - count)
+    const opts = { isento }
 
-    const needed = valorPresenteLiquido(anticipated, monthlyRate, {
-      isento,
-      mesBase: month,
-    })
-    // Fluxos medidos a partir do mês da antecipação
+    // Hoje: o que paga as parcelas antecipadas no vencimento, e o que vira
+    // `offer` no mês da antecipação
+    const anticipatedToday = valorPresenteLiquido(
+      anticipated,
+      monthlyRate,
+      opts,
+    )
+    const offerToday = valorAplicarHoje(offer, monthlyRate, month, opts)
+    const keptToday = valorPresenteLiquido(kept, monthlyRate, opts)
+
+    const keepCost = keptToday + anticipatedToday
+    const planCost = keptToday + offerToday
+
+    // Ponto de equilíbrio: a oferta no mês `month` que custa hoje o mesmo
+    // que manter as parcelas. 1 ÷ valorAplicarHoje(1, ...) é o fator
+    // 1 + ((1 + i)^m − 1)(1 − IR(m)).
+    const breakEven =
+      anticipatedToday / valorAplicarHoje(1, monthlyRate, month, opts)
+
+    // Taxas, só para informar: o juro mensal do desconto e o da oferta de
+    // equilíbrio, com as parcelas medidas do mês da antecipação. Como o
+    // valor presente cai quando a taxa sobe, offer < breakEven equivale a
+    // impliedRate > breakEvenRate: as taxas concordam com o veredito.
     const fromMonth = anticipated.map((f) => ({
       valor: f.valor,
       mes: f.mes - month,
     }))
     const impliedRate = taxaImplicita(fromMonth, offer)
-    const netYieldRate = taxaImplicita(fromMonth, needed)
-
-    const planCost =
-      valorPresenteLiquido(kept, monthlyRate, { isento }) +
-      valorAplicarHoje(offer, monthlyRate, month, { isento })
+    const breakEvenRate = taxaImplicita(fromMonth, breakEven)
 
     return {
       firstNumber: installments - count + 1,
       lastNumber: installments,
       offer,
-      needed,
-      worthIt: offer < needed,
-      savings: Math.abs(needed - offer),
+      breakEven,
+      worthIt: planCost < keepCost,
+      savings: Math.abs(keepCost - planCost),
       impliedRate,
-      netYieldRate,
+      breakEvenRate,
+      keepCost,
       planCost,
     }
   },
@@ -793,15 +816,19 @@ const SimulationController = {
     }
   },
 
-  // Bloco da antecipação: oferta, valor que paga no vencimento, taxas e
-  // o plano completo contra o à vista. Some quando não há antecipação.
+  // Bloco da antecipação: oferta, ponto de equilíbrio, taxas e o plano
+  // completo contra o à vista. Some quando não há antecipação.
   displayAnticipation(result, cashResult, { anticipationMonth }) {
     if (!elements.anticipationResult) return
     elements.anticipationResult.hidden = !result
     if (!result) return
 
     const money = Utils.formatCurrency
-    const rate = (r) => `${Utils.formatPercent(r * 100)} a.m.`
+    // Sem raiz entre −90% e o teto (desconto absurdo ou oferta acima de
+    // tudo), a taxa não tem número que faça sentido
+    const hasRate = (r) => Number.isFinite(r)
+    const rate = (r) =>
+      hasRate(r) ? `${Utils.formatPercent(r * 100)} a.m.` : 'fora da escala'
     const range =
       result.firstNumber === result.lastNumber
         ? `parcela ${result.lastNumber}`
@@ -814,10 +841,10 @@ const SimulationController = {
     elements.anticipationCaption.textContent = `Antecipação, ${range}`
     elements.anticipationOffer.textContent = money(result.offer)
     elements.anticipationOfferNote.textContent = `pago ${when}`
-    elements.anticipationNeeded.textContent = money(result.needed)
-    elements.anticipationNeededNote.textContent = `aplicado ${when}`
+    elements.anticipationNeeded.textContent = money(result.breakEven)
+    elements.anticipationNeededNote.textContent = `vale a pena se o app cobrar menos de ${money(result.breakEven)}`
     elements.anticipationRate.textContent = rate(result.impliedRate)
-    elements.anticipationYield.textContent = rate(result.netYieldRate)
+    elements.anticipationYield.textContent = rate(result.breakEvenRate)
     elements.planCost.textContent = money(result.planCost)
 
     const planDiff = result.planCost - cashResult.effectiveCost
@@ -826,9 +853,14 @@ const SimulationController = {
         ? 'igual ao à vista'
         : `${money(Math.abs(planDiff))} ${planDiff > 0 ? 'acima' : 'abaixo'} do à vista`
 
+    const rates =
+      hasRate(result.impliedRate) && hasRate(result.breakEvenRate)
+        ? ` O desconto equivale a ${rate(result.impliedRate)}, ${result.worthIt ? 'mais' : 'menos'} que os ${rate(result.breakEvenRate)} do ponto de equilíbrio.`
+        : ' O desconto é tão grande que não tem taxa mensal que o represente.'
+
     elements.anticipationVerdict.textContent = result.worthIt
-      ? `Antecipar vale a pena: o desconto equivale a ${rate(result.impliedRate)}, mais que os ${rate(result.netYieldRate)} líquidos da aplicação. A oferta custa ${money(result.savings)} a menos que deixar o dinheiro aplicado.`
-      : `Melhor manter as parcelas: o desconto equivale a ${rate(result.impliedRate)}, menos que os ${rate(result.netYieldRate)} líquidos da aplicação. Aplicado, ${money(result.needed)} pagam essas parcelas, ${money(result.savings)} a menos que a oferta.`
+      ? `Antecipar vale a pena: o plano com antecipação custa ${money(result.savings)} a menos hoje do que manter as parcelas. Vale enquanto o app cobrar menos de ${money(result.breakEven)}.${rates}`
+      : `Melhor manter as parcelas: antecipar custa ${money(result.savings)} a mais hoje. Só vale a pena se o app cobrar menos de ${money(result.breakEven)}.${rates}`
   },
 }
 

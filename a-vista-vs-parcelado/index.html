@@ -489,7 +489,7 @@
                     </tr>
                     <tr>
                       <th scope="row">
-                        Aplicado, paga no vencimento
+                        Ponto de equilíbrio
                         <span id="anticipationNeededNote" class="ledger__note"></span>
                       </th>
                       <td id="anticipationNeeded"></td>
@@ -499,7 +499,7 @@
                       <td id="anticipationRate"></td>
                     </tr>
                     <tr>
-                      <th scope="row">Rendimento líquido da aplicação</th>
+                      <th scope="row">Taxa do ponto de equilíbrio</th>
                       <td id="anticipationYield"></td>
                     </tr>
                   </tbody>
@@ -581,10 +581,18 @@
             </table>
             <p>
               A tabela é a da Lei 11.033/2004. Numa aplicação isenta, como LCI
-              e LCA, o imposto é zero e a conta usa só a taxa. A taxa vem do
-              CDI anual publicado pelo Banco Central (série 4389) vezes o
-              percentual que a aplicação rende. Se a consulta falhar, a página
-              usa um CDI de referência e avisa na linha do CDI.
+              e LCA, o imposto é zero e a conta usa só a taxa. A taxa parte do
+              CDI anual publicado pelo Banco Central (série 4389). Se a
+              consulta falhar, a página usa um CDI de referência e avisa na
+              linha do CDI.
+            </p>
+            <p>
+              O percentual do CDI incide sobre a taxa de cada dia útil, como
+              na metodologia do DI da B3, e não sobre a taxa anual. A taxa
+              diária é d = (1 + CDI)<sup>1/252</sup> − 1, e a do mês, com 21
+              dias úteis, é i = (1 + d × percentual)<sup>21</sup> − 1. Por
+              isso 120% de um CDI de 13,65% rendem 16,60% ao ano, e não
+              16,38%.
             </p>
             <p>
               Com a primeira parcela no ato, ela sai do bolso hoje e as outras
@@ -594,15 +602,27 @@
             <h2>Antecipar parcelas</h2>
             <p>
               Alguns apps oferecem desconto para quitar as últimas parcelas
-              antes. A calculadora compara o valor com desconto com o quanto
-              precisaria estar aplicado naquele mês para pagar essas parcelas
-              no vencimento, pela mesma conta. Se a oferta custa menos,
-              antecipar vale a pena.
+              antes. A calculadora compara os dois planos pelo custo hoje, com
+              o dinheiro aplicado de uma vez hoje. Mantendo as parcelas, é
+              preciso aplicar o que paga todas elas no vencimento. Antecipando
+              no mês m pelo valor L, é preciso aplicar o que paga as parcelas
+              mantidas mais o que vira L no mês m, já sem o IR desse prazo. O
+              plano mais barato hoje vence.
             </p>
             <p>
-              A taxa implícita é o juro mensal que o desconto representa. Ela
-              é comparada com o rendimento líquido da aplicação, já sem o IR:
-              se o desconto rende mais, antecipe.
+              O ponto de equilíbrio é o valor de L em que os dois planos
+              empatam: o custo hoje das parcelas antecipadas vezes
+              1 + ((1 + i)<sup>m</sup> − 1) × (1 − IR). Se o app cobrar menos
+              que isso, antecipar vale a pena. Contar o prazo das parcelas a
+              partir do mês da antecipação daria outro número, porque o
+              dinheiro já estaria aplicado desde hoje e o IR regressivo não
+              recomeça.
+            </p>
+            <p>
+              A taxa implícita é o juro mensal que o desconto representa, e a
+              taxa do ponto de equilíbrio é a mesma conta com o valor de
+              equilíbrio. Elas servem de referência: quando a primeira é maior,
+              a oferta está abaixo do equilíbrio.
             </p>
           </div>
         </section>
