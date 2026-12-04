@@ -23,12 +23,21 @@
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition:
+    color var(--duration-state) ease,
+    border-color var(--duration-state) ease,
+    transform var(--duration-press) var(--ease-out);
 }
 
-.tab-button:hover {
-  color: #ffffff;
-  border-color: #667eea;
+.tab-button:active {
+  transform: scale(var(--press-scale));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tab-button:hover {
+    color: #ffffff;
+    border-color: #667eea;
+  }
 }
 
 .tab-button.active {
@@ -43,7 +52,7 @@
 
 .tab-content.active {
   display: block;
-  animation: slideIn 0.4s ease-out;
+  animation: slideIn var(--duration-enter) var(--ease-out);
 }
 
 /* ===== DESCRIÇÕES DE SEÇÃO ===== */
@@ -213,7 +222,10 @@
   border-radius: 12px;
   padding: 22px;
   text-align: center;
-  transition: all 0.3s ease;
+  transition:
+    border-color var(--duration-state) ease,
+    background-color var(--duration-state) ease,
+    box-shadow var(--duration-state) ease;
 }
 
 .compare-result-card.winner {

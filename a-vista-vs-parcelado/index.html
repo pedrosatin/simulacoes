@@ -37,7 +37,7 @@
     <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/" />
     
     <!-- Additional SEO -->
-    <meta name="theme-color" content="#1a1a2e" />
+    <meta name="theme-color" content="#0f0f0f" />
     <meta name="msapplication-TileColor" content="#1a1a2e" />
     
     <!-- PWA Manifest -->
@@ -113,6 +113,7 @@
               <label for="productValue">Valor do Produto (R$)</label>
               <input
                 type="text"
+                inputmode="decimal"
                 id="productValue"
                 placeholder="R$ 1.000,00"
                 required
@@ -124,7 +125,8 @@
             <div class="input-group">
               <label for="cashValue">Valor à Vista (R$)</label>
               <input 
-                type="text" 
+                type="text"
+                inputmode="decimal"
                 id="cashValue" 
                 placeholder="R$ 950,00" 
                 required 

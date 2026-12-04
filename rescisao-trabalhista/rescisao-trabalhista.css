@@ -10,7 +10,9 @@ select {
   color: #e1e1e1;
   font-size: 1rem;
   font-family: inherit;
-  transition: all 0.3s ease;
+  transition:
+    border-color var(--duration-state) ease,
+    box-shadow var(--duration-state) ease;
   cursor: pointer;
   appearance: none; /* Remove estilo nativo */
   background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667eea' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
@@ -26,8 +28,10 @@ select:focus {
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
-select:hover {
-  border-color: #4a5bc4;
+@media (hover: hover) and (pointer: fine) {
+  select:hover {
+    border-color: #4a5bc4;
+  }
 }
 
 select option {
@@ -53,11 +57,13 @@ select option {
   color: #e1e1e1;
   font-weight: 500;
   position: relative;
-  transition: color 0.3s ease;
+  transition: color var(--duration-state) ease;
 }
 
-.checkbox-container label:hover {
-  color: #f0f0f0;
+@media (hover: hover) and (pointer: fine) {
+  .checkbox-container label:hover {
+    color: #f0f0f0;
+  }
 }
 
 .checkbox-container input[type='checkbox']:checked + span {
@@ -73,14 +79,19 @@ select option {
   background: #111;
   cursor: pointer;
   position: relative;
-  transition: all 0.3s ease;
+  transition:
+    background-color var(--duration-state) ease,
+    border-color var(--duration-state) ease,
+    box-shadow var(--duration-state) ease;
   flex-shrink: 0;
   margin: 0;
 }
 
-.checkbox-container input[type='checkbox']:hover {
-  border-color: #4a5bc4;
-  background: #1a1a1a;
+@media (hover: hover) and (pointer: fine) {
+  .checkbox-container input[type='checkbox']:hover {
+    border-color: #4a5bc4;
+    background: #1a1a1a;
+  }
 }
 
 .checkbox-container input[type='checkbox']:focus {
@@ -94,9 +105,11 @@ select option {
   border-color: #667eea;
 }
 
-.checkbox-container input[type='checkbox']:checked:hover {
-  background: #5a6fd8;
-  border-color: #5a6fd8;
+@media (hover: hover) and (pointer: fine) {
+  .checkbox-container input[type='checkbox']:checked:hover {
+    background: #5a6fd8;
+    border-color: #5a6fd8;
+  }
 }
 
 .checkbox-container input[type='checkbox']:checked::before {

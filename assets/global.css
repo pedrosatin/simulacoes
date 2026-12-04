@@ -2,11 +2,62 @@
    ESTILOS GLOBAIS COMPARTILHADOS
    ================================= */
 
+/* Tokens de movimento: uma curva e poucas durações para o site inteiro.
+   Com `prefers-reduced-motion: reduce`, deslocamento e escala viram zero e
+   sobra só a troca de opacidade e cor. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-press: 160ms;
+  --duration-state: 150ms;
+  --duration-enter: 250ms;
+  --duration-exit: 200ms;
+  --press-scale: 0.97;
+  --press-scale-card: 0.98;
+  --hover-lift: -2px;
+  --hover-lift-card: -3px;
+  --enter-distance: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --press-scale-card: 1;
+    --hover-lift: 0px;
+    --hover-lift-card: 0px;
+    --enter-distance: 0px;
+  }
+}
+
 /* Reset e configurações base */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+/* Comportamento nativo no celular: sem o flash cinza do toque e sem
+   inflar a fonte ao girar a tela. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Controles respondem ao toque sem o atraso do duplo toque, e o
+   pressionar longo não seleciona o rótulo de botões e links do menu. */
+a,
+button,
+select,
+label,
+input[type='checkbox'] {
+  touch-action: manipulation;
+}
+
+button,
+.nav-home,
+.nav-link {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 body {
@@ -17,6 +68,7 @@ body {
   color: #e1e1e1;
   line-height: 1.6;
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 .container {
@@ -24,6 +76,7 @@ body {
   margin: 0 auto;
   padding: 20px;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
@@ -54,14 +107,18 @@ body {
   text-decoration: none;
   padding: 8px 16px;
   border-radius: 8px;
-  transition: all 0.3s ease;
+  transition:
+    color var(--duration-state) ease,
+    background-color var(--duration-state) ease;
   font-weight: 500;
   font-size: 0.95rem;
 }
 
-.nav-home:hover {
-  color: #ffffff;
-  background: rgba(102, 126, 234, 0.2);
+@media (hover: hover) and (pointer: fine) {
+  .nav-home:hover {
+    color: #ffffff;
+    background: rgba(102, 126, 234, 0.2);
+  }
 }
 
 .nav-title {
@@ -83,13 +140,25 @@ body {
   text-decoration: none;
   padding: 7px 10px;
   border-radius: 8px;
-  transition: all 0.3s ease;
+  transition:
+    color var(--duration-state) ease,
+    background-color var(--duration-state) ease;
   font-weight: 500;
   font-size: 0.82rem;
   white-space: nowrap;
 }
 
-.nav-link:hover {
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover {
+    color: #ffffff;
+    background: rgba(102, 126, 234, 0.2);
+  }
+}
+
+/* Sem o realce de toque do navegador, o link precisa marcar o toque
+   sozinho. */
+.nav-home:active,
+.nav-link:active {
   color: #ffffff;
   background: rgba(102, 126, 234, 0.2);
 }
@@ -108,11 +177,13 @@ body {
   color: #a0a0a0;
   text-decoration: none;
   font-size: 0.9rem;
-  transition: color 0.3s ease;
+  transition: color var(--duration-state) ease;
 }
 
-.nav-breadcrumb a:hover {
-  color: #667eea;
+@media (hover: hover) and (pointer: fine) {
+  .nav-breadcrumb a:hover {
+    color: #667eea;
+  }
 }
 
 /* ===== HEADER ===== */
@@ -270,7 +341,9 @@ header h1 {
   color: #e1e1e1;
   font-size: 1rem;
   font-family: inherit;
-  transition: all 0.3s ease;
+  transition:
+    border-color var(--duration-state) ease,
+    box-shadow var(--duration-state) ease;
 }
 
 .input-group input:focus,
@@ -295,9 +368,9 @@ header h1 {
   color: #666;
 }
 
-/* Estilos específicos para inputs de data e number */
-input[type='date'],
-input[type='number'] {
+/* O campo de data abre o seletor no clique; o numérico é texto e fica
+   com o cursor de texto. */
+input[type='date'] {
   cursor: pointer;
 }
 
@@ -328,8 +401,10 @@ select {
   padding-right: 40px;
 }
 
-select:hover {
-  border-color: #4a5bc4;
+@media (hover: hover) and (pointer: fine) {
+  select:hover {
+    border-color: #4a5bc4;
+  }
 }
 
 select option {
@@ -361,20 +436,24 @@ small {
   font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    box-shadow var(--duration-state) ease;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
 }
 
-.calculate-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .calculate-btn:hover {
+    transform: translateY(var(--hover-lift));
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+  }
 }
 
 .calculate-btn:active {
-  transform: translateY(0);
+  transform: scale(var(--press-scale));
 }
 
 .btn-icon {
@@ -384,7 +463,7 @@ small {
 /* ===== RESULTADOS ===== */
 .results-container,
 .result-section {
-  animation: slideIn 0.5s ease-out;
+  animation: slideIn var(--duration-enter) var(--ease-out);
 }
 
 .result-card {
@@ -421,7 +500,7 @@ small {
 @keyframes slideIn {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(var(--enter-distance));
   }
   to {
     opacity: 1;
@@ -581,7 +660,10 @@ header h1 {
   padding: 30px;
   text-align: center;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-  transition: all 0.3s ease;
+  transition:
+    transform var(--duration-exit) var(--ease-out),
+    box-shadow var(--duration-exit) ease,
+    border-color var(--duration-state) ease;
   position: relative;
   overflow: hidden;
   text-decoration: none;
@@ -599,12 +681,15 @@ header h1 {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
-.calculator-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 12px 40px rgba(102, 126, 234, 0.2);
-  border-color: #667eea;
-  text-decoration: none;
-  color: inherit;
+@media (hover: hover) and (pointer: fine) {
+  .calculator-card:hover {
+    transform: translateY(var(--hover-lift-card));
+    transition-duration: var(--duration-enter);
+    box-shadow: 0 12px 40px rgba(102, 126, 234, 0.2);
+    border-color: #667eea;
+    text-decoration: none;
+    color: inherit;
+  }
 }
 
 .calculator-card:visited {
@@ -613,7 +698,8 @@ header h1 {
 }
 
 .calculator-card:active {
-  transform: translateY(-2px);
+  transform: scale(var(--press-scale-card));
+  transition-duration: var(--duration-press);
   text-decoration: none;
   color: inherit;
 }
@@ -716,11 +802,13 @@ footer {
   color: #667eea;
   text-decoration: none;
   margin: 0 5px;
-  transition: color 0.3s ease;
+  transition: color var(--duration-state) ease;
 }
 
-.footer-links a:hover {
-  color: #5a6fd8;
+@media (hover: hover) and (pointer: fine) {
+  .footer-links a:hover {
+    color: #5a6fd8;
+  }
 }
 
 /* Responsividade da página inicial */

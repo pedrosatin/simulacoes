@@ -26,13 +26,23 @@
   font-weight: 500;
   font-size: 0.95rem;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition:
+    color var(--duration-state) ease,
+    background-color var(--duration-state) ease,
+    box-shadow var(--duration-state) ease,
+    transform var(--duration-press) var(--ease-out);
   white-space: nowrap;
 }
 
-.tab-button:hover {
-  background: rgba(102, 126, 234, 0.1);
-  color: #ffffff;
+.tab-button:active {
+  transform: scale(var(--press-scale));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tab-button:hover {
+    background: rgba(102, 126, 234, 0.1);
+    color: #ffffff;
+  }
 }
 
 .tab-button.active {
@@ -117,7 +127,9 @@
   color: #ffffff;
   font-size: 1.1rem;
   text-align: center;
-  transition: all 0.3s ease;
+  transition:
+    border-color var(--duration-state) ease,
+    box-shadow var(--duration-state) ease;
 }
 
 .proporcao-lado input:focus {
@@ -207,7 +219,9 @@
   background: #1a1a1a;
   color: #ffffff;
   font-size: 1.1rem;
-  transition: all 0.3s ease;
+  transition:
+    border-color var(--duration-state) ease,
+    box-shadow var(--duration-state) ease;
 }
 
 .input-group input:focus {
@@ -238,14 +252,23 @@
   color: #a0a0a0;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition:
+    color var(--duration-state) ease,
+    border-color var(--duration-state) ease,
+    transform var(--duration-press) var(--ease-out);
   font-size: 0.9rem;
   font-weight: 500;
 }
 
-.toggle-btn:hover {
-  border-color: #667eea;
-  color: #ffffff;
+.toggle-btn:active {
+  transform: scale(var(--press-scale));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toggle-btn:hover {
+    border-color: #667eea;
+    color: #ffffff;
+  }
 }
 
 .toggle-btn.active {
