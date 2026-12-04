@@ -1,0 +1,18 @@
+/* Renda fixa líquida: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* O detalhamento tem oito colunas: cabe inteiro nas telas largas e rola
+   na horizontal nas estreitas, sem limite de altura (são seis linhas). */
+.rf-detalhe {
+  max-height: none;
+}
+
+.rf-detalhe th[scope='row'] {
+  white-space: nowrap;
+}
+
+/* As tabelas de IR e IOF ficam lado a lado: cada uma com a própria altura,
+   sem a do IR esticar até a da rolagem do IOF. */
+.ref__grid > * {
+  align-self: start;
+}

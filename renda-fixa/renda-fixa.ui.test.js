@@ -1,0 +1,139 @@
+/**
+ * @jest-environment jsdom
+ *
+ * Testes da página de Renda fixa líquida com o HTML real: os testes quebram
+ * se o HTML perder um id que o JS usa.
+ */
+
+const fs = require('fs')
+const path = require('path')
+const { limparCacheBCB } = require('../js/financeiro.js')
+
+const HTML = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
+const MARKUP = HTML.slice(HTML.indexOf('<body>') + 6, HTML.indexOf('</body>'))
+
+// O Intl separa "R$" do número com espaço não-quebrável
+const text = (id) =>
+  document.getElementById(id).textContent.replace(/\s/g, ' ').trim()
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+const SERIES = {
+  4389: '10.00',
+  432: '10.00',
+  11: '0.037828',
+  226: '0.0000',
+  13522: '4.63',
+}
+
+async function abrirPagina(fetchImpl) {
+  document.body.innerHTML = MARKUP
+  global.fetch = fetchImpl
+  jest.isolateModules(() => {
+    require('./renda-fixa.js')
+  })
+  document.dispatchEvent(new Event('DOMContentLoaded'))
+  await flush()
+  await flush()
+}
+
+function preencher({ valor = '1000000', prazo = '12' } = {}) {
+  const input = document.getElementById('rfValor')
+  input.value = valor
+  input.dispatchEvent(new Event('input'))
+  document.getElementById('rfPrazo').value = prazo
+}
+
+const submeter = () =>
+  document
+    .getElementById('rendaFixaForm')
+    .dispatchEvent(new Event('submit', { cancelable: true }))
+
+describe('Renda fixa UI', () => {
+  let warnSpy
+  let originalFetch
+
+  beforeEach(() => {
+    limparCacheBCB()
+    originalFetch = global.fetch
+    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    global.fetch = originalFetch
+    warnSpy.mockRestore()
+  })
+
+  it('mostra as taxas do Banco Central e o IPCA de 12 meses', async () => {
+    await abrirPagina(
+      jest.fn((url) => {
+        const codigo = Number(/sgs\.(\d+)\//.exec(url)[1])
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve([{ data: '01/10/2026', valor: SERIES[codigo] }]),
+        })
+      }),
+    )
+    expect(text('rfCdi')).toBe('10,00% a.a.')
+    expect(text('rfCdiData')).toBe('01/10/2026')
+    expect(text('rfTr')).toBe('0,0000% a.m.')
+    expect(text('rfFonte')).toBe('Banco Central (SGS)')
+    expect(document.getElementById('rfIpca').value).toBe('4,63')
+    expect(text('rfIpcaFonte')).toBe(
+      'IPCA de 12 meses até 10/2026, do Banco Central.',
+    )
+  })
+
+  it('com a API fora do ar, avisa e usa as taxas de referência', async () => {
+    await abrirPagina(jest.fn(() => Promise.reject(new Error('offline'))))
+    expect(text('rfCdi')).toBe('13,65% a.a.')
+    expect(text('rfCdiData')).toBe('referência')
+    expect(text('rfFonte')).toBe(
+      'API do Banco Central indisponível: há taxas de referência',
+    )
+    expect(text('rfIpcaFonte')).toBe('Valor de referência.')
+  })
+
+  it('compara as seis aplicações e aponta a melhor', async () => {
+    await abrirPagina(jest.fn(() => Promise.reject(new Error('offline'))))
+    // R$ 10.000,00 (a máscara lê centavos) por 12 meses = 360 dias
+    preencher({ valor: '1000000', prazo: '12' })
+    submeter()
+
+    expect(document.getElementById('rfResults').style.display).toBe('block')
+    expect(document.getElementById('rfEmpty').hidden).toBe(true)
+    expect(document.getElementById('rfDetalheSection').hidden).toBe(false)
+    expect(document.querySelectorAll('#rfResumo tr')).toHaveLength(6)
+    expect(document.querySelectorAll('#rfDetalhe tr')).toHaveLength(6)
+    expect(text('rfMelhorNome')).not.toBe('')
+    expect(text('rfAliquotas')).toBe('IR de 20,0% no prazo, sem IOF.')
+    expect(text('rfEquivalencia')).toContain('112,50% do CDI')
+  })
+
+  it('em dias, abaixo de 30 mostra o IOF e tira a LCI da disputa', async () => {
+    await abrirPagina(jest.fn(() => Promise.reject(new Error('offline'))))
+    document.querySelector('[data-unidade="dias"]').click()
+    expect(text('rfPrazoAffix')).toBe('dias')
+    preencher({ valor: '1000000', prazo: '29' })
+    submeter()
+
+    expect(text('rfAliquotas')).toBe(
+      'IR de 22,5% no prazo e IOF de 3% do rendimento.',
+    )
+    const ultima = [...document.querySelectorAll('#rfResumo tr')].at(-1)
+    expect(ultima.classList.contains('is-zero')).toBe(true)
+    expect(ultima.textContent).toContain('Prazo mínimo de 6 meses')
+    expect(text('rfMelhorNome')).not.toBe('LCI ou LCA')
+  })
+
+  it('mostra o erro de validação e não calcula', async () => {
+    await abrirPagina(jest.fn(() => Promise.reject(new Error('offline'))))
+    preencher({ valor: '', prazo: '12' })
+    submeter()
+    const erro = document.getElementById('rfError')
+    expect(erro.hidden).toBe(false)
+    expect(erro.textContent).toBe('Informe o valor a aplicar.')
+    expect(document.getElementById('rfResults').style.display).toBe('none')
+  })
+})

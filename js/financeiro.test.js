@@ -1,6 +1,12 @@
 const {
   SERIES_BCB,
   aliquotaIRRegressivo,
+  aliquotaIOFRegressivo,
+  taxaBrutaEquivalente,
+  diasUteisDeCorridos,
+  taxaAnualDeDiaria,
+  taxaMensalPoupanca,
+  fatorDoCDI,
   taxaMensalDeAnual,
   taxaMensalDoCDI,
   valorAplicarHoje,
@@ -26,6 +32,92 @@ describe('aliquotaIRRegressivo', () => {
     expect(aliquotaIRRegressivo(720)).toBe(0.175)
     expect(aliquotaIRRegressivo(721)).toBe(0.15)
     expect(aliquotaIRRegressivo(1800)).toBe(0.15)
+  })
+})
+
+describe('aliquotaIOFRegressivo', () => {
+  it('segue o Anexo do Decreto 6.306/2007 e zera a partir de 30 dias', () => {
+    expect(aliquotaIOFRegressivo(1)).toBe(0.96)
+    expect(aliquotaIOFRegressivo(15)).toBe(0.5)
+    expect(aliquotaIOFRegressivo(28)).toBe(0.06)
+    expect(aliquotaIOFRegressivo(29)).toBe(0.03)
+    expect(aliquotaIOFRegressivo(30)).toBe(0)
+    expect(aliquotaIOFRegressivo(365)).toBe(0)
+  })
+
+  it('trata prazo abaixo de 1 dia como 1 dia', () => {
+    expect(aliquotaIOFRegressivo(0)).toBe(0.96)
+  })
+})
+
+describe('taxaBrutaEquivalente', () => {
+  it('divide a taxa isenta por (1 − IR) do prazo', () => {
+    // 1 ano (365 dias, IR 17,5%): 90 ÷ 0,825 = 109,0909...
+    expect(taxaBrutaEquivalente(0.9, 365)).toBeCloseTo(1.090909, 6)
+    // 180 dias (22,5%): 90 ÷ 0,775 = 116,1290...
+    expect(taxaBrutaEquivalente(0.9, 180)).toBeCloseTo(1.16129, 5)
+    // 181 dias (20%): 90 ÷ 0,8 = 112,5
+    expect(taxaBrutaEquivalente(0.9, 181)).toBeCloseTo(1.125, 12)
+    // 721 dias (15%): 90 ÷ 0,85 = 105,8824...
+    expect(taxaBrutaEquivalente(0.9, 721)).toBeCloseTo(1.058824, 6)
+  })
+
+  it('inclui o IOF antes de 30 dias', () => {
+    // 29 dias: IOF 3% e IR 22,5%: 90 ÷ (0,97 × 0,775) = 119,7207...
+    expect(taxaBrutaEquivalente(0.9, 29)).toBeCloseTo(1.197207, 6)
+  })
+})
+
+describe('diasUteisDeCorridos', () => {
+  it('usa 252 dias úteis para 365 corridos', () => {
+    expect(diasUteisDeCorridos(365)).toBe(252)
+    expect(diasUteisDeCorridos(30)).toBe(21) // 20,71
+    expect(diasUteisDeCorridos(29)).toBe(20) // 20,02
+    expect(diasUteisDeCorridos(180)).toBe(124) // 124,27
+  })
+})
+
+describe('taxaAnualDeDiaria', () => {
+  it('compõe a taxa diária por 252 dias úteis', () => {
+    // Selic over de 0,050788% ao dia (série 11, 03/12/2026): 13,649989% a.a.
+    expect(taxaAnualDeDiaria(0.00050788)).toBeCloseTo(0.13649989, 8)
+    expect(taxaAnualDeDiaria(0)).toBe(0)
+  })
+})
+
+describe('fatorDoCDI', () => {
+  it('com 100% do CDI e 252 dias úteis, rende o CDI anual', () => {
+    expect(fatorDoCDI(0.1, 1, 252)).toBeCloseTo(1.1, 12)
+  })
+
+  it('com 21 dias úteis, é 1 + taxaMensalDoCDI', () => {
+    expect(fatorDoCDI(0.1365, 1.2, 21) - 1).toBeCloseTo(
+      taxaMensalDoCDI(0.1365, 1.2),
+      14,
+    )
+  })
+})
+
+describe('taxaMensalPoupanca', () => {
+  it('Selic acima de 8,5%: 0,5% ao mês composto com a TR', () => {
+    // 1,005 × 1,001388 − 1 = 0,6394940%. É o valor da série 195 do Banco
+    // Central para a TR de 0,1388% (aniversário de 03/12/2026).
+    expect(taxaMensalPoupanca(0.1375, 0.001388)).toBeCloseTo(0.00639494, 8)
+    expect(taxaMensalPoupanca(0.0851, 0)).toBeCloseTo(0.005, 12)
+  })
+
+  it('Selic de até 8,5%: 70% da Selic mensalizada, mais a TR', () => {
+    // Selic 2%, TR zero (janeiro de 2021): 1,014^(1/12) − 1 = 0,1159%, o
+    // valor publicado na série 195 naquele mês.
+    expect(taxaMensalPoupanca(0.02, 0)).toBeCloseTo(0.0011592468, 9)
+    // Exatamente 8,5% cai na segunda regra: 1,0595^(1/12) − 1 = 0,48280%,
+    // abaixo dos 0,5% da primeira.
+    expect(taxaMensalPoupanca(0.085, 0)).toBeCloseTo(0.0048280425, 9)
+    // Com TR: (1 + 0,0011592468) × 1,001 − 1
+    expect(taxaMensalPoupanca(0.02, 0.001)).toBeCloseTo(
+      1.0011592468 * 1.001 - 1,
+      9,
+    )
   })
 })
 

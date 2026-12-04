@@ -1,6 +1,6 @@
 // Matemática financeira compartilhada entre as calculadoras.
-// Funções puras (IR regressivo, taxas, valor a aplicar hoje, taxa implícita)
-// e a busca de séries do Banco Central com fallback. Funciona no navegador
+// Funções puras (IR e IOF regressivos, taxas, poupança, valor a aplicar hoje,
+// taxa implícita) e a busca de séries do Banco Central com fallback. Funciona no navegador
 // (funções globais via <script>) e no Jest (module.exports), como js/utils.js.
 //
 // Convenções:
@@ -13,6 +13,9 @@
 const SERIES_BCB = {
   SELIC_META: 432, // Meta Selic definida pelo Copom, % a.a.
   CDI: 4389, // CDI anualizado base 252, % a.a.
+  SELIC_DIARIA: 11, // Selic efetiva (over) do dia, % a.d.
+  TR: 226, // Taxa Referencial do período mensal que começa na data, % a.m.
+  IPCA_12M: 13522, // IPCA acumulado em 12 meses, %
 }
 
 const BCB_CACHE_MS = 60 * 60 * 1000 // 1 hora
@@ -30,6 +33,76 @@ function aliquotaIRRegressivo(dias) {
   if (dias <= 360) return 0.2
   if (dias <= 720) return 0.175
   return 0.15
+}
+
+/**
+ * Percentual do rendimento retido pelo IOF no resgate de renda fixa antes de
+ * 30 dias (Decreto 6.306/2007, art. 32 e Anexo), do dia 1 ao dia 29.
+ */
+const TABELA_IOF_REGRESSIVO = [
+  96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36,
+  33, 30, 26, 23, 20, 16, 13, 10, 6, 3,
+]
+
+/**
+ * Alíquota do IOF regressivo sobre o rendimento, pelo prazo em dias corridos:
+ * 96% com 1 dia, 3% com 29 e zero a partir de 30. Incide antes do IR, que
+ * fica com o rendimento que sobra. Prazos abaixo de 1 dia usam a faixa de 1.
+ */
+function aliquotaIOFRegressivo(dias) {
+  if (dias >= 30) return 0
+  const dia = Math.max(1, Math.floor(dias))
+  return TABELA_IOF_REGRESSIVO[dia - 1] / 100
+}
+
+/**
+ * Taxa bruta, com IR (e IOF, antes de 30 dias), que deixa o mesmo líquido de
+ * uma taxa isenta no mesmo prazo: isenta ÷ [(1 − IOF) × (1 − IR)]. Vale para
+ * taxa anual e para percentual do CDI: LCI de 90% do CDI por 1 ano (IR de
+ * 17,5%) empata com CDB de 90 ÷ 0,825 = 109,09% do CDI.
+ */
+function taxaBrutaEquivalente(taxaIsenta, dias) {
+  const iof = aliquotaIOFRegressivo(dias)
+  return taxaIsenta / ((1 - iof) * (1 - aliquotaIRRegressivo(dias)))
+}
+
+/** Dias úteis num ano, na convenção base 252. */
+const DIAS_UTEIS_ANO = 252
+
+/**
+ * Dias úteis aproximados num prazo em dias corridos, na proporção de 252
+ * para 365: 30 dias viram 21 e 365 viram 252. O calendário de feriados
+ * muda o número real em um ou dois dias.
+ */
+function diasUteisDeCorridos(dias) {
+  return Math.round((dias * DIAS_UTEIS_ANO) / 365)
+}
+
+/**
+ * Taxa anual base 252 de uma taxa diária: (1 + diária)^252 − 1. A Selic over
+ * de 0,050788% ao dia dá 13,65% ao ano.
+ */
+function taxaAnualDeDiaria(diaria) {
+  return Math.pow(1 + diaria, DIAS_UTEIS_ANO) - 1
+}
+
+/** Selic meta a partir da qual a poupança paga 0,5% ao mês, exclusive. */
+const POUPANCA_LIMIAR_SELIC = 0.085
+
+/**
+ * Rendimento de um mês da poupança (Lei 8.177/1991, art. 12, com a redação
+ * da Lei 12.703/2012): TR mais o adicional de 0,5% ao mês se a Selic meta
+ * passar de 8,5% ao ano; senão, 70% da Selic meta mensalizada,
+ * (1 + 0,7 × Selic)^(1/12) − 1. As duas parcelas se compõem, como na série
+ * 195 do Banco Central: com TR de 0,1388% e Selic acima de 8,5%, o mês rende
+ * 1,005 × 1,001388 − 1 = 0,6395%.
+ */
+function taxaMensalPoupanca(selicMetaAnual, trMensal) {
+  const adicional =
+    selicMetaAnual > POUPANCA_LIMIAR_SELIC
+      ? 0.005
+      : Math.pow(1 + 0.7 * selicMetaAnual, 1 / 12) - 1
+  return (1 + adicional) * (1 + trMensal) - 1
 }
 
 /** Taxa mensal equivalente composta: (1 + anual)^(1/12) − 1. */
@@ -51,6 +124,16 @@ const DIAS_UTEIS_MES = 21
 function taxaMensalDoCDI(cdiAnual, percentual) {
   const diaria = Math.pow(1 + cdiAnual, 1 / 252) - 1
   return Math.pow(1 + diaria * percentual, DIAS_UTEIS_MES) - 1
+}
+
+/**
+ * Fator de uma aplicação a `percentual` do CDI por `diasUteis` dias úteis,
+ * com o percentual sobre a taxa diária: (1 + d × percentual)^diasUteis. Com
+ * 21 dias úteis, é 1 + taxaMensalDoCDI.
+ */
+function fatorDoCDI(cdiAnual, percentual, diasUteis) {
+  const diaria = Math.pow(1 + cdiAnual, 1 / DIAS_UTEIS_ANO) - 1
+  return Math.pow(1 + diaria * percentual, diasUteis)
 }
 
 /**
@@ -264,8 +347,14 @@ function limparCacheBCB() {
 const financeiro = {
   SERIES_BCB,
   aliquotaIRRegressivo,
+  aliquotaIOFRegressivo,
+  taxaBrutaEquivalente,
+  diasUteisDeCorridos,
+  taxaAnualDeDiaria,
+  taxaMensalPoupanca,
   taxaMensalDeAnual,
   taxaMensalDoCDI,
+  fatorDoCDI,
   valorAplicarHoje,
   detalharAplicacao,
   valorPresenteLiquido,
