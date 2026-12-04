@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Calculadora de Férias 2026 - Férias, 1/3, abono, INSS e IRRF</title>
+    <meta
+      name="description"
+      content="Calculadora de férias gratuita: valor das férias com 1/3 constitucional, abono pecuniário, adiantamento do 13º, INSS e IRRF de 2026."
+    />
+    <meta
+      name="keywords"
+      content="calculadora de férias, férias 1/3, abono pecuniário, vender férias, INSS férias, IRRF férias, 2026"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/ferias/"
+    />
+    <meta property="og:title" content="Calculadora de Férias 2026" />
+    <meta
+      property="og:description"
+      content="Calculadora de férias gratuita: valor das férias com 1/3 constitucional, abono pecuniário, adiantamento do 13º, INSS e IRRF de 2026."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Financeiras" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/ferias/"
+    />
+    <meta
+      property="twitter:title"
+      content="Calculadora de Férias 2026"
+    />
+    <meta
+      property="twitter:description"
+      content="Calculadora de férias gratuita: valor das férias com 1/3 constitucional, abono pecuniário, adiantamento do 13º, INSS e IRRF de 2026."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxYTFhMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTYyMTNlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJpY29uR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBkNGFhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzdjM2FlZCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgCiAgPCEtLSBCYWNrZ3JvdW5kIGNpcmNsZSAtLT4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OCIgZmlsbD0idXJsKCNiZ0dyYWRpZW50KSIgc3Ryb2tlPSIjMDBkNGFhIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8IS0tIENhbGN1bGF0b3IgaWNvbiAtLT4KICA8cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9InVybCgjaWNvbkdyYWRpZW50KSIgb3BhY2l0eT0iMC45Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjI1IiB3aWR0aD0iNDQiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjMWExYTJlIi8+CiAgPCEtLSBEb2xsYXIgc2lnbiAtLT4KICA8dGV4dCB4PSI1MCIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwZDRhYSI+UiQ8L3RleHQ+CiAgPCEtLSBDYWxjdWxhdG9yIGJ1dHRvbnMgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjQ1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTkiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjY4IiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNDEiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1OSIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNjgiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI2NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI2OCIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+Cjwvc3ZnPg=="
+    />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/ferias/"
+    />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Calculadora de Férias 2026",
+        "description": "Calculadora de férias gratuita: valor das férias com 1/3 constitucional, abono pecuniário, adiantamento do 13º, INSS e IRRF de 2026.",
+        "url": "https://pedrosatin.github.io/simulacoes/ferias/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="ferias.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../ferias/" class="site-nav__link" aria-current="page">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../ferias/" class="site-menu__link" aria-current="page">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Férias</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Férias 2026</h1>
+          <p class="lede">
+            Informe o salário. O cálculo soma o 1/3 constitucional, o abono se
+            você vender dias e o adiantamento do 13º, e desconta o INSS e o
+            IRRF das férias, calculados em separado do salário do mês.
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="vacationForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Dados das férias</legend>
+
+              <div class="field">
+                <label class="field__label" for="salary"
+                  >Salário bruto mensal</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="salary"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="salary-help vacationError"
+                  />
+                </div>
+                <span id="salary-help" class="field__hint"
+                  >Valor da carteira na data das férias.</span
+                >
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="soldDays"
+                    >Dias vendidos (abono)</label
+                  >
+                  <div class="stepper" data-stepper>
+                    <button
+                      type="button"
+                      data-step="-1"
+                      aria-label="Vender um dia a menos"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="soldDays"
+                      min="0"
+                      max="10"
+                      value="0"
+                      aria-describedby="soldDays-help"
+                    />
+                    <button
+                      type="button"
+                      data-step="1"
+                      aria-label="Vender um dia a mais"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span id="soldDays-help" class="field__hint"
+                    >Até 1/3 das férias: no máximo
+                    <span id="soldDaysMax" class="num">10 dias</span>.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="dependents"
+                    >Dependentes para o IRRF</label
+                  >
+                  <div class="stepper" data-stepper>
+                    <button
+                      type="button"
+                      data-step="-1"
+                      aria-label="Remover dependente"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="dependents"
+                      min="0"
+                      max="20"
+                      value="0"
+                      aria-describedby="dependents-help"
+                    />
+                    <button
+                      type="button"
+                      data-step="1"
+                      aria-label="Adicionar dependente"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span id="dependents-help" class="field__hint"
+                    >Cada um deduz <span class="num">R$ 189,59</span> da base do
+                    IRRF.</span
+                  >
+                </div>
+              </div>
+
+              <label class="checkbox">
+                <input type="checkbox" id="advance13" />
+                Receber a 1ª parcela do 13º com as férias
+              </label>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">Ajustes opcionais</legend>
+              <details class="disclosure">
+                <summary>
+                  Variáveis e faltas
+                  <span class="disclosure__summary"
+                    >horas extras, comissões, faltas</span
+                  >
+                </summary>
+                <div class="disclosure__body field-row">
+                  <div class="field">
+                    <label class="field__label" for="variables"
+                      >Média de variáveis</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="variables"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="variables-help"
+                      />
+                    </div>
+                    <span id="variables-help" class="field__hint"
+                      >Média mensal de horas extras, comissões e adicionais no
+                      período aquisitivo.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="absences"
+                      >Faltas sem justificativa</label
+                    >
+                    <div class="stepper" data-stepper>
+                      <button
+                        type="button"
+                        data-step="-1"
+                        aria-label="Remover falta"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        inputmode="numeric"
+                        id="absences"
+                        min="0"
+                        max="40"
+                        value="0"
+                        aria-describedby="absences-help"
+                      />
+                      <button
+                        type="button"
+                        data-step="1"
+                        aria-label="Adicionar falta"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span id="absences-help" class="field__hint"
+                      >No período aquisitivo. A partir de 6, os dias de férias
+                      diminuem.</span
+                    >
+                  </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <p
+              id="vacationError"
+              class="form-error"
+              role="alert"
+              hidden
+            ></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Calcular</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="vacationResultTitle"
+            aria-live="polite"
+          >
+            <p id="vacationEmpty" class="result-empty">
+              Preencha o salário e calcule para ver o líquido das férias e o
+              detalhamento de cada verba e desconto.
+            </p>
+
+            <article id="vacationResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="vacationResultTitle" class="result__label">
+                  Líquido de férias
+                </h2>
+                <p id="displayNet" class="result__figure num fit-text">
+                  R$ 0,00
+                </p>
+                <p class="result__context">
+                  Por <strong id="displayDays" class="num">30 dias</strong> de
+                  descanso. Verbas somam
+                  <strong id="displayGross" class="num">R$ 0,00</strong> e
+                  descontos,
+                  <strong id="displayDeductions" class="num">R$ 0,00</strong>.
+                </p>
+              </div>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Detalhamento
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span class="visually-hidden">Item</span></th>
+                    <th scope="col">Alíquota efetiva</th>
+                    <th scope="col">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      Férias, <span id="vacationPayLabel">30 dias</span>
+                      <span id="vacationPayNote" class="ledger__note"></span>
+                    </th>
+                    <td></td>
+                    <td id="vacationPayValue"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      1/3 constitucional
+                      <span class="ledger__note">sobre os dias de descanso</span>
+                    </th>
+                    <td></td>
+                    <td id="vacationThirdValue"></td>
+                  </tr>
+                  <tr id="allowanceRow" hidden>
+                    <th scope="row">
+                      Abono pecuniário, <span id="allowanceLabel">10 dias</span>
+                      <span class="ledger__note">dias vendidos, sem INSS e IRRF</span>
+                    </th>
+                    <td></td>
+                    <td id="allowanceValue"></td>
+                  </tr>
+                  <tr id="allowanceThirdRow" hidden>
+                    <th scope="row">
+                      1/3 sobre o abono
+                      <span class="ledger__note">sem INSS, com IRRF</span>
+                    </th>
+                    <td></td>
+                    <td id="allowanceThirdValue"></td>
+                  </tr>
+                  <tr id="advance13Row" hidden>
+                    <th scope="row">
+                      1ª parcela do 13º
+                      <span class="ledger__note"
+                        >metade do salário, sem descontos agora</span
+                      >
+                    </th>
+                    <td></td>
+                    <td id="advance13Value"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      INSS
+                      <span id="inssDetail" class="ledger__note"></span>
+                    </th>
+                    <td id="inssRate" class="ledger__rate"></td>
+                    <td id="inssDeduction" class="deduction-value"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      IRRF
+                      <span id="irrfDetail" class="ledger__note"></span>
+                    </th>
+                    <td id="irrfRate" class="ledger__rate"></td>
+                    <td id="irrfDeduction" class="deduction-value"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Líquido de férias</th>
+                    <td></td>
+                    <td id="ledgerNet"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">Nota</span>
+                <span
+                  >Alíquota efetiva do INSS sobre férias + 1/3; a do IRRF
+                  também conta o 1/3 sobre o abono. Os dois são calculados em
+                  separado do salário do mês. O INSS isolado é uma estimativa:
+                  na folha, as férias entram na competência do gozo e podem
+                  somar os dias trabalhados do mês até o teto. Sem pensão
+                  judicial; convenções coletivas podem mudar o valor.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="taxTablesTitle">
+          <h2 id="taxTablesTitle" class="section__title">
+            Tabelas usadas no cálculo
+          </h2>
+          <!-- Linhas preenchidas por renderTaxTables() a partir de js/folha.js -->
+          <div class="ref__grid">
+            <div>
+              <table class="ref-table">
+                <caption>
+                  Dias de férias por faltas (CLT, art. 130)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Faltas sem justificativa</th>
+                    <th scope="col">Dias de férias</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Até 5</td><td>30 dias</td></tr>
+                  <tr><td>De 6 a 14</td><td>24 dias</td></tr>
+                  <tr><td>De 15 a 23</td><td>18 dias</td></tr>
+                  <tr><td>De 24 a 32</td><td>12 dias</td></tr>
+                  <tr><td>Acima de 32</td><td>sem direito</td></tr>
+                </tbody>
+              </table>
+              <p class="ref__source">
+                Faltas não podem ser descontadas dos dias de férias. O abono
+                vende até 1/3 dos dias de direito (art. 143).
+              </p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  INSS 2026 (empregado)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Faixa de salário</th>
+                    <th scope="col">Alíquota</th>
+                  </tr>
+                </thead>
+                <tbody id="inssBrackets"></tbody>
+              </table>
+              <p id="inssBracketsNote" class="ref__source"></p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  IRRF 2026 (sobre a base de cálculo)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Base</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Dedução</th>
+                  </tr>
+                </thead>
+                <tbody id="irrfBrackets"></tbody>
+              </table>
+              <p id="irrfBracketsNote" class="ref__source"></p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  Redutor do IRRF (Lei 15.270/2025)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rendimento</th>
+                    <th scope="col">Redução do imposto</th>
+                  </tr>
+                </thead>
+                <tbody id="irrfReductionBrackets"></tbody>
+              </table>
+              <p id="irrfReductionBracketsNote" class="ref__source"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              O valor do dia é a remuneração do mês (salário mais a média de
+              horas extras, comissões e adicionais) dividida por 30. As férias
+              pagam esse valor por dia de descanso, mais 1/3 constitucional.
+              Com mais de 5 faltas sem justificativa no período aquisitivo, os
+              dias de férias diminuem (CLT, art. 130).
+            </p>
+            <p>
+              Quem vende dias recebe o abono pecuniário: os dias vendidos, até
+              1/3 das férias, mais 1/3 sobre eles. Nenhum dos dois tem INSS. O
+              abono não tem IRRF (Ato Declaratório PGFN 6/2006 e IN RFB 1.500,
+              art. 62, IX), mas o 1/3 sobre ele, pago durante o contrato, é
+              tributado e entra no IRRF das férias
+              (<a
+                href="https://normas.receita.fazenda.gov.br/sijut2consulta/anexoOutros.action?idArquivoBinario=64080"
+                >Solução de Consulta Cosit 209/2021</a
+              >). O adiantamento do 13º, se pedido em janeiro, sai junto com
+              as férias e vale metade do salário, sem descontos; o INSS e o
+              IRRF do 13º ficam para a 2ª parcela.
+            </p>
+            <p>
+              A Receita manda tributar férias + 1/3 no IRRF em separado de
+              qualquer outro rendimento do mês. O IRRF deduz o INSS e os
+              dependentes, ou o desconto simplificado, o que for maior: o
+              eSocial manda fazer essa comparação separadamente para férias,
+              13º e salário
+              (<a
+                href="https://www.gov.br/esocial/pt-br/empresas/perguntas-frequentes/historico-de-perguntas-frequentes"
+                >pergunta 07.29</a
+              >). O redutor da Lei 15.270/2025 zera o imposto quando o
+              rendimento tributável das férias não passa de R$ 5.000,00. O
+              INSS calculado só sobre férias + 1/3 é uma estimativa: na folha,
+              as férias entram na competência do gozo, somam com os dias
+              trabalhados do mês e podem atravessar dois meses. O pagamento sai até 2
+              dias antes do início das férias (art. 145).
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e podem variar
+          conforme convenção coletiva e situação individual. Para decisões,
+          confirme com o RH, a Receita Federal ou o INSS.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/folha.js"></script>
+    <script src="ferias.js"></script>
+  </body>
+</html>

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Calculadora de 13º Salário 2026 - 1ª e 2ª parcela, INSS e IRRF</title>
+    <meta
+      name="description"
+      content="Calculadora de 13º salário gratuita: valor proporcional por avos, 1ª e 2ª parcela, INSS e IRRF de 2026 com o redutor da Lei 15.270/2025."
+    />
+    <meta
+      name="keywords"
+      content="calculadora 13º salário, décimo terceiro, 1ª parcela, 2ª parcela, 13º proporcional, IRRF 13º, INSS 13º, 2026"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/decimo-terceiro/"
+    />
+    <meta property="og:title" content="Calculadora de 13º Salário 2026" />
+    <meta
+      property="og:description"
+      content="Calculadora de 13º salário gratuita: valor proporcional por avos, 1ª e 2ª parcela, INSS e IRRF de 2026 com o redutor da Lei 15.270/2025."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Financeiras" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/decimo-terceiro/"
+    />
+    <meta
+      property="twitter:title"
+      content="Calculadora de 13º Salário 2026"
+    />
+    <meta
+      property="twitter:description"
+      content="Calculadora de 13º salário gratuita: valor proporcional por avos, 1ª e 2ª parcela, INSS e IRRF de 2026 com o redutor da Lei 15.270/2025."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxYTFhMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTYyMTNlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJpY29uR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBkNGFhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzdjM2FlZCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgCiAgPCEtLSBCYWNrZ3JvdW5kIGNpcmNsZSAtLT4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OCIgZmlsbD0idXJsKCNiZ0dyYWRpZW50KSIgc3Ryb2tlPSIjMDBkNGFhIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8IS0tIENhbGN1bGF0b3IgaWNvbiAtLT4KICA8cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9InVybCgjaWNvbkdyYWRpZW50KSIgb3BhY2l0eT0iMC45Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjI1IiB3aWR0aD0iNDQiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjMWExYTJlIi8+CiAgPCEtLSBEb2xsYXIgc2lnbiAtLT4KICA8dGV4dCB4PSI1MCIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwZDRhYSI+UiQ8L3RleHQ+CiAgPCEtLSBDYWxjdWxhdG9yIGJ1dHRvbnMgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjQ1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTkiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjY4IiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNDEiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1OSIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNjgiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI2NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI2OCIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+Cjwvc3ZnPg=="
+    />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/decimo-terceiro/"
+    />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Calculadora de 13º Salário 2026",
+        "description": "Calculadora de 13º salário gratuita: valor proporcional por avos, 1ª e 2ª parcela, INSS e IRRF de 2026 com o redutor da Lei 15.270/2025.",
+        "url": "https://pedrosatin.github.io/simulacoes/decimo-terceiro/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="decimo-terceiro.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link" aria-current="page">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link" aria-current="page">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">13º salário</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">13º salário 2026</h1>
+          <p class="lede">
+            Informe o salário e os meses trabalhados no ano. O cálculo mostra
+            a 1ª parcela, sem descontos, e a 2ª, com o INSS e o IRRF do 13º,
+            que não se somam ao salário do mês.
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="thirteenthForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Dados do 13º</legend>
+
+              <div class="field">
+                <label class="field__label" for="salary"
+                  >Salário bruto mensal</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="salary"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="salary-help thirteenthError"
+                  />
+                </div>
+                <span id="salary-help" class="field__hint"
+                  >Valor da carteira em dezembro.</span
+                >
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="months"
+                    >Meses trabalhados no ano</label
+                  >
+                  <div class="stepper" data-stepper>
+                    <button
+                      type="button"
+                      data-step="-1"
+                      aria-label="Um mês a menos"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="months"
+                      min="1"
+                      max="12"
+                      value="12"
+                      aria-describedby="months-help"
+                    />
+                    <button
+                      type="button"
+                      data-step="1"
+                      aria-label="Um mês a mais"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span id="months-help" class="field__hint"
+                    >Mês com 15 dias ou mais de trabalho conta inteiro.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="dependents"
+                    >Dependentes para o IRRF</label
+                  >
+                  <div class="stepper" data-stepper>
+                    <button
+                      type="button"
+                      data-step="-1"
+                      aria-label="Remover dependente"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="dependents"
+                      min="0"
+                      max="20"
+                      value="0"
+                      aria-describedby="dependents-help"
+                    />
+                    <button
+                      type="button"
+                      data-step="1"
+                      aria-label="Adicionar dependente"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span id="dependents-help" class="field__hint"
+                    >Cada um deduz <span class="num">R$ 189,59</span> da base do
+                    IRRF.</span
+                  >
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">Ajustes opcionais</legend>
+              <details class="disclosure">
+                <summary>
+                  Variáveis e admissão
+                  <span class="disclosure__summary"
+                    >horas extras, comissões, data de entrada</span
+                  >
+                </summary>
+                <div class="disclosure__body field-row">
+                  <div class="field">
+                    <label class="field__label" for="variables"
+                      >Média de variáveis</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="variables"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="variables-help"
+                      />
+                    </div>
+                    <span id="variables-help" class="field__hint"
+                      >Média mensal de horas extras, comissões e adicionais no
+                      ano.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="admission"
+                      >Admissão em 2026</label
+                    >
+                    <div class="input">
+                      <input
+                        type="date"
+                        id="admission"
+                        min="2026-01-01"
+                        max="2026-12-31"
+                        aria-describedby="admission-help"
+                      />
+                    </div>
+                    <span id="admission-help" class="field__hint"
+                      >Se entrou este ano, a data preenche os meses.</span
+                    >
+                  </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <p
+              id="thirteenthError"
+              class="form-error"
+              role="alert"
+              hidden
+            ></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Calcular</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="thirteenthResultTitle"
+            aria-live="polite"
+          >
+            <p id="thirteenthEmpty" class="result-empty">
+              Preencha o salário e calcule para ver as duas parcelas do 13º e
+              o detalhamento dos descontos.
+            </p>
+
+            <article
+              id="thirteenthResults"
+              class="result"
+              style="display: none"
+            >
+              <div class="result__head">
+                <h2 id="thirteenthResultTitle" class="result__label">
+                  2ª parcela, até 20/12
+                </h2>
+                <p id="displaySecond" class="result__figure num fit-text">
+                  R$ 0,00
+                </p>
+                <p class="result__context">
+                  A 1ª parcela, de
+                  <strong id="displayFirst" class="num">R$ 0,00</strong>, sai
+                  até 30/11 sem descontos. No ano, o 13º líquido soma
+                  <strong id="displayNet" class="num">R$ 0,00</strong>.
+                </p>
+              </div>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Detalhamento
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span class="visually-hidden">Item</span></th>
+                    <th scope="col">Alíquota efetiva</th>
+                    <th scope="col">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      13º salário
+                      <span id="grossLabel" class="ledger__note">12/12 avos</span>
+                    </th>
+                    <td></td>
+                    <td id="grossValue"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      INSS
+                      <span id="inssDetail" class="ledger__note"></span>
+                    </th>
+                    <td id="inssRate" class="ledger__rate"></td>
+                    <td id="inssDeduction" class="deduction-value"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      IRRF
+                      <span id="irrfDetail" class="ledger__note"></span>
+                    </th>
+                    <td id="irrfRate" class="ledger__rate"></td>
+                    <td id="irrfDeduction" class="deduction-value"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">13º líquido</th>
+                    <td></td>
+                    <td id="ledgerNet"></td>
+                  </tr>
+                  <tr class="ledger__after">
+                    <th scope="row">
+                      1ª parcela
+                      <span class="ledger__note">até 30/11, sem descontos</span>
+                    </th>
+                    <td></td>
+                    <td id="ledgerFirst"></td>
+                  </tr>
+                  <tr class="ledger__after">
+                    <th scope="row">
+                      2ª parcela
+                      <span class="ledger__note"
+                        >até 20/12, com INSS e IRRF</span
+                      >
+                    </th>
+                    <td></td>
+                    <td id="ledgerSecond"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">Nota</span>
+                <span
+                  >Alíquotas efetivas sobre o 13º. A 1ª parcela é metade do
+                  13º; se você a recebeu nas férias, o valor é o mesmo. O
+                  redutor da Lei 15.270/2025 vale para o 13º e olha para o
+                  valor do 13º, sem somar o salário. Sem pensão judicial;
+                  convenções coletivas podem mudar o valor.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="taxTablesTitle">
+          <h2 id="taxTablesTitle" class="section__title">
+            Tabelas usadas no cálculo
+          </h2>
+          <!-- Linhas preenchidas por renderTaxTables() a partir de js/folha.js -->
+          <div class="ref__grid">
+            <div>
+              <table class="ref-table">
+                <caption>
+                  INSS 2026 (empregado)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Faixa de salário</th>
+                    <th scope="col">Alíquota</th>
+                  </tr>
+                </thead>
+                <tbody id="inssBrackets"></tbody>
+              </table>
+              <p id="inssBracketsNote" class="ref__source"></p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  IRRF 2026 (sobre a base de cálculo)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Base</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Dedução</th>
+                  </tr>
+                </thead>
+                <tbody id="irrfBrackets"></tbody>
+              </table>
+              <p id="irrfBracketsNote" class="ref__source"></p>
+            </div>
+
+            <div class="ref__wide">
+              <table class="ref-table">
+                <caption>
+                  Redutor do IRRF (Lei 15.270/2025)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Valor do 13º</th>
+                    <th scope="col">Redução do imposto</th>
+                  </tr>
+                </thead>
+                <tbody id="irrfReductionBrackets"></tbody>
+              </table>
+              <p id="irrfReductionBracketsNote" class="ref__source"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              O 13º vale 1/12 da remuneração de dezembro por mês trabalhado no
+              ano. O mês com 15 dias ou mais de trabalho conta inteiro. A
+              remuneração soma o salário e a média de horas extras, comissões
+              e adicionais.
+            </p>
+            <p>
+              A 1ª parcela, metade do 13º, sai entre fevereiro e 30 de
+              novembro, sem descontos, ou junto com as férias, se pedida em
+              janeiro. A 2ª parcela sai até 20 de dezembro: o 13º menos a 1ª
+              parcela, o INSS e o IRRF.
+            </p>
+            <p>
+              O INSS e o IRRF incidem sobre o valor total do 13º, em separado
+              do salário. O IRRF é de tributação exclusiva na fonte: deduz o
+              INSS e os dependentes, ou o desconto simplificado, o que for
+              maior, e não entra na declaração anual. Em 2026, a Lei
+              15.270/2025 estende o redutor ao 13º: o imposto é zero quando o
+              13º não passa de R$ 5.000,00 e diminui aos poucos até
+              R$ 7.350,00.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e podem variar
+          conforme convenção coletiva e situação individual. Para decisões,
+          confirme com o RH, a Receita Federal ou o INSS.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/folha.js"></script>
+    <script src="decimo-terceiro.js"></script>
+  </body>
+</html>

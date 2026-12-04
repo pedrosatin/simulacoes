@@ -18,14 +18,35 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-// Ordem do menu: a mesma do índice da home.
-const ROUTES = [
-  { dir: 'salario-liquido', label: 'Salário líquido' },
-  { dir: 'rescisao-trabalhista', label: 'Rescisão' },
-  { dir: 'juros-compostos', label: 'Juros compostos' },
-  { dir: 'a-vista-vs-parcelado', label: 'À vista ou parcelado' },
-  { dir: 'regra-de-tres', label: 'Regra de três' },
+// Calculadoras agrupadas por assunto. A ordem dos grupos e das rotas é a
+// do menu e a do índice da home, que numera as calculadoras em sequência.
+const GROUPS = [
+  {
+    id: 'trabalho',
+    label: 'Trabalho',
+    routes: [
+      { dir: 'salario-liquido', label: 'Salário líquido' },
+      { dir: 'ferias', label: 'Férias' },
+      { dir: 'decimo-terceiro', label: '13º salário' },
+      { dir: 'rescisao-trabalhista', label: 'Rescisão' },
+    ],
+  },
+  {
+    id: 'dinheiro',
+    label: 'Dinheiro',
+    routes: [
+      { dir: 'juros-compostos', label: 'Juros compostos' },
+      { dir: 'a-vista-vs-parcelado', label: 'À vista ou parcelado' },
+    ],
+  },
+  {
+    id: 'matematica',
+    label: 'Matemática',
+    routes: [{ dir: 'regra-de-tres', label: 'Regra de três' }],
+  },
 ]
+
+const ROUTES = GROUPS.flatMap(({ routes }) => routes)
 
 // A home fica na raiz: os links dela não sobem um nível.
 const HOME = '.'
@@ -35,25 +56,55 @@ const START = '<!-- nav:start (gerado por scripts/build-nav.js) -->'
 const END = '<!-- nav:end -->'
 const DEFAULT_INDENT = '    '
 
+function link(base, { dir, label }, currentDir, className) {
+  const current = dir === currentDir ? ' aria-current="page"' : ''
+  return `<li><a href="${base}${dir}/" class="${className}"${current}>${label}</a></li>`
+}
+
 /**
- * Markup do `<header>` para a página de `currentDir`: wordmark em texto e um
- * link por calculadora, com `aria-current="page"` no link da página atual.
+ * Markup do `<header>` para a página de `currentDir`: wordmark em texto e as
+ * calculadoras por grupo, com `aria-current="page"` no link da página atual.
+ *
+ * Os links aparecem duas vezes e o CSS mostra uma delas: em linha nas telas
+ * largas e, nas demais, no menu "Calculadoras", um `popover` nativo que abre
+ * e fecha pelo botão, pela tecla Esc e pelo toque fora, sem JavaScript.
  */
 function renderNav(currentDir, indent = DEFAULT_INDENT) {
   const base = currentDir === HOME ? './' : '../'
-  const items = ROUTES.map(({ dir, label }) => {
-    const current = dir === currentDir ? ' aria-current="page"' : ''
-    return `<li><a href="${base}${dir}/" class="site-nav__link"${current}>${label}</a></li>`
-  })
+
+  const inline = GROUPS.flatMap(({ label, routes }) => [
+    `<ul class="site-nav__list" aria-label="${label}">`,
+    ...routes.map(
+      (route) => `  ${link(base, route, currentDir, 'site-nav__link')}`,
+    ),
+    '</ul>',
+  ])
+
+  const menu = GROUPS.flatMap(({ id, label, routes }) => [
+    '<div class="site-menu__group">',
+    `  <p id="site-menu-${id}" class="eyebrow site-menu__title">${label}</p>`,
+    `  <ul class="site-menu__list" aria-labelledby="site-menu-${id}">`,
+    ...routes.map(
+      (route) => `    ${link(base, route, currentDir, 'site-menu__link')}`,
+    ),
+    '  </ul>',
+    '</div>',
+  ])
 
   return [
     '<header class="site-header">',
     '  <div class="container site-header__inner">',
     `    <a href="${base}" class="wordmark">Simulações</a>`,
     '    <nav class="site-nav" aria-label="Calculadoras">',
-    '      <ul class="site-nav__list">',
-    ...items.map((line) => `        ${line}`),
-    '      </ul>',
+    '      <div class="site-nav__inline">',
+    ...inline.map((line) => `        ${line}`),
+    '      </div>',
+    '      <button type="button" class="site-menu__toggle" popovertarget="site-menu">',
+    '        Calculadoras',
+    '      </button>',
+    '      <div id="site-menu" class="site-menu" popover>',
+    ...menu.map((line) => `        ${line}`),
+    '      </div>',
     '    </nav>',
     '  </div>',
     '</header>',
@@ -126,4 +177,4 @@ if (require.main === module) {
   main()
 }
 
-module.exports = { ROUTES, HOME, PAGES, START, END, renderNav, stitch }
+module.exports = { GROUPS, ROUTES, HOME, PAGES, START, END, renderNav, stitch }

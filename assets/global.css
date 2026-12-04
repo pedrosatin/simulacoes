@@ -211,23 +211,40 @@ a {
   white-space: nowrap;
 }
 
-/* No celular os links rolam na horizontal, com o fim esmaecido para
-   indicar que há mais. */
+/* Navegação: os links por grupo aparecem em linha quando cabem (telas a
+   partir de 1200px) e, abaixo disso, no menu "Calculadoras". O HTML traz
+   as duas formas (scripts/build-nav.js); o CSS mostra uma só. Ao passar
+   de 7 calculadoras, confira se a linha ainda cabe em 1200px.
+   Sem suporte a popover, o menu nunca aparece: os links ficam em linha,
+   com rolagem horizontal no header, em qualquer largura. */
 .site-nav {
+  display: flex;
+  align-items: center;
   min-width: 0;
   margin-left: auto;
-  overflow-x: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, black 85%, transparent);
 }
 
-.site-nav::-webkit-scrollbar {
-  display: none;
+.site-nav__inline {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .site-nav__list {
   display: flex;
   gap: var(--space-1);
+}
+
+/* Fio vertical curto entre os grupos. */
+.site-nav__list + .site-nav__list::before {
+  content: '';
+  align-self: center;
+  width: var(--border-1);
+  height: 1.25rem;
+  margin-inline: var(--space-2);
+  background: var(--color-rule);
 }
 
 .site-nav__link {
@@ -260,9 +277,153 @@ a {
   }
 }
 
-@media (min-width: 960px) {
-  .site-nav {
-    mask-image: none;
+/* --- Menu "Calculadoras" ---------------------------------------------
+   <button class="site-menu__toggle" popovertarget="site-menu">
+   <div id="site-menu" class="site-menu" popover>
+     <div class="site-menu__group">
+       <p class="eyebrow site-menu__title">Trabalho</p>
+       <ul class="site-menu__list"><li><a class="site-menu__link">…
+   Popover nativo: abre e fecha pelo botão, fecha com Esc e com toque
+   fora. Abaixo do header, na largura da tela no celular e alinhado à
+   direita do container a partir de 560px. O botão e o painel só aparecem
+   com suporte a popover (@supports abaixo); sem ele, um painel fixo não
+   fecharia e cobriria a página. */
+.site-menu__toggle {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+  background: transparent;
+  border: var(--border-1) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* Seta para baixo: canto de borda girado, na cor do texto. */
+.site-menu__toggle::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: -0.2rem;
+  border-right: var(--border-2) solid currentColor;
+  border-bottom: var(--border-2) solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--duration-state) var(--ease-out);
+}
+
+.site-menu__toggle:has(+ .site-menu:popover-open)::after {
+  margin-top: 0.2rem;
+  transform: rotate(225deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-menu__toggle:hover {
+    border-color: var(--color-text-muted);
+  }
+}
+
+.site-menu {
+  display: none;
+}
+
+@supports selector(:popover-open) {
+  .site-nav__inline {
+    display: none;
+  }
+
+  .site-menu__toggle {
+    display: inline-flex;
+  }
+
+  /* O popover fechado some pelo estilo do navegador ([popover]); aberto,
+     vira grid. */
+  .site-menu {
+    display: revert;
+    position: fixed;
+    inset: var(--header-height) 0 auto 0;
+    width: auto;
+    max-height: calc(100dvh - var(--header-height));
+    margin: 0;
+    padding: var(--space-4) var(--gutter) var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 0;
+    border-bottom: var(--border-1) solid var(--color-rule-strong);
+  }
+
+  .site-menu:popover-open {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 560px) {
+    .site-menu {
+      inset-inline: auto
+        calc(
+          max(0px, (100vw - var(--container) - 2 * var(--gutter)) / 2) +
+            var(--gutter)
+        );
+      width: 22rem;
+      padding: var(--space-4) var(--space-5) var(--space-5);
+      border: var(--border-1) solid var(--color-rule-strong);
+      border-top: 0;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+    }
+  }
+}
+
+.site-menu__title {
+  padding-bottom: var(--space-1);
+}
+
+.site-menu__link {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--color-text);
+  text-decoration: none;
+  border-bottom: var(--border-1) solid var(--color-rule);
+}
+
+.site-menu__list li:last-child .site-menu__link {
+  border-bottom: 0;
+}
+
+.site-menu__link[aria-current='page'] {
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: var(--border-2);
+  text-underline-offset: 0.35em;
+}
+
+.site-menu__link:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-menu__link:hover {
+    color: var(--color-accent);
+  }
+}
+
+/* Telas largas: os grupos em linha no lugar do menu. Fica depois das
+   regras do menu para vencer na cascata. */
+@media (min-width: 1200px) {
+  .site-nav__inline {
+    display: flex;
+    align-items: center;
+  }
+
+  .site-menu__toggle,
+  .site-menu {
+    display: none;
   }
 }
 
@@ -1308,8 +1469,8 @@ form.loading {
 
 /* =====================================================================
    10. ÍNDICE DA HOME
-   Lista numerada entre fios: número mono, título, uma linha de descrição,
-   etiqueta mono à direita e seta.
+   Listas numeradas por assunto, entre fios: número mono, título, uma
+   linha de descrição, etiqueta mono à direita e seta.
    ===================================================================== */
 .home-grid {
   display: grid;
@@ -1327,6 +1488,16 @@ form.loading {
     position: sticky;
     top: calc(var(--header-height) + var(--space-10));
   }
+}
+
+/* Grupos do índice: rótulo do assunto acima de cada lista. A numeração
+   segue contínua de um grupo para o outro. */
+.index-group + .index-group {
+  margin-top: var(--space-10);
+}
+
+.index-group__title {
+  padding-bottom: var(--space-3);
 }
 
 .index {
