@@ -586,8 +586,13 @@
               Para a parcela P que vence daqui a k meses, o valor a aplicar
               hoje é P ÷ [1 + ((1 + i)<sup>k</sup> − 1) × (1 − IR)], em que i é
               a taxa mensal da aplicação. O imposto incide só sobre o
-              rendimento de cada resgate, com a alíquota do prazo dele, que
-              conta 30 dias por mês:
+              rendimento de cada resgate, com a alíquota do prazo dele. A
+              parcela do mês k vence k meses de calendário depois de hoje (se o
+              dia não existe no mês, no último dia dele), e o prazo são os dias
+              corridos entre as duas datas. Aplicando em 04/12/2026, a 6ª
+              parcela vence em 182 dias (20%) e a 12ª em 365 (17,5%). O
+              rendimento continua contado por mês; os dias só escolhem a
+              alíquota:
             </p>
             <table class="ref-table">
               <caption>
@@ -634,9 +639,12 @@
               16,38%.
             </p>
             <p>
-              Com a primeira parcela no ato, ela sai do bolso hoje e as outras
-              vencem a cada 30 dias. O IOF fica de fora: ele só existe em
-              resgates com menos de 30 dias.
+              A primeira parcela "em 30 dias" vence um mês depois da compra.
+              Com a primeira no ato, ela sai do bolso hoje e as outras vencem
+              de mês em mês. O IOF fica de fora: ele só existe em resgates com
+              menos de 30 dias, o que aqui só acontece quando o primeiro mês é
+              mais curto que isso, como de 1º de fevereiro a 1º de março. A
+              conta ignora esse caso.
             </p>
             <h2>Antecipar parcelas</h2>
             <p>

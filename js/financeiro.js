@@ -6,9 +6,8 @@
 //
 // Convenções:
 // - Taxas são frações decimais: 0,01 é 1% ao mês; 0,1365 é 13,65% ao ano.
-// - Um mês tem 30 dias. O prazo de uma parcela que vence no mês k é k × 30
-//   dias, que decide a alíquota do IR regressivo.
 // - Um fluxo é { valor, mes }: quanto sai do bolso e em que mês (0 = hoje).
+//   O mês k vence na data de hoje mais k meses de calendário.
 // - Prazo de uma aplicação (prazoDaAplicacao): em meses, o vencimento é a
 //   data da aplicação mais n meses de calendário, e os dias úteis são 21 × n;
 //   em dias corridos, os dias úteis são estimados em round(dias × 252/365).
@@ -275,29 +274,59 @@ function custodiaSobreExcedente({
 }
 
 /**
- * Quanto aplicar hoje para resgatar `parcela` líquida de IR daqui a `meses`:
- *   x = P / [1 + ((1 + i)^k − 1) × (1 − IR(k × 30))]
- * O IR incide só sobre o rendimento do resgate, com a alíquota do prazo dele,
- * como nos resgates parciais de uma única aplicação. Com `isento` (LCI, LCA)
- * o IR é zero e x vira o desconto composto comum P / (1 + i)^k.
+ * Alíquota do IR de um resgate no mês `mes` de uma aplicação feita no mês
+ * `mesBase`, os dois contados de `dataAplicacao` (mês 0) em meses de
+ * calendário. O prazo são os dias corridos reais entre as duas datas: de
+ * 04/12/2026, 12 meses são 365 dias (17,5%), e não 12 × 30 = 360 (20%).
  */
-function valorAplicarHoje(parcela, taxaMensal, meses, { isento = false } = {}) {
-  if (meses <= 0) return parcela
+function aliquotaIRDoResgate(dataAplicacao, mes, mesBase = 0) {
+  if (!(dataAplicacao instanceof Date) || isNaN(dataAplicacao)) {
+    throw new TypeError('dataAplicacao é obrigatória numa aplicação com IR')
+  }
+  const inicio = prazoDaAplicacao({ meses: mesBase }, dataAplicacao).vencimento
+  const fim = prazoDaAplicacao({ meses: mes }, dataAplicacao).vencimento
+  return aliquotaIRRegressivo(utilsDeData().diffInCalendarDays(inicio, fim))
+}
+
+/** x = P / [1 + ((1 + i)^k − 1) × (1 − IR)]: o aplicado que vira P líquido. */
+function aplicadoParaResgatar(parcela, taxaMensal, meses, ir) {
   const rendimento = Math.pow(1 + taxaMensal, meses) - 1
-  const ir = isento ? 0 : aliquotaIRRegressivo(meses * 30)
   return parcela / (1 + rendimento * (1 - ir))
 }
 
 /**
+ * Quanto aplicar em `dataAplicacao` para resgatar `parcela` líquida de IR
+ * daqui a `meses` meses de calendário:
+ *   x = P / [1 + ((1 + i)^k − 1) × (1 − IR(dias))]
+ * O rendimento corre por mês, à taxa mensal; os dias corridos reais até o
+ * resgate só decidem a alíquota. O IR incide só sobre o rendimento do
+ * resgate, como nos resgates parciais de uma única aplicação.
+ * `dataAplicacao` é obrigatória com IR. Com `isento` (LCI, LCA) o IR é zero,
+ * a data não entra e x vira o desconto composto comum P / (1 + i)^k.
+ */
+function valorAplicarHoje(
+  parcela,
+  taxaMensal,
+  meses,
+  { isento = false, dataAplicacao } = {},
+) {
+  if (meses <= 0) return parcela
+  const ir = isento ? 0 : aliquotaIRDoResgate(dataAplicacao, meses)
+  return aplicadoParaResgatar(parcela, taxaMensal, meses, ir)
+}
+
+/**
  * Detalha a aplicação que paga uma lista de fluxos no vencimento. Cada fluxo
- * do mês `mes` fica aplicado por `mes − mesBase` meses.
+ * do mês `mes` fica aplicado por `mes − mesBase` meses. `dataAplicacao` é a
+ * data do mês 0, obrigatória com IR: o prazo de cada resgate vai da data do
+ * mês `mesBase` à do mês `mes`, ambas contadas dela.
  * Devolve o total a aplicar em `mesBase`, o rendimento bruto, o IR retido e
  * o rendimento líquido (pago − aplicado).
  */
 function detalharAplicacao(
   fluxos,
   taxaMensal,
-  { isento = false, mesBase = 0 } = {},
+  { isento = false, mesBase = 0, dataAplicacao } = {},
 ) {
   let aplicar = 0
   let rendimentoBruto = 0
@@ -306,8 +335,15 @@ function detalharAplicacao(
 
   for (const { valor, mes } of fluxos) {
     const meses = mes - mesBase
-    const x = valorAplicarHoje(valor, taxaMensal, meses, { isento })
-    const bruto = meses > 0 ? x * (Math.pow(1 + taxaMensal, meses) - 1) : 0
+    let x = valor
+    let bruto = 0
+    if (meses > 0) {
+      const aliquota = isento
+        ? 0
+        : aliquotaIRDoResgate(dataAplicacao, mes, mesBase)
+      x = aplicadoParaResgatar(valor, taxaMensal, meses, aliquota)
+      bruto = x * (Math.pow(1 + taxaMensal, meses) - 1)
+    }
     aplicar += x
     rendimentoBruto += bruto
     ir += bruto - (valor - x)
@@ -326,8 +362,9 @@ function valorPresenteLiquido(fluxos, taxaMensal, opts = {}) {
 }
 
 /**
- * Parcelas iguais de um parcelamento como fluxos. A primeira vence em 30 dias
- * (meses 1..n) ou no ato (meses 0..n−1).
+ * Parcelas iguais de um parcelamento como fluxos. A primeira vence um mês
+ * depois, a "parcela em 30 dias" do comércio (meses 1..n), ou no ato
+ * (meses 0..n−1).
  */
 function fluxosDoParcelamento(numero, valorParcela, { noAto = false } = {}) {
   const primeiroMes = noAto ? 0 : 1
