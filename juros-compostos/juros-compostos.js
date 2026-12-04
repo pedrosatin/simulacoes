@@ -162,18 +162,25 @@ class JurosCompostosCalculadora {
     buttons.forEach((button) => {
       button.addEventListener('click', () => {
         const target = button.getAttribute('data-tab')
-        buttons.forEach((b) => b.classList.remove('active'))
+        buttons.forEach((b) => {
+          b.classList.remove('active')
+          b.setAttribute('aria-selected', 'false')
+        })
         contents.forEach((c) => c.classList.remove('active'))
         button.classList.add('active')
+        button.setAttribute('aria-selected', 'true')
         document.getElementById(target).classList.add('active')
       })
     })
   }
 
-  /** Máscara de moeda (R$) para campos marcados com data-money. */
+  /** Máscara de moeda para campos marcados com data-money. O "R$" fica
+   * fora do valor, no afixo do `.input`. */
   setupMoneyMasks() {
     document.querySelectorAll('input[data-money]').forEach((input) => {
-      input.addEventListener('input', () => applyMoneyMask(input))
+      input.addEventListener('input', () =>
+        applyMoneyMask(input, { symbol: false }),
+      )
     })
   }
 
@@ -216,6 +223,9 @@ class JurosCompostosCalculadora {
     const el = document.getElementById(id)
     if (el) {
       el.style.display = 'block'
+      // Some com o texto de espera que ocupa o lugar do resultado
+      const empty = el.parentElement?.querySelector('.result-empty')
+      if (empty) empty.hidden = true
       if (typeof el.scrollIntoView === 'function') {
         // Sem rolagem animada para quem pediu menos movimento
         const reduceMotion = window.matchMedia?.(
@@ -256,6 +266,7 @@ class JurosCompostosCalculadora {
     this.setText('jurosMontante', Format.currency(total))
     this.setText('jurosInvestido', Format.currency(invested))
     this.setText('jurosJuros', Format.currency(interest))
+    this.setText('jurosLedgerTotal', Format.currency(total))
     this.setText(
       'jurosTaxaMensalInfo',
       `Taxa mensal equivalente: ${Format.number(rate * 100, 3)}%`,
@@ -314,6 +325,9 @@ class JurosCompostosCalculadora {
       `Com ${Format.number(rate * 100, 3)}% ao mês, esse patrimônio rende ` +
         `${Format.currency(income)} por mês sem consumir o principal.`,
     )
+    this.setText('rendaLedgerRenda', Format.currency(income))
+    this.setText('rendaLedgerTaxa', `${Format.number(rate * 100, 3)}%`)
+    this.setText('rendaLedgerTotal', Format.currency(capital))
 
     // Tempo para atingir o patrimônio (opcional)
     const principal = this.val('rendaAporteInicial')
@@ -368,6 +382,14 @@ class JurosCompostosCalculadora {
     this.setText('compararMontanteA', Format.currency(totalA))
     this.setText('compararMontanteB', Format.currency(totalB))
 
+    const invested = principal + monthly * months
+    this.setText('compararInvestidoA', Format.currency(invested))
+    this.setText('compararInvestidoB', Format.currency(invested))
+    this.setText('compararJurosA', Format.currency(totalA - invested))
+    this.setText('compararJurosB', Format.currency(totalB - invested))
+    this.setText('compararTotalA', Format.currency(totalA))
+    this.setText('compararTotalB', Format.currency(totalB))
+
     let verdict
     if (!winner) {
       verdict = 'Os dois investimentos rendem o mesmo valor.'
@@ -415,6 +437,11 @@ class JurosCompostosCalculadora {
 
     this.setText('aposPatrimonio', Format.currency(patrimonio))
     this.setText('aposRendaGerada', Format.currency(rendaGerada))
+
+    const investido = principal + monthly * months
+    this.setText('aposInvestido', Format.currency(investido))
+    this.setText('aposJuros', Format.currency(patrimonio - investido))
+    this.setText('aposLedgerTotal', Format.currency(patrimonio))
     this.setText(
       'aposResumo',
       `Em ${pluralize(anos, 'ano', 'anos')} você acumula ` +
@@ -427,7 +454,7 @@ class JurosCompostosCalculadora {
       if (falta <= 0) {
         this.setText(
           'aposMeta',
-          `✅ Meta atingida! Seu patrimônio supera os ` +
+          `Meta atingida. Seu patrimônio supera os ` +
             `${Format.currency(patrimonioNecessario)} necessários para uma ` +
             `renda de ${Format.currency(rendaDesejada)}/mês.`,
         )
@@ -440,7 +467,7 @@ class JurosCompostosCalculadora {
         )
         this.setText(
           'aposMeta',
-          `⚠️ Para ter ${Format.currency(rendaDesejada)}/mês você precisa de ` +
+          `Para ter ${Format.currency(rendaDesejada)}/mês você precisa de ` +
             `${Format.currency(patrimonioNecessario)} (faltam ` +
             `${Format.currency(falta)}). Aporte necessário: ` +
             `${Format.currency(extra)}/mês.`,

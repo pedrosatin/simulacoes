@@ -55,16 +55,17 @@ function initializeCalculator() {
  * Configura os event listeners para os elementos da interface
  */
 function setupEventListeners() {
-  // Máscara monetária para campos de valor
+  // Máscara monetária para campos de valor. O "R$" fica fora do campo,
+  // então a máscara escreve só o número.
   const salarioInput = document.getElementById('salario')
   const fgtsInput = document.getElementById('saldoFGTS')
 
   salarioInput.addEventListener('input', function (e) {
-    applyMoneyMask(e.target)
+    applyMoneyMask(e.target, { symbol: false })
   })
 
   fgtsInput.addEventListener('input', function (e) {
-    applyMoneyMask(e.target)
+    applyMoneyMask(e.target, { symbol: false })
   })
 
   // Listener para mudança no tipo de rescisão
@@ -96,10 +97,25 @@ function setupEventListeners() {
     }
   })
 
-  // Botão de calcular
-  const calcularBtn = document.getElementById('calcularRescisao')
-  calcularBtn.addEventListener('click', function () {
+  // "Calcular" envia o formulário; Enter num campo faz o mesmo
+  const form = document.getElementById('rescisaoForm')
+  form.addEventListener('submit', function (e) {
+    e.preventDefault()
     calculateRescision()
+  })
+
+  // "Limpar" volta o formulário e o resultado ao estado inicial. As datas
+  // padrão voltam depois que o navegador termina o reset.
+  form.addEventListener('reset', function () {
+    setTimeout(() => {
+      document.getElementById('dataRescisao').value = ''
+      document.getElementById('dataAdmissao').value = ''
+      setDefaultDates()
+      updateFormBasedOnRescisionType({ recalculate: false })
+    })
+    document.getElementById('resultado').style.display = 'none'
+    const emptyState = document.getElementById('resultadoEmpty')
+    if (emptyState) emptyState.hidden = false
   })
 
   // Validação de datas em tempo real
@@ -113,7 +129,7 @@ function setupEventListeners() {
 /**
  * Atualiza a interface baseada no tipo de rescisão selecionado
  */
-function updateFormBasedOnRescisionType() {
+function updateFormBasedOnRescisionType({ recalculate = true } = {}) {
   const tipoRescisao = document.getElementById('tipoRescisao').value
 
   // Reseta campo de aviso prévio
@@ -135,7 +151,7 @@ function updateFormBasedOnRescisionType() {
   }
 
   // Recalcula automaticamente se campos básicos estão preenchidos
-  if (validateBasicInputs()) {
+  if (recalculate && validateBasicInputs()) {
     calculateRescision()
   }
 }
@@ -548,28 +564,29 @@ function calculateFGTSPenalty(dados) {
 function displayResults(verbas, periodo, dados) {
   // Mostra seção de resultados
   const resultSection = document.getElementById('resultado')
+  const emptyState = document.getElementById('resultadoEmpty')
+  if (emptyState) emptyState.hidden = true
   resultSection.style.display = 'block'
 
   // Atualiza valores
   setFitText(document.getElementById('valorTotal'), formatMoney(verbas.total))
-  document.getElementById('saldoSalario').textContent = formatMoney(
-    verbas.saldoSalario,
-  )
-  document.getElementById('avisoPrevio').textContent = formatMoney(
-    verbas.avisoPrevio,
-  )
-  document.getElementById('decimoTerceiro').textContent = formatMoney(
-    verbas.decimoTerceiro,
-  )
-  document.getElementById('feriasVencidasValor').textContent = formatMoney(
-    verbas.feriasVencidas,
-  )
-  document.getElementById('feriasProporcionais').textContent = formatMoney(
-    verbas.feriasProporcionais,
-  )
-  document.getElementById('multaFGTS').textContent = formatMoney(
-    verbas.multaFGTS,
-  )
+  const ledgerTotal = document.getElementById('ledgerTotal')
+  if (ledgerTotal) ledgerTotal.textContent = formatMoney(verbas.total)
+
+  // Cada verba no detalhamento; as zeradas ficam em muted (.is-zero)
+  const rows = [
+    ['saldoSalario', verbas.saldoSalario],
+    ['avisoPrevio', verbas.avisoPrevio],
+    ['decimoTerceiro', verbas.decimoTerceiro],
+    ['feriasVencidasValor', verbas.feriasVencidas],
+    ['feriasProporcionais', verbas.feriasProporcionais],
+    ['multaFGTS', verbas.multaFGTS],
+  ]
+  rows.forEach(([id, valor]) => {
+    const cell = document.getElementById(id)
+    cell.textContent = formatMoney(valor)
+    cell.closest('tr')?.classList.toggle('is-zero', valor === 0)
+  })
 
   // Atualiza período trabalhado
   document.getElementById('periodoTrabalhado').textContent =
@@ -578,11 +595,19 @@ function displayResults(verbas, periodo, dados) {
   // Atualiza observações específicas do tipo de rescisão
   updateObservations(dados)
 
-  // Scroll para o resultado, sem animação para quem pediu menos movimento
-  const reduceMotion = window.matchMedia?.(
-    '(prefers-reduced-motion: reduce)',
-  ).matches
-  resultSection.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })
+  // Em uma coluna o resultado fica abaixo do botão: rola até ele, sem
+  // animação para quem pediu menos movimento. Em duas colunas ele já está à
+  // vista, ao lado do formulário.
+  const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
+  if (singleColumn !== false) {
+    const reduceMotion = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    resultSection.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    })
+  }
 }
 
 /**
@@ -687,7 +712,7 @@ function updateCurrentDate() {
     year: 'numeric',
   })
   document.getElementById('currentDate').textContent =
-    `Atualizado em: ${dateString}`
+    `Atualizado em ${dateString}`
 }
 
 // Define datas padrão nos inputs

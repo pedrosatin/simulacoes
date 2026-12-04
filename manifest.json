@@ -4,8 +4,8 @@
   "description": "Suite completa de calculadoras online gratuitas: financeiras, matemáticas e ferramentas de cálculo",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0f0f",
-  "theme_color": "#0f0f0f",
+  "background_color": "#f6f6f3",
+  "theme_color": "#f6f6f3",
   "orientation": "portrait-primary",
   "icons": [
     {

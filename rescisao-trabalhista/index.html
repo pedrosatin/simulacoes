@@ -77,7 +77,16 @@
     />
 
     <!-- Additional SEO -->
-    <meta name="theme-color" content="#0f0f0f" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
     <meta name="msapplication-TileColor" content="#1a1a2e" />
 
     <!-- PWA Manifest -->
@@ -108,333 +117,439 @@
       }
     </script>
 
-    <!-- CSS -->
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
     <link rel="stylesheet" href="../assets/global.css" />
     <link rel="stylesheet" href="rescisao-trabalhista.css" />
   </head>
   <body>
-    <div class="container">
-      <!-- nav:start (gerado por scripts/build-nav.js) -->
-      <nav class="navigation">
-        <div class="nav-brand">
-          <a href="../" class="nav-home">🏠 Início</a>
-          <span class="nav-title">Simulações Online</span>
-        </div>
-        <ul class="nav-menu">
-          <li><a href="../a-vista-vs-parcelado/" class="nav-link">À Vista vs Parcelado</a></li>
-          <li><a href="../salario-liquido/" class="nav-link">Salário Líquido</a></li>
-          <li><a href="../rescisao-trabalhista/" class="nav-link active">Rescisão Trabalhista</a></li>
-          <li><a href="../regra-de-tres/" class="nav-link">Regra de Três</a></li>
-          <li><a href="../juros-compostos/" class="nav-link">Juros Compostos</a></li>
-        </ul>
-      </nav>
-      <!-- nav:end -->
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <ul class="site-nav__list">
+            <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+            <li><a href="../rescisao-trabalhista/" class="site-nav__link" aria-current="page">Rescisão</a></li>
+            <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+            <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+            <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
 
-      <header>
-        <h1>Calculadora de Rescisão Trabalhista</h1>
-        <p class="subtitle">
-          Calcule o valor da rescisão considerando todas as verbas trabalhistas
-        </p>
-        <div class="selic-info">
-          <span id="currentDate">Atualizado em: Carregando...</span>
-        </div>
-      </header>
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Rescisão trabalhista</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Rescisão trabalhista</h1>
+          <p class="lede">
+            Informe o salário, as datas e o tipo de saída. O cálculo soma saldo
+            de salário, aviso prévio, 13º, férias com o terço constitucional e
+            a multa do FGTS que cabe em cada caso.
+          </p>
+          <p class="meta">
+            Regras da CLT · salário mínimo de
+            <span class="num">R$ 1.621,00</span>
+            <span id="currentDate" class="meta__sep"></span>
+          </p>
+        </header>
 
-      <main>
-        <!-- Cards informativos -->
-        <section class="info-cards">
-          <div class="card info-card">
-            <h3>💼 Tipos de Rescisão</h3>
-            <ul>
-              <li>
-                <strong>Demissão sem justa causa:</strong> Direito a todas as
-                verbas
-              </li>
-              <li>
-                <strong>Demissão por justa causa:</strong> Verbas limitadas
-              </li>
-              <li>
-                <strong>Pedido de demissão:</strong> Sem multa de 40% do FGTS
-              </li>
-              <li>
-                <strong>Acordo:</strong> 20% de multa e saque parcial do FGTS
-              </li>
-            </ul>
-          </div>
+        <div class="calc">
+          <form id="rescisaoForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Contrato</legend>
 
-          <div class="card info-card">
-            <h3>📋 Verbas Rescisórias</h3>
-            <ul>
-              <li>
-                <strong>Saldo de salário:</strong> Dias trabalhados no mês
-              </li>
-              <li>
-                <strong>Aviso prévio:</strong> 30 dias + 3 dias por ano
-                trabalhado
-              </li>
-              <li>
-                <strong>13º salário:</strong> Proporcional aos meses trabalhados
-              </li>
-              <li><strong>Férias vencidas:</strong> + 1/3 constitucional</li>
-              <li>
-                <strong>Férias proporcionais:</strong> + 1/3 constitucional
-              </li>
-              <li><strong>FGTS:</strong> Saldo + multa (se aplicável)</li>
-            </ul>
-          </div>
-        </section>
-
-        <!-- Formulário de cálculo -->
-        <section class="calculator-section">
-          <div class="card calculator-card">
-            <h2>📊 Dados para Cálculo</h2>
-
-            <!-- Informações básicas -->
-            <div class="input-group">
-              <h3>Informações Básicas</h3>
-
-              <div class="form-row">
-                <div class="input-container">
-                  <label for="salario">Salário Mensal (R$)</label>
+              <div class="field">
+                <label class="field__label" for="salario">Salário mensal</label>
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
                   <input
                     type="text"
+                    inputmode="decimal"
                     id="salario"
-                    placeholder="R$ 0,00"
-                    inputmode="numeric"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="salario-help"
                   />
                 </div>
-
-                <div class="input-container">
-                  <label for="dataAdmissao">Data de Admissão</label>
-                  <input type="date" id="dataAdmissao" />
-                </div>
+                <span id="salario-help" class="field__hint"
+                  >Último salário da carteira, antes dos descontos.</span
+                >
               </div>
 
-              <div class="form-row">
-                <div class="input-container">
-                  <label for="dataRescisao">Data da Rescisão</label>
-                  <input type="date" id="dataRescisao" />
-                </div>
-
-                <div class="input-container">
-                  <label for="tipoRescisao">Tipo de Rescisão</label>
-                  <select id="tipoRescisao">
-                    <option value="demissao-sem-justa-causa">
-                      Demissão sem justa causa
-                    </option>
-                    <option value="demissao-justa-causa">
-                      Demissão por justa causa
-                    </option>
-                    <option value="pedido-demissao">Pedido de demissão</option>
-                    <option value="acordo">Acordo (Reforma Trabalhista)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <!-- Informações adicionais -->
-            <div class="input-group">
-              <h3>Informações Adicionais</h3>
-
-              <div class="form-row">
-                <div class="input-container">
-                  <label for="diasAviso">Aviso Prévio Trabalhado (dias)</label>
-                  <input
-                    type="number"
-                    id="diasAviso"
-                    placeholder="0"
-                    min="0"
-                    max="90"
-                  />
-                  <small>0 = Aviso indenizado / Máximo 90 dias</small>
-                </div>
-
-                <div class="input-container">
-                  <label for="feriasVencidas">Férias Vencidas (meses)</label>
-                  <input
-                    type="number"
-                    id="feriasVencidas"
-                    placeholder="0"
-                    min="0"
-                    max="24"
-                    step="0.1"
-                  />
-                  <small>Período de férias não gozadas</small>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="input-container checkbox-container">
-                  <label>
-                    <input type="checkbox" id="saqueAniversario" />
-                    <span class="checkmark"></span>
-                    Optante pelo Saque-Aniversário FGTS
-                  </label>
-                  <small>Se sim, reduz a multa de 40% para 20%</small>
-                </div>
-
-                <div class="input-container">
-                  <label for="saldoFGTS">Saldo FGTS (R$)</label>
-                  <input
-                    type="text"
-                    id="saldoFGTS"
-                    placeholder="R$ 0,00"
-                    inputmode="numeric"
-                  />
-                  <small>Saldo atual do FGTS (opcional)</small>
-                </div>
-              </div>
-            </div>
-
-            <button id="calcularRescisao" class="calculate-btn">
-              Calcular Rescisão
-            </button>
-          </div>
-        </section>
-
-        <!-- Resultado -->
-        <section id="resultado" class="result-section" style="display: none">
-          <div class="card result-card">
-            <h2>💰 Resultado da Rescisão</h2>
-
-            <div class="result-summary">
-              <div class="total-value">
-                <span class="label">Total da Rescisão:</span>
-                <span id="valorTotal" class="value">R$ 0,00</span>
-              </div>
-            </div>
-
-            <div class="result-breakdown">
-              <h3>Detalhamento das Verbas</h3>
-
-              <div class="breakdown-grid">
-                <div class="breakdown-item">
-                  <span class="item-label">Saldo de Salário:</span>
-                  <span id="saldoSalario" class="item-value">R$ 0,00</span>
-                </div>
-
-                <div class="breakdown-item">
-                  <span class="item-label">Aviso Prévio:</span>
-                  <span id="avisoPrevio" class="item-value">R$ 0,00</span>
-                </div>
-
-                <div class="breakdown-item">
-                  <span class="item-label">13º Salário:</span>
-                  <span id="decimoTerceiro" class="item-value">R$ 0,00</span>
-                </div>
-
-                <div class="breakdown-item">
-                  <span class="item-label">Férias Vencidas + 1/3:</span>
-                  <span id="feriasVencidasValor" class="item-value"
-                    >R$ 0,00</span
+              <div class="field field-row">
+                <div class="field">
+                  <label class="field__label" for="dataAdmissao"
+                    >Data de admissão</label
                   >
+                  <div class="input">
+                    <input type="date" id="dataAdmissao" required />
+                  </div>
                 </div>
-
-                <div class="breakdown-item">
-                  <span class="item-label">Férias Proporcionais + 1/3:</span>
-                  <span id="feriasProporcionais" class="item-value"
-                    >R$ 0,00</span
+                <div class="field">
+                  <label class="field__label" for="dataRescisao"
+                    >Data da rescisão</label
                   >
-                </div>
-
-                <div class="breakdown-item">
-                  <span class="item-label">Multa FGTS:</span>
-                  <span id="multaFGTS" class="item-value">R$ 0,00</span>
+                  <div class="input">
+                    <input type="date" id="dataRescisao" required />
+                  </div>
                 </div>
               </div>
 
-              <div class="work-period">
-                <h4>Período Trabalhado</h4>
-                <p id="periodoTrabalhado">-</p>
+              <div class="field">
+                <label class="field__label" for="tipoRescisao"
+                  >Tipo de rescisão</label
+                >
+                <select id="tipoRescisao" class="select">
+                  <option value="demissao-sem-justa-causa">
+                    Demissão sem justa causa
+                  </option>
+                  <option value="demissao-justa-causa">
+                    Demissão por justa causa
+                  </option>
+                  <option value="pedido-demissao">Pedido de demissão</option>
+                  <option value="acordo">Acordo (Reforma Trabalhista)</option>
+                </select>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">Informações adicionais</legend>
+              <details class="disclosure">
+                <summary>
+                  Aviso, férias e FGTS
+                  <span class="disclosure__summary"
+                    >aviso trabalhado, férias vencidas, saldo do FGTS</span
+                  >
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field field-row">
+                    <div class="field">
+                      <label class="field__label" for="diasAviso"
+                        >Aviso prévio trabalhado</label
+                      >
+                      <div class="input">
+                        <input
+                          type="number"
+                          inputmode="numeric"
+                          id="diasAviso"
+                          placeholder="0"
+                          min="0"
+                          max="90"
+                          aria-describedby="diasAviso-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >dias</span
+                        >
+                      </div>
+                      <span id="diasAviso-help" class="field__hint"
+                        >0 se o aviso for indenizado. Máximo de 90.</span
+                      >
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="feriasVencidas"
+                        >Férias vencidas</label
+                      >
+                      <div class="input">
+                        <input
+                          type="number"
+                          inputmode="decimal"
+                          id="feriasVencidas"
+                          placeholder="0"
+                          min="0"
+                          max="24"
+                          step="0.1"
+                          aria-describedby="feriasVencidas-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >períodos</span
+                        >
+                      </div>
+                      <span id="feriasVencidas-help" class="field__hint"
+                        >Períodos de 12 meses sem férias tiradas.</span
+                      >
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="saldoFGTS"
+                      >Saldo do FGTS</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="saldoFGTS"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="saldoFGTS-help"
+                      />
+                    </div>
+                    <span id="saldoFGTS-help" class="field__hint"
+                      >Base da multa. Sem o saldo, a multa fica zerada.</span
+                    >
+                  </div>
+
+                  <div class="field">
+                    <label class="checkbox">
+                      <input
+                        type="checkbox"
+                        id="saqueAniversario"
+                        aria-describedby="saqueAniversario-help"
+                      />
+                      Optante pelo saque-aniversário do FGTS
+                    </label>
+                    <span id="saqueAniversario-help" class="field__hint"
+                      >Na demissão sem justa causa, a multa considerada cai de
+                      40% para 20%.</span
+                    >
+                  </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <div class="actions">
+              <button
+                type="submit"
+                id="calcularRescisao"
+                class="btn btn--primary"
+              >
+                Calcular
+              </button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="resultadoTitle"
+            aria-live="polite"
+          >
+            <p id="resultadoEmpty" class="result-empty">
+              Preencha o salário e as datas e calcule para ver o total a
+              receber e cada verba da rescisão.
+            </p>
+
+            <article id="resultado" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="resultadoTitle" class="result__label">
+                  Total a receber
+                </h2>
+                <p id="valorTotal" class="result__figure num fit-text">
+                  R$ 0,00
+                </p>
+                <p class="result__context">
+                  Valor bruto, antes de INSS e IRRF. Período trabalhado:
+                  <strong id="periodoTrabalhado">-</strong>.
+                </p>
               </div>
 
-              <div class="calculation-details">
-                <h4>Observações</h4>
-                <ul id="observacoes">
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Verbas rescisórias
+                </caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">Saldo de salário</th>
+                    <td id="saldoSalario">R$ 0,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Aviso prévio</th>
+                    <td id="avisoPrevio">R$ 0,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">13º salário proporcional</th>
+                    <td id="decimoTerceiro">R$ 0,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Férias vencidas + 1/3</th>
+                    <td id="feriasVencidasValor">R$ 0,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Férias proporcionais + 1/3</th>
+                    <td id="feriasProporcionais">R$ 0,00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Multa do FGTS</th>
+                    <td id="multaFGTS">R$ 0,00</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    <td id="ledgerTotal">R$ 0,00</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div class="result__body">
+                <h3 class="eyebrow">Observações</h3>
+                <ul id="observacoes" class="list">
                   <li>
                     Os valores são brutos, antes dos descontos de INSS e IRRF
                   </li>
                   <li>FGTS será depositado na conta vinculada</li>
                 </ul>
               </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Informações legais -->
-        <section class="legal-info">
-          <div class="card info-card">
-            <h3>⚖️ Informações Legais</h3>
-            <div class="legal-grid">
-              <div class="legal-item">
-                <h4>Demissão sem Justa Causa</h4>
-                <ul>
-                  <li>Aviso prévio indenizado (se não trabalhado)</li>
-                  <li>13º salário proporcional</li>
-                  <li>Férias vencidas e proporcionais + 1/3</li>
-                  <li>Saldo de salário</li>
-                  <li>Multa de 40% sobre FGTS</li>
-                  <li>Liberação do seguro-desemprego</li>
-                </ul>
-              </div>
-
-              <div class="legal-item">
-                <h4>Demissão por Justa Causa</h4>
-                <ul>
-                  <li>Apenas saldo de salário</li>
-                  <li>Férias vencidas + 1/3 (se houver)</li>
-                  <li>Sem aviso prévio</li>
-                  <li>Sem 13º salário proporcional</li>
-                  <li>Sem multa do FGTS</li>
-                  <li>Sem seguro-desemprego</li>
-                </ul>
-              </div>
-
-              <div class="legal-item">
-                <h4>Pedido de Demissão</h4>
-                <ul>
-                  <li>Saldo de salário</li>
-                  <li>13º salário proporcional</li>
-                  <li>Férias vencidas e proporcionais + 1/3</li>
-                  <li>Aviso prévio (se dado pelo empregado)</li>
-                  <li>Sem multa do FGTS</li>
-                  <li>Sem seguro-desemprego</li>
-                </ul>
-              </div>
-
-              <div class="legal-item">
-                <h4>Rescisão por Acordo</h4>
-                <ul>
-                  <li>50% do aviso prévio</li>
-                  <li>13º salário proporcional</li>
-                  <li>Férias vencidas e proporcionais + 1/3</li>
-                  <li>Saldo de salário</li>
-                  <li>Multa de 20% sobre FGTS</li>
-                  <li>Saque de até 80% do FGTS</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer>
-        <div class="footer-disclaimer">
-          <p>⚖️ Cálculo baseado na legislação trabalhista brasileira vigente</p>
-          <p class="disclaimer">
-            Esta é uma ferramenta educativa para auxiliar no cálculo de rescisão
-            trabalhista. Os resultados são aproximados e podem variar conforme
-            convenções coletivas e particularidades do contrato de trabalho.
-            Para casos específicos, consulte um advogado trabalhista ou
-            departamento pessoal qualificado.
-          </p>
-          <p class="footer-credito">
-            Criado por
-            <a href="https://github.com/pedrosatin" target="_blank" rel="noopener noreferrer">@pedrosatin</a>
-          </p>
+            </article>
+          </section>
         </div>
-      </footer>
-    </div>
+
+        <section class="section" aria-labelledby="verbasTitle">
+          <h2 id="verbasTitle" class="section__title">
+            O que cada tipo de rescisão paga
+          </h2>
+          <div class="ref__grid">
+            <div class="ref__wide">
+              <table class="ref-table matrix">
+                <caption>
+                  Verbas e direitos por tipo de saída
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Verba</th>
+                    <th scope="col">Sem justa causa</th>
+                    <th scope="col">Justa causa</th>
+                    <th scope="col">Pedido</th>
+                    <th scope="col">Acordo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Saldo de salário</th>
+                    <td>Sim</td>
+                    <td>Sim</td>
+                    <td>Sim</td>
+                    <td>Sim</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Aviso prévio indenizado</th>
+                    <td>Sim</td>
+                    <td>Não</td>
+                    <td>Não</td>
+                    <td>50%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">13º proporcional</th>
+                    <td>Sim</td>
+                    <td>Não</td>
+                    <td>Sim</td>
+                    <td>Sim</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Férias vencidas + 1/3</th>
+                    <td>Sim</td>
+                    <td>Sim</td>
+                    <td>Sim</td>
+                    <td>Sim</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Férias proporcionais + 1/3</th>
+                    <td>Sim</td>
+                    <td>Não</td>
+                    <td>Sim</td>
+                    <td>Sim</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Multa do FGTS</th>
+                    <td class="num">40%</td>
+                    <td>Não</td>
+                    <td>Não</td>
+                    <td class="num">20%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Saque do FGTS</th>
+                    <td>Total</td>
+                    <td>Não</td>
+                    <td>Não</td>
+                    <td class="num">Até 80%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Seguro-desemprego</th>
+                    <td>Sim</td>
+                    <td>Não</td>
+                    <td>Não</td>
+                    <td>Não</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="ref__source">
+                CLT, arts. 477 a 487 e 484-A (acordo), e Lei 8.036/1990 (FGTS).
+                No pedido de demissão, o aviso prévio entra no cálculo só
+                quando há dias trabalhados.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              O saldo de salário paga os dias trabalhados no mês da saída, sobre
+              um mês de 30 dias. O aviso prévio tem 30 dias mais 3 por ano
+              completo de casa, até 90; os dias já trabalhados saem da conta e,
+              no acordo, entra a metade do restante.
+            </p>
+            <p>
+              O 13º paga 1/12 do salário por mês trabalhado no ano da rescisão,
+              contando o mês com 15 dias ou mais. As férias proporcionais seguem
+              a mesma regra a partir do aniversário de admissão, e as vencidas
+              valem um salário por período; as duas recebem o adicional de 1/3.
+            </p>
+            <p>
+              A multa do FGTS é de 40% do saldo na demissão sem justa causa e de
+              20% no acordo. Por justa causa ou pedido de demissão não há multa.
+              Os valores saem brutos: INSS e IRRF ainda são descontados no termo
+              de rescisão.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e podem variar
+          conforme convenção coletiva e contrato. Para casos específicos,
+          consulte um advogado trabalhista ou o departamento pessoal.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
 
     <script src="../js/utils.js"></script>
     <script src="rescisao-trabalhista.js"></script>

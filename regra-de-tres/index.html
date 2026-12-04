@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f0f0f" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
 
     <!-- SEO Meta Tags -->
     <title>
@@ -67,6 +76,8 @@
     />
 
     <!-- Styles -->
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
     <link rel="stylesheet" href="../assets/global.css" />
     <link rel="stylesheet" href="regra-de-tres.css" />
 
@@ -93,325 +104,494 @@
     </script>
   </head>
   <body>
-    <div class="container">
-      <!-- nav:start (gerado por scripts/build-nav.js) -->
-      <nav class="navigation">
-        <div class="nav-brand">
-          <a href="../" class="nav-home">🏠 Início</a>
-          <span class="nav-title">Simulações Online</span>
-        </div>
-        <ul class="nav-menu">
-          <li><a href="../a-vista-vs-parcelado/" class="nav-link">À Vista vs Parcelado</a></li>
-          <li><a href="../salario-liquido/" class="nav-link">Salário Líquido</a></li>
-          <li><a href="../rescisao-trabalhista/" class="nav-link">Rescisão Trabalhista</a></li>
-          <li><a href="../regra-de-tres/" class="nav-link active">Regra de Três</a></li>
-          <li><a href="../juros-compostos/" class="nav-link">Juros Compostos</a></li>
-        </ul>
-      </nav>
-      <!-- nav:end -->
-
-      <!-- Header -->
-      <header>
-        <h1>Regra de Três e Porcentagens</h1>
-        <p class="subtitle">
-          Calculadora online para regra de três simples e cálculos de
-          porcentagem
-        </p>
-        <p class="description">
-          Resolva problemas matemáticos do dia a dia com nossa calculadora de
-          regra de três e porcentagens. Ferramenta ideal para calcular
-          proporções, aumentos, descontos e descobrir que porcentagem um valor
-          representa em relação a outro.
-        </p>
-      </header>
-
-      <!-- Menu de Abas -->
-      <div class="tabs-container">
-        <button class="tab-button active" data-tab="regra-tres">
-          Regra de Três
-        </button>
-        <button class="tab-button" data-tab="porcentagem">Porcentagens</button>
-        <button class="tab-button" data-tab="proporcao">Que % é de</button>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <ul class="site-nav__list">
+            <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+            <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+            <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+            <li><a href="../regra-de-tres/" class="site-nav__link" aria-current="page">Regra de três</a></li>
+          </ul>
+        </nav>
       </div>
+    </header>
+    <!-- nav:end -->
 
-      <!-- Conteúdo Principal -->
-      <main>
-        <!-- Aba Regra de Três -->
-        <div id="regra-tres" class="tab-content calculator-section active">
-          <h2>🔢 Regra de Três Simples</h2>
-          <p class="section-description">
-            Se <strong>A está para B</strong>, então
-            <strong>C está para X</strong>. Informe três valores conhecidos para
-            descobrir o quarto.
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Regra de três</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Regra de três e porcentagens</h1>
+          <p class="lede">
+            Descubra o quarto valor de uma proporção, quanto é uma porcentagem
+            de um valor, o resultado de um aumento ou desconto e quanto uma
+            parte representa do total. O resultado sai enquanto você digita.
           </p>
+        </header>
 
-          <div class="regra-tres-visual">
-            <div class="proporcao">
-              <div class="proporcao-lado">
-                <label for="valorA">A:</label>
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  id="valorA"
-                  class="input-number"
-                  placeholder="0"
-                />
-                <span class="proporcao-separator">está para</span>
-                <label for="valorB">B:</label>
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  id="valorB"
-                  class="input-number"
-                  placeholder="0"
-                />
-              </div>
-
-              <div class="proporcao-centro">
-                <span class="equals">=</span>
-              </div>
-
-              <div class="proporcao-lado">
-                <label for="valorC">C:</label>
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  id="valorC"
-                  class="input-number"
-                  placeholder="0"
-                />
-                <span class="proporcao-separator">está para</span>
-                <label for="valorX">X:</label>
-                <input
-                  type="text"
-                  id="valorX"
-                  class="input-number resultado"
-                  readonly
-                  placeholder="?"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div class="calculation-info">
-            <h3>📐 Como funciona</h3>
-            <p>
-              A regra de três é uma forma de encontrar um valor desconhecido
-              através de uma proporção.
-            </p>
-            <div class="formula">
-              <strong>Fórmula:</strong> A × X = B × C → X = (B × C) ÷ A
-            </div>
-          </div>
+        <div
+          class="segmented page-tabs"
+          role="tablist"
+          aria-label="Tipo de cálculo"
+        >
+          <button
+            type="button"
+            class="tab-button active"
+            role="tab"
+            id="tab-regra-tres"
+            aria-controls="regra-tres"
+            aria-selected="true"
+            data-tab="regra-tres"
+          >
+            Regra de três
+          </button>
+          <button
+            type="button"
+            class="tab-button"
+            role="tab"
+            id="tab-porcentagem"
+            aria-controls="porcentagem"
+            aria-selected="false"
+            data-tab="porcentagem"
+          >
+            Porcentagens
+          </button>
+          <button
+            type="button"
+            class="tab-button"
+            role="tab"
+            id="tab-proporcao"
+            aria-controls="proporcao"
+            aria-selected="false"
+            data-tab="proporcao"
+          >
+            Que % é de
+          </button>
         </div>
 
-        <!-- Aba Porcentagem -->
-        <div id="porcentagem" class="tab-content calculator-section">
-          <h2>📊 Cálculos de Porcentagem</h2>
-          <p class="section-description">
-            Calcule aumentos, descontos e valores baseados em porcentagens.
-          </p>
+        <!-- ================= Aba 1: Regra de três ================= -->
+        <section
+          id="regra-tres"
+          class="tab-content active"
+          role="tabpanel"
+          aria-labelledby="tab-regra-tres"
+        >
+          <div class="calc">
+            <div class="calc__form">
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Proporção</legend>
+                <p class="intro">
+                  A está para B assim como C está para X. Informe A, B e C.
+                </p>
 
-          <div class="porcentagem-opcoes">
-            <div class="opcao-card">
-              <h3>Quanto é X% de um valor?</h3>
-              <div class="input-group">
-                <label for="percentual1">Porcentagem (%):</label>
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  id="percentual1"
-                  class="input-number"
-                  placeholder="0"
-                />
-              </div>
-              <div class="input-group">
-                <label for="valor1">De qual valor:</label>
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  id="valor1"
-                  class="input-number"
-                  placeholder="0,00"
-                />
-              </div>
-              <div class="resultado-card">
-                <span class="resultado-label">Resultado:</span>
-                <span id="resultado1" class="resultado-valor">0,00</span>
+                <div class="proportion">
+                  <div class="proportion__row">
+                    <div class="field">
+                      <label class="field__label" for="valorA">A</label>
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="valorA"
+                          class="input-number"
+                          placeholder="0"
+                          autocomplete="off"
+                        />
+                      </div>
+                    </div>
+                    <span class="proportion__op">está para</span>
+                    <div class="field">
+                      <label class="field__label" for="valorB">B</label>
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="valorB"
+                          class="input-number"
+                          placeholder="0"
+                          autocomplete="off"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <p class="proportion__as">assim como</p>
+
+                  <div class="proportion__row">
+                    <div class="field">
+                      <label class="field__label" for="valorC">C</label>
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="valorC"
+                          class="input-number"
+                          placeholder="0"
+                          autocomplete="off"
+                        />
+                      </div>
+                    </div>
+                    <span class="proportion__op">está para</span>
+                    <div class="field">
+                      <label class="field__label" for="valorX">X</label>
+                      <div class="input input--output">
+                        <input
+                          type="text"
+                          id="valorX"
+                          class="input-number"
+                          readonly
+                          tabindex="-1"
+                          placeholder="?"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="field__hint">
+                  Exemplo: se 3 kg custam 15, quanto custam 7 kg? A = 3, B = 15
+                  e C = 7. Use vírgula para os decimais.
+                </p>
+              </fieldset>
+            </div>
+
+            <section
+              class="calc__result"
+              aria-labelledby="regraTresResultadoTitulo"
+              aria-live="polite"
+            >
+              <article class="result">
+                <div class="result__head">
+                  <h2 id="regraTresResultadoTitulo" class="result__label">
+                    Valor de X
+                  </h2>
+                  <p id="resultadoX" class="result__figure num fit-text">—</p>
+                  <p id="explicacaoX" class="result__context">
+                    Preencha A, B e C.
+                  </p>
+                </div>
+                <p class="note">
+                  <span class="note__tag">Fórmula</span>
+                  <span>A × X = B × C, então X = (B × C) ÷ A.</span>
+                </p>
+              </article>
+            </section>
+          </div>
+        </section>
+
+        <!-- ================= Aba 2: Porcentagens ================= -->
+        <section
+          id="porcentagem"
+          class="tab-content"
+          role="tabpanel"
+          aria-labelledby="tab-porcentagem"
+        >
+          <h2 class="calc-title">Quanto é X% de um valor</h2>
+          <div class="calc calc--tight">
+            <div class="calc__form">
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="percentual1"
+                    >Porcentagem</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="percentual1"
+                      class="input-number"
+                      placeholder="0"
+                      autocomplete="off"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="valor1">De qual valor</label>
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="valor1"
+                      class="input-number"
+                      placeholder="0,00"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="opcao-card">
-              <h3>Aplicar aumento/desconto</h3>
-              <div class="input-group">
-                <label for="valorBase">Valor base:</label>
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  id="valorBase"
-                  class="input-number"
-                  placeholder="0,00"
-                />
+            <section
+              class="calc__result"
+              aria-labelledby="resultado1Titulo"
+              aria-live="polite"
+            >
+              <article class="result">
+                <div class="result__head">
+                  <h3 id="resultado1Titulo" class="result__label">
+                    Resultado
+                  </h3>
+                  <p id="resultado1" class="result__figure num fit-text">
+                    0,00
+                  </p>
+                </div>
+              </article>
+            </section>
+          </div>
+
+          <h2 class="calc-title calc-title--next">Aumento ou desconto</h2>
+          <div class="calc calc--tight">
+            <div class="calc__form">
+              <div class="field">
+                <label class="field__label" for="valorBase">Valor base</label>
+                <div class="input">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="valorBase"
+                    class="input-number"
+                    placeholder="0,00"
+                    autocomplete="off"
+                  />
+                </div>
               </div>
-              <div class="input-group">
-                <label for="percentualMudanca">Percentual:</label>
-                <div class="input-with-toggle">
+              <div class="field">
+                <label class="field__label" for="percentualMudanca"
+                  >Percentual</label
+                >
+                <div class="input">
                   <input
                     type="text"
                     inputmode="decimal"
                     id="percentualMudanca"
                     class="input-number"
                     placeholder="0"
+                    autocomplete="off"
                   />
-                  <div class="toggle-buttons">
-                    <button
-                      type="button"
-                      class="toggle-btn active"
-                      data-type="aumento"
+                  <span
+                    class="input__affix input__affix--end"
+                    aria-hidden="true"
+                    >%</span
+                  >
+                </div>
+              </div>
+              <div class="field">
+                <span class="field__label" id="tipoOperacaoLabel"
+                  >Operação</span
+                >
+                <div
+                  class="choice"
+                  role="group"
+                  aria-labelledby="tipoOperacaoLabel"
+                >
+                  <button
+                    type="button"
+                    class="toggle-btn active"
+                    data-type="aumento"
+                    aria-pressed="true"
+                  >
+                    Aumento
+                  </button>
+                  <button
+                    type="button"
+                    class="toggle-btn"
+                    data-type="desconto"
+                    aria-pressed="false"
+                  >
+                    Desconto
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <section
+              class="calc__result"
+              aria-labelledby="valorFinalTitulo"
+              aria-live="polite"
+            >
+              <article class="result">
+                <div class="result__head">
+                  <h3 id="valorFinalTitulo" class="result__label">
+                    Valor final
+                  </h3>
+                  <p id="valorFinal" class="result__figure num fit-text">
+                    0,00
+                  </p>
+                </div>
+                <table class="ledger">
+                  <caption class="visually-hidden">
+                    Detalhamento
+                  </caption>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Valor original</th>
+                      <td id="valorOriginal">0,00</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" id="tipoMudanca">Aumento</th>
+                      <td id="valorMudanca">+ 0,00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </article>
+            </section>
+          </div>
+        </section>
+
+        <!-- ================= Aba 3: Que % é de ================= -->
+        <section
+          id="proporcao"
+          class="tab-content"
+          role="tabpanel"
+          aria-labelledby="tab-proporcao"
+        >
+          <div class="calc">
+            <div class="calc__form">
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">
+                  Quanto uma parte representa do total
+                </legend>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="valorParte"
+                      >Valor da parte</label
                     >
-                      + Aumento
-                    </button>
-                    <button
-                      type="button"
-                      class="toggle-btn"
-                      data-type="desconto"
+                    <div class="input">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="valorParte"
+                        class="input-number"
+                        placeholder="0,00"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="valorTotal"
+                      >Valor total</label
                     >
-                      - Desconto
-                    </button>
+                    <div class="input">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="valorTotal"
+                        class="input-number"
+                        placeholder="0,00"
+                        autocomplete="off"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="resultado-detalhado">
-                <div class="resultado-linha">
-                  <span>Valor original:</span>
-                  <span id="valorOriginal">0,00</span>
-                </div>
-                <div class="resultado-linha">
-                  <span id="tipoMudanca">Aumento:</span>
-                  <span id="valorMudanca">0,00</span>
-                </div>
-                <div class="resultado-linha total">
-                  <span>Valor final:</span>
-                  <span id="valorFinal">0,00</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Aba Que % é de -->
-        <div id="proporcao" class="tab-content calculator-section">
-          <h2>🔍 Que porcentagem um valor representa</h2>
-          <p class="section-description">
-            Descubra que porcentagem um valor representa em relação a outro.
-          </p>
-
-          <div class="input-group-horizontal">
-            <div class="input-group">
-              <label for="valorParte">Valor (parte):</label>
-              <input
-                type="text"
-                inputmode="decimal"
-                id="valorParte"
-                class="input-number"
-                placeholder="0,00"
-              />
+              </fieldset>
             </div>
 
-            <span class="operador">é que % de</span>
-
-            <div class="input-group">
-              <label for="valorTotal">Valor (total):</label>
-              <input
-                type="text"
-                inputmode="decimal"
-                id="valorTotal"
-                class="input-number"
-                placeholder="0,00"
-              />
-            </div>
+            <section
+              class="calc__result"
+              aria-labelledby="proporcaoResultadoTitulo"
+              aria-live="polite"
+            >
+              <article class="result">
+                <div class="result__head">
+                  <h2 id="proporcaoResultadoTitulo" class="result__label">
+                    Porcentagem do total
+                  </h2>
+                  <p
+                    id="resultadoPorcentagem"
+                    class="result__figure num fit-text"
+                  >
+                    0%
+                  </p>
+                  <p class="result__context">
+                    <span id="explicacaoCalculo">Informe o valor total</span>
+                  </p>
+                </div>
+              </article>
+            </section>
           </div>
 
-          <div class="resultado-proporcao">
-            <div class="resultado-principal">
-              <span id="resultadoPorcentagem">0%</span>
-              <p class="resultado-explicacao">
-                <span id="explicacaoCalculo">0 representa 0% de 0</span>
-              </p>
-            </div>
-          </div>
-
-          <div class="exemplos-praticos">
-            <h3>📚 Exemplos práticos:</h3>
+          <div class="prose examples">
+            <h3 class="eyebrow">Exemplos</h3>
             <ul>
               <li>
-                <strong>Desconto:</strong> Se você pagou 80 em um produto que
-                custava 100, você teve 20% de desconto
+                Pagou 80 num produto de 100: a parte é 80 e o total é 100, ou
+                seja, 80% do preço e 20% de desconto.
               </li>
               <li>
-                <strong>Aprovação:</strong> Se você acertou 85 questões de 100,
-                sua taxa de acerto foi de 85%
+                Acertou 85 de 100 questões: taxa de acerto de 85%.
               </li>
               <li>
-                <strong>Crescimento:</strong> Se um valor subiu de 2.000 para
-                2.400, houve um aumento de 20%
+                Um valor subiu de 2.000 para 2.400: o aumento de 400 é 20% de
+                2.000.
               </li>
             </ul>
           </div>
-        </div>
+        </section>
 
-        <!-- Seção Informativa -->
-        <section class="info-section">
-          <div class="info-card">
-            <h3>🎯 Como usar</h3>
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
             <p>
-              Esta calculadora oferece três ferramentas matemáticas essenciais
-              para o dia a dia. Use as abas acima para navegar entre as
-              diferentes funcionalidades.
+              Na regra de três simples, as duas razões são iguais: A ÷ B = C ÷
+              X. Multiplicando em cruz, A × X = B × C, e X = (B × C) ÷ A. Por
+              isso A não pode ser zero.
             </p>
-          </div>
-
-          <div class="info-card">
-            <h3>📐 Precisão</h3>
             <p>
-              Todos os cálculos são realizados com precisão decimal para
-              garantir resultados exatos em suas operações matemáticas.
+              X% de um valor é o valor × X ÷ 100. Um aumento soma essa parte ao
+              valor base e um desconto a subtrai. Para saber quanto uma parte
+              representa, divida a parte pelo total e multiplique por 100.
             </p>
-          </div>
-
-          <div class="info-card">
-            <h3>💡 Dicas</h3>
             <p>
-              Use vírgula (,) para decimais. Os valores são formatados
-              automaticamente conforme você digita, facilitando a visualização.
+              Use vírgula para os decimais, com até duas casas. Os resultados
+              saem com duas casas, e a porcentagem do total com uma.
             </p>
           </div>
         </section>
-      </main>
+      </div>
+    </main>
 
-      <!-- Footer -->
-      <footer>
-        <div class="footer-content">
-          <p>
-            <strong>Simulações Online</strong> - Ferramentas educativas para
-            decisões inteligentes
-          </p>
-          <p class="disclaimer">
-            ⚠️ <strong>Aviso Legal:</strong> Esta é uma ferramenta educativa
-            para auxiliar em cálculos matemáticos. Os resultados são baseados em
-            operações matemáticas padrão. Para aplicações acadêmicas ou
-            profissionais importantes, confirme sempre os cálculos com fontes
-            especializadas.
-          </p>
-          <p class="footer-credito">
-            Criado por
-            <a href="https://github.com/pedrosatin" target="_blank" rel="noopener noreferrer">@pedrosatin</a>
-          </p>
-        </div>
-      </footer>
-    </div>
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os resultados seguem operações matemáticas
+          padrão; em trabalhos acadêmicos ou profissionais, confira as contas.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
 
-    <!-- JavaScript -->
     <script src="../js/utils.js"></script>
     <script src="regra-de-tres.js"></script>
   </body>
