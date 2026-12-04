@@ -127,62 +127,92 @@ function getIRRFRate(taxableBase, grossIncome) {
   return 0
 }
 
-// Linhas do card "Informações das Tabelas", geradas a partir das mesmas
-// constantes do cálculo para o texto nunca sair de sincronia com elas.
-function buildTaxTableLines() {
-  const rate = (value) => formatPercent(value * 100, 1).replace(',0%', '%')
+// Alíquota em pt-BR sem casa decimal inútil: 0.09 -> "9%", 0.075 -> "7,5%".
+function formatRate(value) {
+  return formatPercent(value * 100, 1).replace(',0%', '%')
+}
+
+// Seção "Tabelas usadas no cálculo", gerada a partir das mesmas constantes
+// do cálculo para o texto nunca sair de sincronia com elas. Cada tabela tem
+// linhas (uma lista de células) e, quando precisa, uma nota de rodapé.
+function buildTaxTables() {
   const lastInss = inssTable[inssTable.length - 1]
 
-  const inss = inssTable.map((bracket, index) =>
+  const inssRows = inssTable.map((bracket, index) => [
     index === 0
-      ? `Até ${formatCurrency(bracket.max)}: ${rate(bracket.rate)}`
-      : `De ${formatCurrency(bracket.min)} a ${formatCurrency(bracket.max)}: ${rate(bracket.rate)}`,
-  )
-  inss.push(
-    `Acima de ${formatCurrency(lastInss.max)}: contribuição limitada ao teto de ${formatCurrency(inssCeiling)}`,
-  )
+      ? `Até ${formatCurrency(bracket.max)}`
+      : `De ${formatCurrency(bracket.min)} a ${formatCurrency(bracket.max)}`,
+    formatRate(bracket.rate),
+  ])
+  inssRows.push([
+    `Acima de ${formatCurrency(lastInss.max)}`,
+    `teto de ${formatCurrency(inssCeiling)}`,
+  ])
 
-  const irrf = irrfTable.map((bracket, index) => {
-    if (bracket.rate === 0) return `Até ${formatCurrency(bracket.max)}: isento`
+  const irrfRows = irrfTable.map((bracket, index) => {
+    if (bracket.rate === 0) {
+      return [`Até ${formatCurrency(bracket.max)}`, 'isento', '—']
+    }
     const range =
       bracket.max === Infinity
         ? `Acima de ${formatCurrency(irrfTable[index - 1].max)}`
         : `De ${formatCurrency(bracket.min)} a ${formatCurrency(bracket.max)}`
-    return `${range}: ${rate(bracket.rate)} (parcela a deduzir ${formatCurrency(bracket.deduction)})`
+    return [range, formatRate(bracket.rate), formatCurrency(bracket.deduction)]
   })
-  irrf.push(
-    `Base de cálculo: salário bruto menos o maior valor entre as deduções legais (INSS, ${formatCurrency(dependentDeduction)} por dependente e plano de saúde) e o desconto simplificado de ${formatCurrency(simplifiedDiscount)}`,
-  )
 
-  const reduction = [
-    `Salário bruto até ${formatCurrency(REDUCTION_FULL_EXEMPTION_LIMIT)}: IRRF zerado`,
-    `De ${formatCurrency(REDUCTION_FULL_EXEMPTION_LIMIT + 0.01)} a ${formatCurrency(REDUCTION_UPPER_LIMIT)}: redução de ${formatCurrency(REDUCTION_BASE)} − ${formatNumber(REDUCTION_COEFFICIENT, 6)} × salário bruto`,
-    `Acima de ${formatCurrency(REDUCTION_UPPER_LIMIT)}: sem redução`,
+  const reductionRows = [
+    [`Até ${formatCurrency(REDUCTION_FULL_EXEMPTION_LIMIT)}`, 'IRRF zerado'],
+    [
+      `De ${formatCurrency(REDUCTION_FULL_EXEMPTION_LIMIT + 0.01)} a ${formatCurrency(REDUCTION_UPPER_LIMIT)}`,
+      `${formatCurrency(REDUCTION_BASE)} − ${formatNumber(REDUCTION_COEFFICIENT, 6)} × salário bruto`,
+    ],
+    [`Acima de ${formatCurrency(REDUCTION_UPPER_LIMIT)}`, 'sem redução'],
   ]
 
-  return { inss, irrf, reduction }
+  return {
+    inss: {
+      rows: inssRows,
+      note: `Cada parte do salário paga a alíquota da sua faixa. Acima de ${formatCurrency(lastInss.max)}, a contribuição fica no teto.`,
+    },
+    irrf: {
+      rows: irrfRows,
+      note: `Base de cálculo: salário bruto menos o maior valor entre as deduções legais (INSS, ${formatCurrency(dependentDeduction)} por dependente e plano de saúde) e o desconto simplificado de ${formatCurrency(simplifiedDiscount)}.`,
+    },
+    reduction: {
+      rows: reductionRows,
+      note: 'O redutor olha para o salário bruto e é abatido do imposto apurado na tabela progressiva.',
+    },
+  }
 }
 
-// Preenche o card de tabelas. Containers ausentes são ignorados.
+// Preenche as tabelas de referência: as linhas vão no <tbody> de id
+// inssBrackets, irrfBrackets e irrfReductionBrackets, e a nota no elemento
+// de mesmo id com o sufixo "Note". Containers ausentes são ignorados.
 function renderTaxTables(doc) {
-  const lines = buildTaxTableLines()
-  const containers = {
-    inss: doc.getElementById('inssBrackets'),
-    irrf: doc.getElementById('irrfBrackets'),
-    reduction: doc.getElementById('irrfReductionBrackets'),
+  const tables = buildTaxTables()
+  const ids = {
+    inss: 'inssBrackets',
+    irrf: 'irrfBrackets',
+    reduction: 'irrfReductionBrackets',
   }
-  Object.entries(containers).forEach(([key, container]) => {
-    if (!container) return
-    container.replaceChildren(
-      ...lines[key].map((text) => {
-        const bracket = doc.createElement('div')
-        bracket.className = 'tax-bracket'
-        const span = doc.createElement('span')
-        span.textContent = text
-        bracket.appendChild(span)
-        return bracket
-      }),
-    )
+  Object.entries(ids).forEach(([key, id]) => {
+    const body = doc.getElementById(id)
+    if (body) {
+      body.replaceChildren(
+        ...tables[key].rows.map((cells) => {
+          const row = doc.createElement('tr')
+          row.className = 'tax-bracket'
+          cells.forEach((text) => {
+            const cell = doc.createElement('td')
+            cell.textContent = text
+            row.appendChild(cell)
+          })
+          return row
+        }),
+      )
+    }
+    const note = doc.getElementById(`${id}Note`)
+    if (note) note.textContent = tables[key].note
   })
 }
 
@@ -241,6 +271,7 @@ function calculateNetSalary(data) {
   // Calcular IRRF (o redutor da Lei 15.270/2025 olha para o rendimento bruto)
   const irrfValue = calculateIRRF(Math.max(0, irrfBase), grossSalary)
   const irrfRate = getIRRFRate(Math.max(0, irrfBase), grossSalary)
+  const irrfBeforeReduction = calculateProgressiveIRRF(Math.max(0, irrfBase))
 
   // Descontos totais
   const totalOptionalDeductions = calculateTotalOptionalDeductions(
@@ -268,6 +299,8 @@ function calculateNetSalary(data) {
     irrf: {
       value: irrfValue,
       rate: irrfRate,
+      // Imposto da tabela que o redutor da Lei 15.270/2025 zerou.
+      exemptByReduction: irrfBeforeReduction > 0 && irrfValue === 0,
     },
     optional: {
       healthPlan,
@@ -280,13 +313,64 @@ function calculateNetSalary(data) {
   }
 }
 
+// Leitura do resultado para a UI: quanto do bruto sobra, a proporção da
+// barra e a explicação de cada desconto. Função pura, testada à parte.
+function summarizeResult(results) {
+  const gross = results.grossSalary
+  const share = (value) => (gross > 0 ? (value / gross) * 100 : 0)
+
+  const net = share(results.netSalary)
+  const tax = share(results.inss.value + results.irrf.value)
+  const other = share(results.optional.total)
+
+  // Com descontos acima do bruto a soma passa de 100%: a barra mostra
+  // então a divisão dos descontos, sem estourar a largura.
+  const scale = Math.max(100, net + tax + other) / 100
+  const ratio = { net: net / scale, tax: tax / scale, other: other / scale }
+
+  const inssAtCeiling = results.inss.value >= inssCeiling - 0.005
+  const inssNote = inssAtCeiling
+    ? `limitado ao teto de ${formatCurrency(inssCeiling)}`
+    : `progressivo, faixa de ${formatRate(results.inss.rate)}`
+
+  let irrfNote = 'isento pela tabela progressiva'
+  if (results.irrf.value > 0) {
+    irrfNote = `faixa de ${formatRate(results.irrf.rate)}`
+  } else if (results.irrf.exemptByReduction) {
+    irrfNote = 'isento pelo redutor da Lei 15.270/2025'
+  }
+
+  return {
+    netPercent: net,
+    ratio,
+    inssEffectiveRate: share(results.inss.value),
+    irrfEffectiveRate: share(results.irrf.value),
+    inssNote,
+    irrfNote,
+  }
+}
+
+// Desconto aparece com o sinal "−" (U+2212), não em vermelho.
+function formatDeduction(value) {
+  return value > 0 ? `− ${formatCurrency(value)}` : formatCurrency(value)
+}
+
+// Lista dos descontos opcionais: id da linha no detalhamento e chave em
+// results.optional.
+const OPTIONAL_ROWS = [
+  ['healthPlanDeduction', 'healthPlan'],
+  ['mealVoucherDeduction', 'mealVoucher'],
+  ['transportVoucherDeduction', 'transportVoucher'],
+  ['otherDeductionsDeduction', 'otherDeductions'],
+]
+
 document.addEventListener('DOMContentLoaded', function () {
   const salaryForm = document.getElementById('salaryForm')
   const resultsSection = document.getElementById('salaryResults')
+  const emptyState = document.getElementById('salaryEmpty')
 
-  // Moeda e parse vêm de js/utils.js (formatCurrency, parseLocaleNumber)
-
-  // Adicionar máscaras monetárias aos inputs
+  // Moeda e parse vêm de js/utils.js (formatCurrency, parseLocaleNumber).
+  // O "R$" fica fora do campo, então a máscara escreve só o número.
   const moneyInputs = [
     'grossSalary',
     'healthPlan',
@@ -296,31 +380,47 @@ document.addEventListener('DOMContentLoaded', function () {
   ]
   moneyInputs.forEach((inputId) => {
     const input = document.getElementById(inputId)
-    input.addEventListener('input', () => applyMoneyMask(input))
-    input.addEventListener('blur', () => {
-      if (!input.value) input.value = ''
-    })
+    input.addEventListener('input', () =>
+      applyMoneyMask(input, { symbol: false }),
+    )
   })
+
+  if (typeof initSteppers === 'function') initSteppers(document)
+
+  const byId = (id) => document.getElementById(id)
+  const setText = (id, text) => {
+    const element = byId(id)
+    if (element) element.textContent = text
+  }
+  const setWidth = (id, percent) => {
+    const element = byId(id)
+    if (element) element.style.width = `${percent.toFixed(2)}%`
+  }
+  const markZero = (id, value) => {
+    const row = byId(id)?.closest('tr')
+    if (row) row.classList.toggle('is-zero', value === 0)
+  }
 
   // Exibir resultados
   function displayResults(results) {
-    // Salário bruto e líquido
-    setFitText(
-      document.getElementById('displayGrossSalary'),
-      formatCurrency(results.grossSalary),
-    )
-    setFitText(
-      document.getElementById('displayNetSalary'),
-      formatCurrency(results.netSalary),
-    )
-    setFitText(
-      document.getElementById('displayTotalDeductions'),
-      formatCurrency(results.totalDeductions),
-    )
+    const summary = summarizeResult(results)
+
+    setFitText(byId('displayNetSalary'), formatCurrency(results.netSalary))
+    setText('displayGrossSalary', formatCurrency(results.grossSalary))
+    setText('displayTotalDeductions', formatCurrency(results.totalDeductions))
+    setText('ledgerNetSalary', formatCurrency(results.netSalary))
+    setText('netShare', formatPercent(summary.netPercent, 1))
+
+    // Barra de proporção: líquido, impostos (INSS + IRRF) e outros.
+    setWidth('ratioNet', summary.ratio.net)
+    setWidth('ratioTax', summary.ratio.tax)
+    setWidth('ratioOther', summary.ratio.other)
+    const otherKey = byId('ratioOtherKey')
+    if (otherKey) otherKey.hidden = summary.ratio.other === 0
 
     // Aviso de descontos acima do bruto. O elemento fica sempre no DOM, como
     // região viva vazia; limpar o texto o esconde num recálculo válido.
-    const deductionsWarning = document.getElementById('deductionsWarning')
+    const deductionsWarning = byId('deductionsWarning')
     if (deductionsWarning) {
       deductionsWarning.textContent = results.deductionsExceedGross
         ? DEDUCTIONS_EXCEED_GROSS_MESSAGE
@@ -328,76 +428,51 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Descontos obrigatórios
-    document.getElementById('inssDeduction').textContent = formatCurrency(
-      results.inss.value,
-    )
-    document.getElementById('inssRate').textContent =
-      `(${formatPercent(results.inss.rate * 100, 1)})`
+    setText('inssDeduction', formatDeduction(results.inss.value))
+    setText('inssRate', formatPercent(summary.inssEffectiveRate, 2))
+    setText('inssDetail', summary.inssNote)
+    markZero('inssDeduction', results.inss.value)
 
-    document.getElementById('irrfDeduction').textContent = formatCurrency(
-      results.irrf.value,
-    )
-    document.getElementById('irrfRate').textContent =
-      results.irrf.rate > 0
-        ? `(${formatPercent(results.irrf.rate * 100, 1)})`
-        : '(isento)'
+    setText('irrfDeduction', formatDeduction(results.irrf.value))
+    setText('irrfRate', formatPercent(summary.irrfEffectiveRate, 2))
+    setText('irrfDetail', summary.irrfNote)
+    markZero('irrfDeduction', results.irrf.value)
 
-    // Descontos opcionais
-    const optionalSection = document.getElementById('optionalDeductionsSection')
-    if (results.hasOptionalDeductions) {
-      optionalSection.style.display = 'block'
-
-      // Plano de saúde
-      const healthPlanDiv = document.getElementById('healthPlanDeduction')
-      if (results.optional.healthPlan > 0) {
-        healthPlanDiv.style.display = 'flex'
-        healthPlanDiv.querySelector('.deduction-value').textContent =
-          formatCurrency(results.optional.healthPlan)
-      } else {
-        healthPlanDiv.style.display = 'none'
+    // Descontos opcionais: só as linhas com valor aparecem.
+    byId('optionalDeductionsSection').hidden = !results.hasOptionalDeductions
+    OPTIONAL_ROWS.forEach(([rowId, key]) => {
+      const row = byId(rowId)
+      const value = results.optional[key]
+      row.hidden = !(value > 0)
+      if (value > 0) {
+        row.querySelector('.deduction-value').textContent =
+          formatDeduction(value)
       }
-
-      // Vale refeição
-      const mealVoucherDiv = document.getElementById('mealVoucherDeduction')
-      if (results.optional.mealVoucher > 0) {
-        mealVoucherDiv.style.display = 'flex'
-        mealVoucherDiv.querySelector('.deduction-value').textContent =
-          formatCurrency(results.optional.mealVoucher)
-      } else {
-        mealVoucherDiv.style.display = 'none'
-      }
-
-      // Vale transporte
-      const transportVoucherDiv = document.getElementById(
-        'transportVoucherDeduction',
-      )
-      if (results.optional.transportVoucher > 0) {
-        transportVoucherDiv.style.display = 'flex'
-        transportVoucherDiv.querySelector('.deduction-value').textContent =
-          formatCurrency(results.optional.transportVoucher)
-      } else {
-        transportVoucherDiv.style.display = 'none'
-      }
-
-      // Outros descontos
-      const otherDeductionsDiv = document.getElementById(
-        'otherDeductionsDeduction',
-      )
-      if (results.optional.otherDeductions > 0) {
-        otherDeductionsDiv.style.display = 'flex'
-        otherDeductionsDiv.querySelector('.deduction-value').textContent =
-          formatCurrency(results.optional.otherDeductions)
-      } else {
-        otherDeductionsDiv.style.display = 'none'
-      }
-    } else {
-      optionalSection.style.display = 'none'
-    }
+    })
 
     // Mostrar resultados
+    if (emptyState) emptyState.hidden = true
     resultsSection.style.display = 'block'
-    resultsSection.scrollIntoView({ behavior: 'smooth' })
+
+    // Em uma coluna o resultado fica abaixo do botão: rola até ele. Em duas
+    // colunas ele já está à vista, ao lado do formulário.
+    const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
+    if (singleColumn !== false) {
+      const reduce = window.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches
+      resultsSection.scrollIntoView({
+        behavior: reduce ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    }
   }
+
+  // "Limpar" volta o formulário e o resultado ao estado inicial.
+  salaryForm.addEventListener('reset', () => {
+    resultsSection.style.display = 'none'
+    if (emptyState) emptyState.hidden = false
+  })
 
   // Event listener do formulário
   salaryForm.addEventListener('submit', function (e) {
@@ -405,22 +480,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Coletar dados do formulário
     const formData = {
-      grossSalary: parseLocaleNumber(
-        document.getElementById('grossSalary').value,
-      ),
-      dependents: parseInt(document.getElementById('dependents').value) || 0,
-      healthPlan: parseLocaleNumber(
-        document.getElementById('healthPlan').value,
-      ),
-      mealVoucher: parseLocaleNumber(
-        document.getElementById('mealVoucher').value,
-      ),
-      transportVoucher: parseLocaleNumber(
-        document.getElementById('transportVoucher').value,
-      ),
-      otherDeductions: parseLocaleNumber(
-        document.getElementById('otherDeductions').value,
-      ),
+      grossSalary: parseLocaleNumber(byId('grossSalary').value),
+      dependents: parseInt(byId('dependents').value) || 0,
+      healthPlan: parseLocaleNumber(byId('healthPlan').value),
+      mealVoucher: parseLocaleNumber(byId('mealVoucher').value),
+      transportVoucher: parseLocaleNumber(byId('transportVoucher').value),
+      otherDeductions: parseLocaleNumber(byId('otherDeductions').value),
     }
 
     // Validações básicas
@@ -440,9 +505,9 @@ document.addEventListener('DOMContentLoaded', function () {
   })
 
   // Inicializar campos com valores padrão
-  document.getElementById('dependents').value = '0'
+  byId('dependents').value = '0'
 
-  // Card de tabelas gerado a partir das constantes do cálculo
+  // Tabelas de referência geradas a partir das constantes do cálculo
   renderTaxTables(document)
 })
 
@@ -460,8 +525,11 @@ if (typeof module !== 'undefined' && module.exports) {
     REDUCTION_UPPER_LIMIT,
     REDUCTION_BASE,
     REDUCTION_COEFFICIENT,
-    buildTaxTableLines,
+    buildTaxTables,
     renderTaxTables,
+    formatRate,
+    summarizeResult,
+    formatDeduction,
     calculateProgressiveIRRF,
     calculateIRRFReduction,
     calculateNetSalary,

@@ -62,7 +62,7 @@ function pluralize(count, singular, plural) {
 
 /**
  * Escreve um valor em destaque e informa ao CSS quantos caracteres ele tem.
- * Com isso a regra `.fit-text` (assets/global.css) reduz a fonte só quando o
+ * Com isso a classe `.fit-text` (assets/global.css) reduz a fonte só quando o
  * número não cabe na largura do card, em vez de vazar ou quebrar no meio.
  */
 function setFitText(element, text) {
@@ -97,8 +97,11 @@ function parseLocaleNumber(value) {
  * Máscara monetária em tempo real: os dígitos digitados são lidos como
  * centavos, então "12345" vira "R$ 123,45". Muta `input.value` e devolve
  * o valor numérico correspondente.
+ *
+ * Com `{ symbol: false }` o valor sai sem o "R$" ("123,45"), para o campo
+ * `.input` que já mostra o prefixo fora do texto (assets/global.css).
  */
-function applyMoneyMask(input) {
+function applyMoneyMask(input, { symbol = true } = {}) {
   const digits = input.value.replace(/\D/g, '')
 
   if (!digits) {
@@ -107,7 +110,7 @@ function applyMoneyMask(input) {
   }
 
   const value = parseInt(digits, 10) / 100
-  input.value = formatCurrency(value)
+  input.value = symbol ? formatCurrency(value) : formatNumber(value, 2)
   return value
 }
 

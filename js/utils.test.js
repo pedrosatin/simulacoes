@@ -141,6 +141,16 @@ describe('applyMoneyMask', () => {
     expect(input.value).toBe(`R$${NBSP}1.234.567,89`)
   })
 
+  it('should omit the currency symbol when asked', () => {
+    const input = inputWith('500000')
+    expect(applyMoneyMask(input, { symbol: false })).toBe(5000)
+    expect(input.value).toBe('5.000,00')
+    expect(parseLocaleNumber(input.value)).toBe(5000)
+
+    applyMoneyMask(input, { symbol: false })
+    expect(input.value).toBe('5.000,00')
+  })
+
   it('should ignore leading zeros', () => {
     const input = inputWith('000012345')
     expect(applyMoneyMask(input)).toBe(123.45)

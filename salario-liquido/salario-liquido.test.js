@@ -467,3 +467,67 @@ describe('getIRRFRate', () => {
     expect(getIRRFRate(NaN, NaN)).toBe(0)
   })
 })
+
+describe('summarizeResult', () => {
+  const {
+    calculateNetSalary: calc,
+    summarizeResult,
+    formatDeduction,
+  } = require('./salario-liquido.js')
+  const base = {
+    dependents: 0,
+    healthPlan: 0,
+    mealVoucher: 0,
+    transportVoucher: 0,
+    otherDeductions: 0,
+  }
+  const summarize = (data) => summarizeResult(calc({ ...base, ...data }))
+  const normalize = (text) => text.replace(/ /g, ' ')
+
+  it('should report the net share of the gross salary', () => {
+    const summary = summarize({ grossSalary: 5000 })
+    expect(summary.netPercent).toBeCloseTo(89.97, 2)
+    expect(summary.inssEffectiveRate).toBeCloseTo(10.03, 2)
+    expect(summary.irrfEffectiveRate).toBe(0)
+  })
+
+  it('should split the ratio bar into net, taxes and other deductions', () => {
+    const { ratio } = summarize({ grossSalary: 4000, otherDeductions: 400 })
+    expect(ratio.other).toBeCloseTo(10, 5)
+    expect(ratio.net + ratio.tax + ratio.other).toBeCloseTo(100, 5)
+  })
+
+  it('should scale the ratio bar to 100% when deductions exceed gross', () => {
+    const { ratio, netPercent } = summarize({
+      grossSalary: 1000,
+      healthPlan: 1500,
+    })
+    expect(netPercent).toBe(0)
+    expect(ratio.net).toBe(0)
+    expect(ratio.tax + ratio.other).toBeCloseTo(100, 5)
+  })
+
+  it('should explain the INSS bracket or the ceiling', () => {
+    expect(summarize({ grossSalary: 3000 }).inssNote).toBe(
+      'progressivo, faixa de 12%',
+    )
+    expect(normalize(summarize({ grossSalary: 20000 }).inssNote)).toBe(
+      'limitado ao teto de R$ 988,09',
+    )
+  })
+
+  it('should explain why the IRRF is zero or which bracket applies', () => {
+    expect(summarize({ grossSalary: 2000 }).irrfNote).toBe(
+      'isento pela tabela progressiva',
+    )
+    expect(summarize({ grossSalary: 5000 }).irrfNote).toBe(
+      'isento pelo redutor da Lei 15.270/2025',
+    )
+    expect(summarize({ grossSalary: 10000 }).irrfNote).toBe('faixa de 27,5%')
+  })
+
+  it('should prefix deductions with the minus sign, never zeros', () => {
+    expect(normalize(formatDeduction(509.59))).toBe('− R$ 509,59')
+    expect(normalize(formatDeduction(0))).toBe('R$ 0,00')
+  })
+})

@@ -4,33 +4,16 @@
  * Testes de comportamento da camada de UI de Salário Líquido.
  */
 
-const MARKUP = `
-  <form id="salaryForm">
-    <input id="grossSalary" value="">
-    <input id="dependents" value="">
-    <input id="healthPlan" value="">
-    <input id="mealVoucher" value="">
-    <input id="transportVoucher" value="">
-    <input id="otherDeductions" value="">
-    <button type="submit" id="submitBtn">Calcular</button>
-  </form>
-  <div id="salaryResults" style="display: none;">
-    <p id="deductionsWarning" role="status"></p>
-    <span id="displayGrossSalary"></span>
-    <span id="displayNetSalary"></span>
-    <span id="displayTotalDeductions"></span>
-    <span id="inssDeduction"></span>
-    <span id="inssRate"></span>
-    <span id="irrfDeduction"></span>
-    <span id="irrfRate"></span>
-    <div id="optionalDeductionsSection" style="display: none;">
-      <div id="healthPlanDeduction" style="display: none;"><span class="deduction-value"></span></div>
-      <div id="mealVoucherDeduction" style="display: none;"><span class="deduction-value"></span></div>
-      <div id="transportVoucherDeduction" style="display: none;"><span class="deduction-value"></span></div>
-      <div id="otherDeductionsDeduction" style="display: none;"><span class="deduction-value"></span></div>
-    </div>
-  </div>
-`
+const fs = require('fs')
+const path = require('path')
+
+// A página real: os testes quebram se o HTML perder um id que o JS usa.
+const HTML = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
+const MARKUP = HTML.slice(HTML.indexOf('<body>') + 6, HTML.indexOf('</body>'))
+
+// O Intl separa "R$" do número com espaço não-quebrável
+const text = (id) =>
+  document.getElementById(id).textContent.replace(/\s/g, ' ').trim()
 
 const { DEDUCTIONS_EXCEED_GROSS_MESSAGE } = require('./salario-liquido.js')
 
@@ -43,6 +26,7 @@ describe('Salário Líquido UI', () => {
 
     // Carregar o script para registrar o event listener DOMContentLoaded
     jest.isolateModules(() => {
+      window.initSteppers = require('../js/ui.js').initSteppers
       require('./salario-liquido.js')
     })
 
@@ -89,9 +73,9 @@ describe('Salário Líquido UI', () => {
     )
     expect(document.getElementById('inssDeduction').textContent).not.toBe('')
     expect(document.getElementById('displayNetSalary').textContent).not.toBe('')
-    expect(
-      document.getElementById('optionalDeductionsSection').style.display,
-    ).toBe('none')
+    expect(document.getElementById('optionalDeductionsSection').hidden).toBe(
+      true,
+    )
   })
 
   it('should render optional deductions section when provided', () => {
@@ -105,32 +89,28 @@ describe('Salário Líquido UI', () => {
     document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
 
     const optionalSection = document.getElementById('optionalDeductionsSection')
-    expect(optionalSection.style.display).toBe('block')
+    expect(optionalSection.hidden).toBe(false)
 
-    expect(document.getElementById('healthPlanDeduction').style.display).toBe(
-      'flex',
-    )
+    expect(document.getElementById('healthPlanDeduction').hidden).toBe(false)
     expect(
       document.getElementById('healthPlanDeduction').textContent,
     ).toContain('150,00')
 
-    expect(document.getElementById('mealVoucherDeduction').style.display).toBe(
-      'flex',
-    )
+    expect(document.getElementById('mealVoucherDeduction').hidden).toBe(false)
     expect(
       document.getElementById('mealVoucherDeduction').textContent,
     ).toContain('50,00')
 
-    expect(
-      document.getElementById('transportVoucherDeduction').style.display,
-    ).toBe('flex')
+    expect(document.getElementById('transportVoucherDeduction').hidden).toBe(
+      false,
+    )
     expect(
       document.getElementById('transportVoucherDeduction').textContent,
     ).toContain('100,00')
 
-    expect(
-      document.getElementById('otherDeductionsDeduction').style.display,
-    ).toBe('flex')
+    expect(document.getElementById('otherDeductionsDeduction').hidden).toBe(
+      false,
+    )
     expect(
       document.getElementById('otherDeductionsDeduction').textContent,
     ).toContain('25,00')
@@ -176,5 +156,73 @@ describe('Salário Líquido UI', () => {
         .getElementById('displayNetSalary')
         .textContent.replace(/\s/g, ' '),
     ).toBe('R$ 825,00')
+  })
+
+  it('should show the share of the gross salary and the ratio bar', () => {
+    document.getElementById('grossSalary').value = '5.000,00'
+    document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
+
+    // INSS de R$ 5.000,00 em 2026: R$ 501,51; IRRF zerado pelo redutor
+    expect(text('displayNetSalary')).toBe('R$ 4.498,49')
+    expect(text('ledgerNetSalary')).toBe('R$ 4.498,49')
+    expect(text('netShare')).toBe('90,0%')
+    expect(text('displayTotalDeductions')).toBe('R$ 501,51')
+    expect(text('inssDeduction')).toBe('− R$ 501,51')
+    expect(text('inssRate')).toBe('10,03%')
+    expect(text('inssDetail')).toBe('progressivo, faixa de 14%')
+    expect(text('irrfDeduction')).toBe('R$ 0,00')
+    expect(text('irrfDetail')).toBe('isento pelo redutor da Lei 15.270/2025')
+    expect(
+      document.getElementById('irrfDeduction').closest('tr').classList,
+    ).toContain('is-zero')
+    expect(
+      document.getElementById('inssDeduction').closest('tr').classList,
+    ).not.toContain('is-zero')
+
+    expect(document.getElementById('ratioNet').style.width).toBe('89.97%')
+    expect(document.getElementById('ratioTax').style.width).toBe('10.03%')
+    expect(document.getElementById('ratioOther').style.width).toBe('0%')
+    expect(document.getElementById('ratioOtherKey').hidden).toBe(true)
+    expect(document.getElementById('salaryEmpty').hidden).toBe(true)
+  })
+
+  it('should keep the ratio bar within 100% when deductions exceed gross', () => {
+    document.getElementById('grossSalary').value = '1.000,00'
+    document.getElementById('healthPlan').value = '1.500,00'
+    document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
+
+    const widths = ['ratioNet', 'ratioTax', 'ratioOther'].map((id) =>
+      parseFloat(document.getElementById(id).style.width),
+    )
+    expect(widths[0]).toBe(0)
+    expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 1)
+    expect(text('netShare')).toBe('0,0%')
+    expect(document.getElementById('ratioOtherKey').hidden).toBe(false)
+  })
+
+  it('should hide the result again when the form is reset', () => {
+    document.getElementById('grossSalary').value = '5.000,00'
+    const form = document.getElementById('salaryForm')
+    form.dispatchEvent(new Event('submit'))
+    expect(document.getElementById('salaryResults').style.display).toBe('block')
+
+    form.reset()
+    expect(document.getElementById('salaryResults').style.display).toBe('none')
+    expect(document.getElementById('salaryEmpty').hidden).toBe(false)
+  })
+
+  it('should step the dependents with the stepper buttons', () => {
+    document.querySelector('[data-step="1"]').click()
+    document.querySelector('[data-step="1"]').click()
+    expect(document.getElementById('dependents').value).toBe('2')
+    document.querySelector('[data-step="-1"]').click()
+    expect(document.getElementById('dependents').value).toBe('1')
+  })
+
+  it('should mask money inputs without the currency symbol', () => {
+    const input = document.getElementById('grossSalary')
+    input.value = '500000'
+    input.dispatchEvent(new Event('input'))
+    expect(input.value).toBe('5.000,00')
   })
 })

@@ -72,8 +72,16 @@
     />
 
     <!-- Additional SEO -->
-    <meta name="theme-color" content="#0f0f0f" />
-    <meta name="msapplication-TileColor" content="#1a1a2e" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="../manifest.json" />
@@ -102,306 +110,437 @@
       }
     </script>
 
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
     <link rel="stylesheet" href="../assets/global.css" />
     <link rel="stylesheet" href="salario-liquido.css" />
   </head>
   <body>
-    <div class="container">
-      <!-- nav:start (gerado por scripts/build-nav.js) -->
-      <nav class="navigation">
-        <div class="nav-brand">
-          <a href="../" class="nav-home">🏠 Início</a>
-          <span class="nav-title">Simulações Online</span>
-        </div>
-        <ul class="nav-menu">
-          <li><a href="../a-vista-vs-parcelado/" class="nav-link">À Vista vs Parcelado</a></li>
-          <li><a href="../salario-liquido/" class="nav-link active">Salário Líquido</a></li>
-          <li><a href="../rescisao-trabalhista/" class="nav-link">Rescisão Trabalhista</a></li>
-          <li><a href="../regra-de-tres/" class="nav-link">Regra de Três</a></li>
-          <li><a href="../juros-compostos/" class="nav-link">Juros Compostos</a></li>
-        </ul>
-      </nav>
-      <!-- nav:end -->
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <ul class="site-nav__list">
+            <li><a href="../salario-liquido/" class="site-nav__link" aria-current="page">Salário líquido</a></li>
+            <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+            <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+            <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
 
-      <header>
-        <h1>Calculadora de Salário Líquido</h1>
-        <p class="subtitle">
-          Calcule seu salário líquido com descontos de INSS e IRRF atualizados
-        </p>
-        <p class="description">
-          Descubra qual será o valor líquido do seu salário após os descontos
-          obrigatórios. Nossa calculadora utiliza as tabelas oficiais de INSS e
-          Imposto de Renda 2026, considerando também descontos opcionais como
-          vale transporte, vale refeição e plano de saúde.
-        </p>
-      </header>
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Salário líquido</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Salário líquido 2026</h1>
+          <p class="lede">
+            Informe o salário bruto. O cálculo aplica o INSS progressivo, o
+            IRRF com o redutor da Lei 15.270/2025, que zera o imposto
+            até R$ 5.000,00, e os descontos que você incluir.
+          </p>
+        </header>
 
-      <main>
-        <section class="info-cards">
-          <div class="info-card">
-            <h3>📊 INSS 2026</h3>
-            <p>
-              Contribuição progressiva de 7,5% a 14% conforme faixa salarial até
-              o teto
-            </p>
-          </div>
-          <div class="info-card">
-            <h3>🏛️ IRRF 2026</h3>
-            <p>
-              Isenção para salários de até R$ 5.000,00 (Lei 15.270/2025).
-              Alíquotas de 7,5% a 27,5% com deduções por dependente
-            </p>
-          </div>
-        </section>
+        <div class="calc">
+          <form id="salaryForm" class="calc__form">
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Dados do salário</legend>
 
-        <section class="calculator-section">
-          <form id="salaryForm" class="form-container">
-            <div class="input-group">
-              <label for="grossSalary">Salário Bruto (R$)</label>
-              <input
-                type="text"
-                inputmode="decimal"
-                id="grossSalary"
-                placeholder="R$ 5.000,00"
-                required
-                aria-describedby="grossSalary-help"
-              />
-              <small id="grossSalary-help" class="input-help"
-                >Salário bruto mensal antes dos descontos</small
-              >
+              <div class="field">
+                <label class="field__label" for="grossSalary"
+                  >Salário bruto mensal</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="grossSalary"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="grossSalary-help"
+                  />
+                </div>
+                <span id="grossSalary-help" class="field__hint"
+                  >Valor da carteira, antes de qualquer desconto.</span
+                >
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="dependents"
+                  >Dependentes para o IRRF</label
+                >
+                <div class="stepper" data-stepper>
+                  <button
+                    type="button"
+                    data-step="-1"
+                    aria-label="Remover dependente"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    id="dependents"
+                    min="0"
+                    max="20"
+                    value="0"
+                    aria-describedby="dependents-help"
+                  />
+                  <button
+                    type="button"
+                    data-step="1"
+                    aria-label="Adicionar dependente"
+                  >
+                    +
+                  </button>
+                </div>
+                <span id="dependents-help" class="field__hint"
+                  >Cada um deduz <span class="num">R$ 189,59</span> da base do
+                  IRRF.</span
+                >
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">Descontos opcionais</legend>
+              <details class="disclosure">
+                <summary>
+                  Descontos da folha
+                  <span class="disclosure__summary"
+                    >plano de saúde, VT, VR, outros</span
+                  >
+                </summary>
+                <div class="disclosure__body field-row">
+                  <div class="field">
+                    <label class="field__label" for="healthPlan">Plano de saúde</label>
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="healthPlan"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="healthPlan-help"
+                      />
+                    </div>
+                    <span id="healthPlan-help" class="field__hint"
+                      >Também entra como dedução do IRRF.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="transportVoucher">Vale-transporte</label>
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="transportVoucher"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="transportVoucher-help"
+                      />
+                    </div>
+                    <span id="transportVoucher-help" class="field__hint"
+                      >Limitado a 6% do bruto.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="mealVoucher">Vale-refeição</label>
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="mealVoucher"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="mealVoucher-help"
+                      />
+                    </div>
+                    <span id="mealVoucher-help" class="field__hint"
+                      >Parte paga por você, se houver.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="otherDeductions">Outros descontos</label>
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="otherDeductions"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="otherDeductions-help"
+                      />
+                    </div>
+                    <span id="otherDeductions-help" class="field__hint"
+                      >Adiantamento, empréstimo, pensão.</span
+                    >
+                  </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Calcular</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
             </div>
-
-            <div class="input-group">
-              <label for="dependents">Número de Dependentes</label>
-              <input
-                type="number"
-                id="dependents"
-                placeholder="0"
-                min="0"
-                max="20"
-                value="0"
-                aria-describedby="dependents-help"
-              />
-              <small id="dependents-help" class="input-help"
-                >Dependentes para dedução do IRRF (R$ 189,59 cada)</small
-              >
-            </div>
-
-            <h3 class="section-title">Descontos Opcionais</h3>
-
-            <div class="input-group">
-              <label for="healthPlan">Plano de Saúde (R$)</label>
-              <input
-                type="text"
-                inputmode="decimal"
-                id="healthPlan"
-                placeholder="R$ 0,00"
-                aria-describedby="healthPlan-help"
-              />
-              <small id="healthPlan-help" class="input-help"
-                >Valor descontado do plano de saúde</small
-              >
-            </div>
-
-            <div class="input-group">
-              <label for="mealVoucher">Vale Refeição (R$)</label>
-              <input
-                type="text"
-                inputmode="decimal"
-                id="mealVoucher"
-                placeholder="R$ 0,00"
-                aria-describedby="mealVoucher-help"
-              />
-              <small id="mealVoucher-help" class="input-help"
-                >Desconto do vale refeição (se houver)</small
-              >
-            </div>
-
-            <div class="input-group">
-              <label for="transportVoucher">Vale Transporte (R$)</label>
-              <input
-                type="text"
-                inputmode="decimal"
-                id="transportVoucher"
-                placeholder="R$ 0,00"
-                aria-describedby="transportVoucher-help"
-              />
-              <small id="transportVoucher-help" class="input-help"
-                >Desconto do vale transporte (máximo 6% do salário)</small
-              >
-            </div>
-
-            <div class="input-group">
-              <label for="otherDeductions">Outros Descontos (R$)</label>
-              <input
-                type="text"
-                inputmode="decimal"
-                id="otherDeductions"
-                placeholder="R$ 0,00"
-                aria-describedby="otherDeductions-help"
-              />
-              <small id="otherDeductions-help" class="input-help"
-                >Outros descontos como adiantamentos, empréstimos, etc.</small
-              >
-            </div>
-
-            <button type="submit" class="calculate-btn">
-              <span>Calcular Salário Líquido</span>
-              <span class="btn-icon" aria-hidden="true">💰</span>
-            </button>
           </form>
-        </section>
 
-        <section
-          id="salaryResults"
-          class="results-container"
-          style="display: none"
-          aria-live="polite"
-        >
-          <h2>💰 Resultado do Cálculo de Salário</h2>
-
-          <p
-            id="deductionsWarning"
-            class="deductions-warning"
-            role="status"
-          ></p>
-
-          <div class="salary-summary">
-            <div class="salary-card gross-salary">
-              <h3>💼 Salário Bruto</h3>
-              <div class="value-display">
-                <span id="displayGrossSalary" class="value-amount"></span>
-              </div>
-            </div>
-
-            <div class="salary-card net-salary">
-              <h3>✅ Salário Líquido</h3>
-              <div class="value-display">
-                <span id="displayNetSalary" class="value-amount"></span>
-              </div>
-            </div>
-
-            <div class="salary-card total-deductions">
-              <h3>📉 Total de Descontos</h3>
-              <div class="value-display">
-                <span id="displayTotalDeductions" class="value-amount"></span>
-              </div>
-            </div>
-          </div>
-
-          <div class="deductions-breakdown">
-            <h3>📋 Detalhamento dos Descontos</h3>
-
-            <div class="deduction-item">
-              <span class="deduction-label">INSS:</span>
-              <span id="inssDeduction" class="deduction-value"></span>
-              <span id="inssRate" class="deduction-rate"></span>
-            </div>
-
-            <div class="deduction-item">
-              <span class="deduction-label">IRRF:</span>
-              <span id="irrfDeduction" class="deduction-value"></span>
-              <span id="irrfRate" class="deduction-rate"></span>
-            </div>
-
-            <div id="optionalDeductionsSection" style="display: none">
-              <h4 class="subsection-title">Descontos Opcionais</h4>
-
-              <div
-                id="healthPlanDeduction"
-                class="deduction-item optional"
-                style="display: none"
-              >
-                <span class="deduction-label">Plano de Saúde:</span>
-                <span class="deduction-value"></span>
-              </div>
-
-              <div
-                id="mealVoucherDeduction"
-                class="deduction-item optional"
-                style="display: none"
-              >
-                <span class="deduction-label">Vale Refeição:</span>
-                <span class="deduction-value"></span>
-              </div>
-
-              <div
-                id="transportVoucherDeduction"
-                class="deduction-item optional"
-                style="display: none"
-              >
-                <span class="deduction-label">Vale Transporte:</span>
-                <span class="deduction-value"></span>
-              </div>
-
-              <div
-                id="otherDeductionsDeduction"
-                class="deduction-item optional"
-                style="display: none"
-              >
-                <span class="deduction-label">Outros Descontos:</span>
-                <span class="deduction-value"></span>
-              </div>
-            </div>
-          </div>
-
-          <div class="tax-info">
-            <h3>📚 Informações das Tabelas 2026</h3>
-            <!-- Faixas preenchidas por renderTaxTables() a partir das constantes do cálculo -->
-            <div class="tax-table">
-              <h4>Faixas de INSS 2026</h4>
-              <div id="inssBrackets"></div>
-            </div>
-
-            <div class="tax-table">
-              <h4>Faixas de IRRF 2026 (sobre a base de cálculo)</h4>
-              <div id="irrfBrackets"></div>
-            </div>
-
-            <div class="tax-table">
-              <h4>Redução do IRRF (Lei 15.270/2025)</h4>
-              <div id="irrfReductionBrackets"></div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer>
-        <section class="info-section">
-          <div class="info-card">
-            <h3>💡 Como Funciona</h3>
-            <p>
-              O cálculo considera INSS progressivo, depois IRRF sobre a base de
-              cálculo, e por fim subtrai os descontos opcionais.
+          <section
+            class="calc__result"
+            aria-labelledby="salaryResultTitle"
+            aria-live="polite"
+          >
+            <p id="salaryEmpty" class="result-empty">
+              Preencha o salário bruto e calcule para ver o líquido, a
+              proporção de cada desconto e o detalhamento.
             </p>
-          </div>
 
-          <div class="info-card">
-            <h3>🎯 Características</h3>
-            <p>
-              Tabelas 2026 atualizadas, cálculo progressivo correto, descontos
-              opcionais e dedução de dependentes.
-            </p>
-          </div>
-        </section>
+            <article id="salaryResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="salaryResultTitle" class="result__label">
+                  Salário líquido
+                </h2>
+                <p id="displayNetSalary" class="result__figure num fit-text">
+                  R$ 0,00
+                </p>
+                <p class="result__context">
+                  Você recebe <strong id="netShare" class="num">0%</strong> do
+                  bruto. Descontos somam
+                  <strong id="displayTotalDeductions" class="num"
+                    >R$ 0,00</strong
+                  >.
+                </p>
+                <div class="ratio" aria-hidden="true">
+                  <span id="ratioNet" class="ratio__seg ratio__seg--net"></span>
+                  <span id="ratioTax" class="ratio__seg ratio__seg--tax"></span>
+                  <span
+                    id="ratioOther"
+                    class="ratio__seg ratio__seg--other"
+                  ></span>
+                </div>
+                <ul class="ratio-legend" aria-hidden="true">
+                  <li>
+                    <span class="ratio-legend__key ratio__seg--net"></span
+                    >Líquido
+                  </li>
+                  <li>
+                    <span class="ratio-legend__key ratio__seg--tax"></span>INSS
+                    e IRRF
+                  </li>
+                  <li id="ratioOtherKey" hidden>
+                    <span class="ratio-legend__key ratio__seg--other"></span
+                    >Descontos da folha
+                  </li>
+                </ul>
+              </div>
 
-        <div class="footer-disclaimer">
-          <p>📊 Cálculo baseado nas tabelas oficiais de INSS e IRRF de 2026</p>
-          <p class="disclaimer">
-            Esta é uma ferramenta educativa para cálculo de salário líquido. Os
-            valores são aproximados e podem variar conforme situações
-            específicas. Para informações oficiais, consulte a Receita Federal e
-            Previdência Social.
-          </p>
-          <p class="footer-credito">
-            Criado por
-            <a href="https://github.com/pedrosatin" target="_blank" rel="noopener noreferrer">@pedrosatin</a>
-          </p>
+              <p
+                id="deductionsWarning"
+                class="note note--warn"
+                data-label="Aviso"
+                role="status"
+              ></p>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Detalhamento
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span class="visually-hidden">Item</span></th>
+                    <th scope="col">Alíquota efetiva</th>
+                    <th scope="col">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Salário bruto</th>
+                    <td></td>
+                    <td id="displayGrossSalary"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      INSS
+                      <span id="inssDetail" class="ledger__note"></span>
+                    </th>
+                    <td id="inssRate" class="ledger__rate"></td>
+                    <td id="inssDeduction" class="deduction-value"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      IRRF
+                      <span id="irrfDetail" class="ledger__note"></span>
+                    </th>
+                    <td id="irrfRate" class="ledger__rate"></td>
+                    <td id="irrfDeduction" class="deduction-value"></td>
+                  </tr>
+                </tbody>
+                <tbody id="optionalDeductionsSection" hidden>
+              <tr id="healthPlanDeduction" hidden>
+                <th scope="row">Plano de saúde</th>
+                <td></td>
+                <td class="deduction-value"></td>
+              </tr>
+              <tr id="mealVoucherDeduction" hidden>
+                <th scope="row">Vale-refeição</th>
+                <td></td>
+                <td class="deduction-value"></td>
+              </tr>
+              <tr id="transportVoucherDeduction" hidden>
+                <th scope="row">Vale-transporte</th>
+                <td></td>
+                <td class="deduction-value"></td>
+              </tr>
+              <tr id="otherDeductionsDeduction" hidden>
+                <th scope="row">Outros descontos</th>
+                <td></td>
+                <td class="deduction-value"></td>
+              </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Salário líquido</th>
+                    <td></td>
+                    <td id="ledgerNetSalary"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">Nota</span>
+                <span
+                  >Estimativa para um mês cheio, sem horas extras, faltas ou
+                  pensão judicial. Convenções coletivas podem mudar o
+                  valor.</span
+                >
+              </p>
+            </article>
+          </section>
         </div>
-      </footer>
-    </div>
+
+        <section class="section" aria-labelledby="taxTablesTitle">
+          <h2 id="taxTablesTitle" class="section__title">
+            Tabelas usadas no cálculo
+          </h2>
+          <!-- Linhas preenchidas por renderTaxTables() a partir das constantes do cálculo -->
+          <div class="ref__grid">
+            <div>
+              <table class="ref-table">
+                <caption>
+                  INSS 2026 (empregado)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Faixa de salário</th>
+                    <th scope="col">Alíquota</th>
+                  </tr>
+                </thead>
+                <tbody id="inssBrackets"></tbody>
+              </table>
+              <p id="inssBracketsNote" class="ref__source"></p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  IRRF 2026 (sobre a base de cálculo)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Base</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Dedução</th>
+                  </tr>
+                </thead>
+                <tbody id="irrfBrackets"></tbody>
+              </table>
+              <p id="irrfBracketsNote" class="ref__source"></p>
+            </div>
+
+            <div class="ref__wide">
+              <table class="ref-table">
+                <caption>
+                  Redutor do IRRF (Lei 15.270/2025)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Salário bruto</th>
+                    <th scope="col">Redução do imposto</th>
+                  </tr>
+                </thead>
+                <tbody id="irrfReductionBrackets"></tbody>
+              </table>
+              <p id="irrfReductionBracketsNote" class="ref__source"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              Primeiro sai o INSS, cobrado por faixas: cada parte do salário paga
+              a alíquota da sua faixa, até o teto. Depois vem o IRRF, que incide
+              sobre o bruto menos o INSS, os dependentes e o plano de saúde, ou
+              menos o desconto simplificado, o que for maior.
+            </p>
+            <p>
+              Em 2026, o redutor da Lei 15.270/2025 zera o imposto de quem ganha
+              até R$ 5.000,00 e o reduz aos poucos até R$ 7.350,00. Por fim, saem
+              os descontos da folha: vale-transporte (no máximo 6% do bruto),
+              vale-refeição, plano de saúde e outros.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e podem variar
+          conforme convenção coletiva e situação individual. Para decisões,
+          confirme com o RH, a Receita Federal ou o INSS.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
 
     <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
     <script src="salario-liquido.js"></script>
   </body>
 </html>
