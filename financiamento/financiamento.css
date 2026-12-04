@@ -1,0 +1,69 @@
+/* Financiamento: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* Taxa e período lado a lado: o select tem a largura do texto. */
+.rate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  gap: var(--space-3);
+}
+
+/* A manchete é o título do cartão. */
+.result__verdict--headline {
+  text-wrap: balance;
+}
+
+/* Telas estreitas: valores de centenas de milhar cabem nas duas colunas. */
+@media (max-width: 479px) {
+  .comparison th,
+  .comparison td {
+    font-size: var(--text-sm);
+  }
+
+  .comparison .ledger__note {
+    font-size: var(--text-xs);
+  }
+}
+
+/* --- Tabela de amortização ------------------------------------------ */
+.amortization .page-tabs {
+  max-width: 20rem;
+}
+
+.amortization__block {
+  margin-top: var(--space-8);
+}
+
+.amortization__title {
+  font-size: var(--text-md);
+}
+
+.amortization .ref-table th,
+.amortization .ref-table td {
+  white-space: nowrap;
+}
+
+.amortization .ref-table tbody th {
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.amortization .table-scroll {
+  max-height: 28rem;
+}
+
+/* A tabela fica direto sobre a página: o cabeçalho fixo usa o fundo dela. */
+.amortization .table-scroll thead th {
+  background: var(--color-bg);
+}
+
+@media (max-width: 479px) {
+  .amortization .ref-table {
+    font-size: var(--text-xs);
+  }
+
+  .amortization .ref-table thead th {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
