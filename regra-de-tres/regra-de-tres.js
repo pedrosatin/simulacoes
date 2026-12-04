@@ -25,6 +25,8 @@ class RegraDeTresCalculadora {
       valorB: document.getElementById('valorB'),
       valorC: document.getElementById('valorC'),
       valorX: document.getElementById('valorX'),
+      resultadoX: document.getElementById('resultadoX'),
+      explicacaoX: document.getElementById('explicacaoX'),
       percentual1: document.getElementById('percentual1'),
       valor1: document.getElementById('valor1'),
       resultado1: document.getElementById('resultado1'),
@@ -99,11 +101,15 @@ class RegraDeTresCalculadora {
         const targetTab = button.getAttribute('data-tab')
 
         // Remover classe active de todos os botões e conteúdos
-        tabButtons.forEach((btn) => btn.classList.remove('active'))
+        tabButtons.forEach((btn) => {
+          btn.classList.remove('active')
+          btn.setAttribute('aria-selected', 'false')
+        })
         tabContents.forEach((content) => content.classList.remove('active'))
 
         // Adicionar classe active ao botão clicado e conteúdo correspondente
         button.classList.add('active')
+        button.setAttribute('aria-selected', 'true')
         document.getElementById(targetTab).classList.add('active')
       })
     })
@@ -151,12 +157,13 @@ class RegraDeTresCalculadora {
     const input = event.target
     const value = input.value
 
-    if (value && !this.isValidNumber(value)) {
-      input.style.borderColor = '#ff4757'
-      input.style.boxShadow = '0 0 10px rgba(255, 71, 87, 0.3)'
+    // A cor do erro vem de .error em assets/global.css
+    const invalid = Boolean(value) && !this.isValidNumber(value)
+    input.classList.toggle('error', invalid)
+    if (invalid) {
+      input.setAttribute('aria-invalid', 'true')
     } else {
-      input.style.borderColor = ''
-      input.style.boxShadow = ''
+      input.removeAttribute('aria-invalid')
     }
   }
 
@@ -197,6 +204,12 @@ class RegraDeTresCalculadora {
 
     if (valorA === 0 || !valorA) {
       resultadoInput.value = ''
+      // Com A preenchido como zero, explica por que não há resultado
+      const aZerado = Boolean(this.elements.valorA?.value)
+      this.mostrarResultadoX(
+        '—',
+        aZerado ? 'A precisa ser diferente de zero.' : 'Preencha A, B e C.',
+      )
       return
     }
 
@@ -204,7 +217,20 @@ class RegraDeTresCalculadora {
     const resultado = (valorB * valorC) / valorA
 
     // Exibir resultado formatado
-    resultadoInput.value = this.formatNumber(resultado)
+    const formatado = this.formatNumber(resultado)
+    resultadoInput.value = formatado
+    this.mostrarResultadoX(
+      formatado,
+      `(${this.formatNumber(valorB)} × ${this.formatNumber(valorC)}) ÷ ${this.formatNumber(valorA)}`,
+    )
+  }
+
+  /** Escreve X na manchete do resultado e a conta logo abaixo. */
+  mostrarResultadoX(valor, explicacao) {
+    setFitText(this.elements.resultadoX, valor)
+    if (this.elements.explicacaoX) {
+      this.elements.explicacaoX.textContent = explicacao
+    }
   }
 
   /**
@@ -241,20 +267,18 @@ class RegraDeTresCalculadora {
       this.elements.valorOriginal.textContent = this.formatNumber(valorBase, 2)
     }
     if (this.elements.tipoMudanca) {
-      this.elements.tipoMudanca.textContent = isAumento
-        ? 'Aumento:'
-        : 'Desconto:'
+      this.elements.tipoMudanca.textContent = isAumento ? 'Aumento' : 'Desconto'
     }
     if (this.elements.valorMudanca) {
-      this.elements.valorMudanca.textContent = this.formatNumber(
+      // O desconto se marca pelo sinal, não pela cor
+      const sinal = isAumento ? '+' : '−'
+      this.elements.valorMudanca.textContent = `${sinal} ${this.formatNumber(
         valorMudanca,
         2,
-      )
+      )}`
     }
     if (this.elements.valorFinal) {
-      this.elements.valorFinal.textContent = this.formatNumber(valorFinal, 2)
-      // Colorir valor final baseado no tipo
-      this.elements.valorFinal.style.color = isAumento ? '#2ed573' : '#ff4757'
+      setFitText(this.elements.valorFinal, this.formatNumber(valorFinal, 2))
     }
   }
 
@@ -262,11 +286,15 @@ class RegraDeTresCalculadora {
    * Toggle entre aumento e desconto
    */
   toggleAumentoDesconto(event) {
-    const clickedBtn = event.target
+    const clickedBtn = event.target.closest?.('.toggle-btn') || event.target
     const allBtns = document.querySelectorAll('.toggle-btn')
 
-    allBtns.forEach((btn) => btn.classList.remove('active'))
+    allBtns.forEach((btn) => {
+      btn.classList.remove('active')
+      btn.setAttribute('aria-pressed', 'false')
+    })
     clickedBtn.classList.add('active')
+    clickedBtn.setAttribute('aria-pressed', 'true')
 
     // Recalcular
     this.calcularAumentoDesconto()

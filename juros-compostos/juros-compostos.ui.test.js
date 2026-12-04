@@ -24,8 +24,12 @@ const MARKUP = `
   <input id="jurosTempo">
   <select id="jurosTempoPeriodo"><option value="anos">anos</option><option value="meses">meses</option></select>
   <button id="calcJurosBtn"></button>
-  <div id="jurosResultado"></div>
+  <section>
+    <p class="result-empty"></p>
+    <div id="jurosResultado"></div>
+  </section>
   <span id="jurosMontante"></span>
+  <span id="jurosLedgerTotal"></span>
   <span id="jurosInvestido"></span>
   <span id="jurosJuros"></span>
   <span id="jurosTaxaMensalInfo"></span>
@@ -41,6 +45,9 @@ const MARKUP = `
   <span id="rendaPatrimonio"></span>
   <span id="rendaExplicacao"></span>
   <span id="rendaTempo"></span>
+  <span id="rendaLedgerRenda"></span>
+  <span id="rendaLedgerTaxa"></span>
+  <span id="rendaLedgerTotal"></span>
 
   <input id="compararAporteInicial">
   <input id="compararAporteMensal">
@@ -57,6 +64,12 @@ const MARKUP = `
   <span id="compararVeredito"></span>
   <div id="compararCardA"></div>
   <div id="compararCardB"></div>
+  <span id="compararInvestidoA"></span>
+  <span id="compararInvestidoB"></span>
+  <span id="compararJurosA"></span>
+  <span id="compararJurosB"></span>
+  <span id="compararTotalA"></span>
+  <span id="compararTotalB"></span>
 
   <input id="aposIdadeAtual">
   <input id="aposIdadeAposentar">
@@ -71,6 +84,9 @@ const MARKUP = `
   <span id="aposRendaGerada"></span>
   <span id="aposResumo"></span>
   <span id="aposMeta"></span>
+  <span id="aposInvestido"></span>
+  <span id="aposJuros"></span>
+  <span id="aposLedgerTotal"></span>
 `
 
 const set = (id, value) => {
@@ -111,6 +127,14 @@ describe('JurosCompostosCalculadora', () => {
       expect(first.classList.contains('active')).toBe(true)
       expect(second.classList.contains('active')).toBe(false)
     })
+
+    it('should keep aria-selected in sync with the active tab', () => {
+      const [first, second] = document.querySelectorAll('.tab-button')
+
+      second.click()
+      expect(second.getAttribute('aria-selected')).toBe('true')
+      expect(first.getAttribute('aria-selected')).toBe('false')
+    })
   })
 
   describe('setupMoneyMasks', () => {
@@ -118,7 +142,8 @@ describe('JurosCompostosCalculadora', () => {
       const input = document.getElementById('jurosAporteInicial')
       input.value = '12345'
       input.dispatchEvent(new window.Event('input'))
-      expect(input.value).toMatch(/123,45$/)
+      // O "R$" fica no afixo do campo, fora do valor
+      expect(input.value).toBe('123,45')
     })
 
     it('should leave inputs without data-money untouched', () => {
@@ -179,10 +204,12 @@ describe('JurosCompostosCalculadora', () => {
       expect(text('jurosMontante')).toBe(Format.currency(total))
       expect(text('jurosInvestido')).toBe(Format.currency(1000 + 100 * 12))
       expect(text('jurosJuros')).toBe(Format.currency(total - 2200))
+      expect(text('jurosLedgerTotal')).toBe(Format.currency(total))
       expect(text('jurosTaxaMensalInfo')).toContain('1,000%')
       expect(document.getElementById('jurosResultado').style.display).toBe(
         'block',
       )
+      expect(document.querySelector('.result-empty').hidden).toBe(true)
     })
 
     it('should fill the evolution table with one row per year', () => {
@@ -210,6 +237,7 @@ describe('JurosCompostosCalculadora', () => {
       expect(alertSpy).toHaveBeenCalledWith('Informe um período válido.')
       expect(text('jurosMontante')).toBe('')
       expect(document.getElementById('jurosResultado').style.display).toBe('')
+      expect(document.querySelector('.result-empty').hidden).toBe(false)
     })
 
     it('should refuse a period greater than 100 years / 1200 months', () => {
@@ -238,6 +266,9 @@ describe('JurosCompostosCalculadora', () => {
       const capital = JurosMath.requiredCapitalForIncome(5000, 0.005)
       expect(text('rendaPatrimonio')).toBe(Format.currency(capital))
       expect(text('rendaExplicacao')).toContain('0,500%')
+      expect(text('rendaLedgerRenda')).toBe(Format.currency(5000))
+      expect(text('rendaLedgerTaxa')).toBe('0,500%')
+      expect(text('rendaLedgerTotal')).toBe(Format.currency(capital))
       expect(document.getElementById('rendaResultado').style.display).toBe(
         'block',
       )
@@ -287,6 +318,12 @@ describe('JurosCompostosCalculadora', () => {
       const totalB = JurosMath.futureValue(1000, 100, 0.005, 12)
       expect(text('compararMontanteA')).toBe(Format.currency(totalA))
       expect(text('compararMontanteB')).toBe(Format.currency(totalB))
+      expect(text('compararInvestidoA')).toBe(Format.currency(2200))
+      expect(text('compararInvestidoB')).toBe(Format.currency(2200))
+      expect(text('compararJurosA')).toBe(Format.currency(totalA - 2200))
+      expect(text('compararJurosB')).toBe(Format.currency(totalB - 2200))
+      expect(text('compararTotalA')).toBe(Format.currency(totalA))
+      expect(text('compararTotalB')).toBe(Format.currency(totalB))
       expect(text('compararVeredito')).toBe(
         `Investimento A rende ${Format.currency(totalA - totalB)} a mais no período.`,
       )
@@ -378,6 +415,11 @@ describe('JurosCompostosCalculadora', () => {
       const patrimonio = JurosMath.futureValue(10000, 1000, 0.005, 360)
       expect(text('aposPatrimonio')).toBe(Format.currency(patrimonio))
       expect(text('aposRendaGerada')).toBe(Format.currency(patrimonio * 0.005))
+      expect(text('aposInvestido')).toBe(Format.currency(10000 + 1000 * 360))
+      expect(text('aposJuros')).toBe(
+        Format.currency(patrimonio - (10000 + 1000 * 360)),
+      )
+      expect(text('aposLedgerTotal')).toBe(Format.currency(patrimonio))
       expect(text('aposResumo')).toContain('Em 30 anos')
       expect(text('aposMeta')).toBe('')
       expect(document.getElementById('aposResultado').style.display).toBe(

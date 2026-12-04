@@ -74,6 +74,7 @@
     />
 
     <!-- Styles -->
+    <meta name="color-scheme" content="light dark" />
     <link rel="stylesheet" href="../assets/tokens.css" />
     <link rel="stylesheet" href="../assets/global.css" />
     <link rel="stylesheet" href="juros-compostos.css" />
@@ -101,525 +102,990 @@
     </script>
   </head>
   <body>
-    <div class="container">
-      <!-- nav:start (gerado por scripts/build-nav.js) -->
-      <header class="site-header">
-        <div class="container site-header__inner">
-          <a href="../" class="wordmark">Simulações</a>
-          <nav class="site-nav" aria-label="Calculadoras">
-            <ul class="site-nav__list">
-              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
-              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
-              <li><a href="../juros-compostos/" class="site-nav__link" aria-current="page">Juros compostos</a></li>
-              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
-              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
-            </ul>
-          </nav>
-        </div>
-      </header>
-      <!-- nav:end -->
-
-      <!-- Header -->
-      <header>
-        <h1>Juros Compostos e Investimentos</h1>
-        <p class="subtitle">
-          Simule o crescimento do seu dinheiro no tempo
-        </p>
-        <p class="description">
-          Calcule juros compostos com aportes mensais, descubra quanto precisa
-          acumular para viver de renda, compare investimentos e projete a sua
-          aposentadoria — tudo em uma única ferramenta.
-        </p>
-      </header>
-
-      <!-- Menu de Abas -->
-      <div class="tabs-container">
-        <button class="tab-button active" data-tab="juros">
-          Juros Compostos
-        </button>
-        <button class="tab-button" data-tab="renda">Viver de Renda</button>
-        <button class="tab-button" data-tab="comparar">Comparador</button>
-        <button class="tab-button" data-tab="aposentadoria">
-          Aposentadoria
-        </button>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <ul class="site-nav__list">
+            <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+            <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            <li><a href="../juros-compostos/" class="site-nav__link" aria-current="page">Juros compostos</a></li>
+            <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+            <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+          </ul>
+        </nav>
       </div>
+    </header>
+    <!-- nav:end -->
 
-      <main>
-        <!-- ================= Aba 1: Juros Compostos ================= -->
-        <div id="juros" class="tab-content active">
-          <div class="form-container">
-            <h2>💰 Juros Compostos</h2>
-            <p class="section-description">
-              Informe o valor inicial, os aportes mensais, a taxa de juros e o
-              prazo para ver quanto o seu dinheiro rende.
-            </p>
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Juros compostos</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Juros compostos e investimentos</h1>
+          <p class="lede">
+            Projete quanto o dinheiro rende com aportes mensais, quanto é
+            preciso acumular para viver de renda, qual de duas taxas rende mais
+            e quanto você terá ao se aposentar.
+          </p>
+        </header>
 
-            <div class="input-group">
-              <label for="jurosAporteInicial">Valor inicial (R$)</label>
-              <input
-                type="text"
-                id="jurosAporteInicial"
-                inputmode="numeric"
-                data-money
-                placeholder="0,00"
-              />
-            </div>
-
-            <div class="input-group">
-              <label for="jurosAporteMensal">Aporte mensal (R$)</label>
-              <input
-                type="text"
-                id="jurosAporteMensal"
-                inputmode="numeric"
-                data-money
-                placeholder="0,00"
-              />
-            </div>
-
-            <div class="input-row">
-              <div class="input-group">
-                <label for="jurosTaxa">Taxa de juros (%)</label>
-                <input
-                  type="text"
-                  id="jurosTaxa"
-                  inputmode="decimal"
-                  placeholder="0"
-                />
-              </div>
-              <div class="input-group">
-                <label for="jurosTaxaPeriodo">Período da taxa</label>
-                <select id="jurosTaxaPeriodo">
-                  <option value="anual">ao ano</option>
-                  <option value="mensal">ao mês</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="input-row">
-              <div class="input-group">
-                <label for="jurosTempo">Período</label>
-                <input
-                  type="text"
-                  id="jurosTempo"
-                  inputmode="numeric"
-                  placeholder="0"
-                  max="1200"
-                />
-              </div>
-              <div class="input-group">
-                <label for="jurosTempoPeriodo">Unidade</label>
-                <select id="jurosTempoPeriodo">
-                  <option value="anos">anos</option>
-                  <option value="meses">meses</option>
-                </select>
-              </div>
-            </div>
-
-            <button type="button" id="calcJurosBtn" class="calculate-btn">
-              <span class="btn-icon">📈</span> Calcular
-            </button>
-          </div>
-
-          <div id="jurosResultado" class="result-card" style="display: none">
-            <div class="result-summary">
-              <div class="total-value">
-                <span class="label">Montante final</span>
-                <span class="value" id="jurosMontante">R$ 0,00</span>
-              </div>
-            </div>
-
-            <div class="result-grid">
-              <div class="result-item">
-                <span class="result-label">Total investido</span>
-                <span class="result-value" id="jurosInvestido">R$ 0,00</span>
-              </div>
-              <div class="result-item highlight">
-                <span class="result-label">Total em juros</span>
-                <span class="result-value" id="jurosJuros">R$ 0,00</span>
-              </div>
-            </div>
-            <p class="rate-info" id="jurosTaxaMensalInfo"></p>
-
-            <h3 class="evolution-title">Evolução ano a ano</h3>
-            <div class="table-wrapper">
-              <table class="evolution-table">
-                <thead>
-                  <tr>
-                    <th>Ano</th>
-                    <th>Investido</th>
-                    <th>Juros</th>
-                    <th>Total</th>
-                  </tr>
-                </thead>
-                <tbody id="jurosEvolucaoBody"></tbody>
-              </table>
-            </div>
-          </div>
+        <div
+          class="segmented c-tabs"
+          role="tablist"
+          aria-label="Tipo de simulação"
+        >
+          <button
+            type="button"
+            class="tab-button active"
+            role="tab"
+            id="tab-juros"
+            aria-controls="juros"
+            aria-selected="true"
+            data-tab="juros"
+          >
+            Juros compostos
+          </button>
+          <button
+            type="button"
+            class="tab-button"
+            role="tab"
+            id="tab-renda"
+            aria-controls="renda"
+            aria-selected="false"
+            data-tab="renda"
+          >
+            Viver de renda
+          </button>
+          <button
+            type="button"
+            class="tab-button"
+            role="tab"
+            id="tab-comparar"
+            aria-controls="comparar"
+            aria-selected="false"
+            data-tab="comparar"
+          >
+            Comparar
+          </button>
+          <button
+            type="button"
+            class="tab-button"
+            role="tab"
+            id="tab-aposentadoria"
+            aria-controls="aposentadoria"
+            aria-selected="false"
+            data-tab="aposentadoria"
+          >
+            Aposentadoria
+          </button>
         </div>
 
-        <!-- ================= Aba 2: Viver de Renda ================= -->
-        <div id="renda" class="tab-content">
-          <div class="form-container">
-            <h2>🏖️ Viver de Renda</h2>
-            <p class="section-description">
-              Descubra o patrimônio necessário para viver dos rendimentos, sem
-              consumir o principal.
-            </p>
+        <!-- ================= Aba 1: Juros compostos ================= -->
+        <section
+          id="juros"
+          class="tab-content active"
+          role="tabpanel"
+          aria-labelledby="tab-juros"
+        >
+          <div class="calc">
+            <div class="calc__form">
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Aportes</legend>
 
-            <div class="input-group">
-              <label for="rendaDesejada">Renda mensal desejada (R$)</label>
-              <input
-                type="text"
-                id="rendaDesejada"
-                inputmode="numeric"
-                data-money
-                placeholder="0,00"
-              />
-            </div>
-
-            <div class="input-row">
-              <div class="input-group">
-                <label for="rendaTaxa">Rentabilidade (%)</label>
-                <input
-                  type="text"
-                  id="rendaTaxa"
-                  inputmode="decimal"
-                  placeholder="0"
-                />
-              </div>
-              <div class="input-group">
-                <label for="rendaTaxaPeriodo">Período da taxa</label>
-                <select id="rendaTaxaPeriodo">
-                  <option value="anual">ao ano</option>
-                  <option value="mensal">ao mês</option>
-                </select>
-              </div>
-            </div>
-
-            <p class="section-description optional-hint">
-              Opcional: informe seus aportes para saber quanto tempo falta.
-            </p>
-
-            <div class="input-row">
-              <div class="input-group">
-                <label for="rendaAporteInicial">Valor já acumulado (R$)</label>
-                <input
-                  type="text"
-                  id="rendaAporteInicial"
-                  inputmode="numeric"
-                  data-money
-                  placeholder="0,00"
-                />
-              </div>
-              <div class="input-group">
-                <label for="rendaAporteMensal">Aporte mensal (R$)</label>
-                <input
-                  type="text"
-                  id="rendaAporteMensal"
-                  inputmode="numeric"
-                  data-money
-                  placeholder="0,00"
-                />
-              </div>
-            </div>
-
-            <button type="button" id="calcRendaBtn" class="calculate-btn">
-              <span class="btn-icon">🏖️</span> Calcular
-            </button>
-          </div>
-
-          <div id="rendaResultado" class="result-card" style="display: none">
-            <div class="result-summary">
-              <div class="total-value">
-                <span class="label">Patrimônio necessário</span>
-                <span class="value" id="rendaPatrimonio">R$ 0,00</span>
-              </div>
-            </div>
-            <p class="rate-info" id="rendaExplicacao"></p>
-            <p class="rate-info" id="rendaTempo"></p>
-          </div>
-        </div>
-
-        <!-- ================= Aba 3: Comparador ================= -->
-        <div id="comparar" class="tab-content">
-          <div class="form-container">
-            <h2>⚖️ Comparador de Investimentos</h2>
-            <p class="section-description">
-              Mesmos aportes, taxas diferentes. Veja qual aplicação rende mais
-              no fim do período.
-            </p>
-
-            <div class="input-group">
-              <label for="compararAporteInicial">Valor inicial (R$)</label>
-              <input
-                type="text"
-                id="compararAporteInicial"
-                inputmode="numeric"
-                data-money
-                placeholder="0,00"
-              />
-            </div>
-
-            <div class="input-group">
-              <label for="compararAporteMensal">Aporte mensal (R$)</label>
-              <input
-                type="text"
-                id="compararAporteMensal"
-                inputmode="numeric"
-                data-money
-                placeholder="0,00"
-              />
-            </div>
-
-            <div class="input-row">
-              <div class="input-group">
-                <label for="compararTempo">Período</label>
-                <input
-                  type="text"
-                  id="compararTempo"
-                  inputmode="numeric"
-                  placeholder="0"
-                  max="1200"
-                />
-              </div>
-              <div class="input-group">
-                <label for="compararTempoPeriodo">Unidade</label>
-                <select id="compararTempoPeriodo">
-                  <option value="anos">anos</option>
-                  <option value="meses">meses</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="compare-inputs">
-              <div class="compare-input-card">
-                <h3>Investimento A</h3>
-                <div class="input-row">
-                  <div class="input-group">
-                    <label for="compararTaxaA">Taxa (%)</label>
+                <div class="field">
+                  <label class="field__label" for="jurosAporteInicial"
+                    >Valor inicial</label
+                  >
+                  <div class="input input--lg">
+                    <span class="input__affix" aria-hidden="true">R$</span>
                     <input
                       type="text"
-                      id="compararTaxaA"
-                      inputmode="decimal"
-                      placeholder="0"
+                      id="jurosAporteInicial"
+                      inputmode="numeric"
+                      data-money
+                      placeholder="0,00"
+                      autocomplete="off"
                     />
                   </div>
-                  <div class="input-group">
-                    <label for="compararTaxaAPeriodo">Período</label>
-                    <select id="compararTaxaAPeriodo">
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="jurosAporteMensal"
+                    >Aporte mensal</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      id="jurosAporteMensal"
+                      inputmode="numeric"
+                      data-money
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="jurosAporteMensal-help"
+                    />
+                  </div>
+                  <span id="jurosAporteMensal-help" class="field__hint"
+                    >Depositado no fim de cada mês.</span
+                  >
+                </div>
+              </fieldset>
+
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Taxa e prazo</legend>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="jurosTaxa"
+                      >Taxa de juros</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="jurosTaxa"
+                        inputmode="decimal"
+                        placeholder="0"
+                        autocomplete="off"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >%</span
+                      >
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="jurosTaxaPeriodo"
+                      >Período da taxa</label
+                    >
+                    <select id="jurosTaxaPeriodo" class="select">
                       <option value="anual">ao ano</option>
                       <option value="mensal">ao mês</option>
                     </select>
                   </div>
                 </div>
-              </div>
 
-              <div class="compare-input-card">
-                <h3>Investimento B</h3>
-                <div class="input-row">
-                  <div class="input-group">
-                    <label for="compararTaxaB">Taxa (%)</label>
+                <div class="field-row c-field-gap">
+                  <div class="field">
+                    <label class="field__label" for="jurosTempo">Prazo</label>
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="jurosTempo"
+                        inputmode="numeric"
+                        placeholder="0"
+                        autocomplete="off"
+                        aria-describedby="jurosTempo-help"
+                      />
+                    </div>
+                    <span id="jurosTempo-help" class="field__hint"
+                      >Até 100 anos.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="jurosTempoPeriodo"
+                      >Unidade</label
+                    >
+                    <select id="jurosTempoPeriodo" class="select">
+                      <option value="anos">anos</option>
+                      <option value="meses">meses</option>
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="actions">
+                <button
+                  type="button"
+                  id="calcJurosBtn"
+                  class="btn btn--primary"
+                >
+                  Calcular
+                </button>
+              </div>
+            </div>
+
+            <section
+              class="calc__result"
+              aria-labelledby="jurosResultadoTitulo"
+              aria-live="polite"
+            >
+              <p class="result-empty">
+                Preencha os aportes, a taxa e o prazo para ver o montante, a
+                parte que veio dos juros e a evolução ano a ano.
+              </p>
+
+              <article
+                id="jurosResultado"
+                class="result"
+                style="display: none"
+              >
+                <div class="result__head">
+                  <h2 id="jurosResultadoTitulo" class="result__label">
+                    Montante final
+                  </h2>
+                  <p id="jurosMontante" class="result__figure num fit-text">
+                    R$ 0,00
+                  </p>
+                  <p id="jurosTaxaMensalInfo" class="result__context"></p>
+                </div>
+
+                <table class="ledger">
+                  <caption class="eyebrow">
+                    Composição
+                  </caption>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Total investido</th>
+                      <td id="jurosInvestido"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Juros no período</th>
+                      <td id="jurosJuros"></td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Montante final</th>
+                      <td id="jurosLedgerTotal"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                <div class="result__body">
+                  <h3 id="jurosEvolucaoTitulo" class="eyebrow">
+                    Evolução ano a ano
+                  </h3>
+                  <div
+                    class="c-table-scroll"
+                    role="region"
+                    aria-labelledby="jurosEvolucaoTitulo"
+                    tabindex="0"
+                  >
+                    <table class="ref-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Ano</th>
+                          <th scope="col">Investido</th>
+                          <th scope="col">Juros</th>
+                          <th scope="col">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody id="jurosEvolucaoBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </article>
+            </section>
+          </div>
+        </section>
+
+        <!-- ================= Aba 2: Viver de renda ================= -->
+        <section
+          id="renda"
+          class="tab-content"
+          role="tabpanel"
+          aria-labelledby="tab-renda"
+        >
+          <div class="calc">
+            <div class="calc__form">
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Renda desejada</legend>
+
+                <div class="field">
+                  <label class="field__label" for="rendaDesejada"
+                    >Renda mensal desejada</label
+                  >
+                  <div class="input input--lg">
+                    <span class="input__affix" aria-hidden="true">R$</span>
                     <input
                       type="text"
-                      id="compararTaxaB"
-                      inputmode="decimal"
-                      placeholder="0"
+                      id="rendaDesejada"
+                      inputmode="numeric"
+                      data-money
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="rendaDesejada-help"
                     />
                   </div>
-                  <div class="input-group">
-                    <label for="compararTaxaBPeriodo">Período</label>
-                    <select id="compararTaxaBPeriodo">
+                  <span id="rendaDesejada-help" class="field__hint"
+                    >Paga só com os rendimentos, sem consumir o
+                    patrimônio.</span
+                  >
+                </div>
+
+                <div class="field-row c-field-gap">
+                  <div class="field">
+                    <label class="field__label" for="rendaTaxa"
+                      >Rentabilidade</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="rendaTaxa"
+                        inputmode="decimal"
+                        placeholder="0"
+                        autocomplete="off"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >%</span
+                      >
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="rendaTaxaPeriodo"
+                      >Período da taxa</label
+                    >
+                    <select id="rendaTaxaPeriodo" class="select">
                       <option value="anual">ao ano</option>
                       <option value="mensal">ao mês</option>
                     </select>
                   </div>
                 </div>
+              </fieldset>
+
+              <fieldset class="fieldset">
+                <legend class="visually-hidden">Prazo opcional</legend>
+                <details class="disclosure">
+                  <summary>
+                    Quanto tempo falta
+                    <span class="disclosure__summary"
+                      >valor acumulado, aporte mensal</span
+                    >
+                  </summary>
+                  <div class="disclosure__body field-row">
+                    <div class="field">
+                      <label class="field__label" for="rendaAporteInicial"
+                        >Valor já acumulado</label
+                      >
+                      <div class="input">
+                        <span class="input__affix" aria-hidden="true">R$</span>
+                        <input
+                          type="text"
+                          id="rendaAporteInicial"
+                          inputmode="numeric"
+                          data-money
+                          placeholder="0,00"
+                          autocomplete="off"
+                        />
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="rendaAporteMensal"
+                        >Aporte mensal</label
+                      >
+                      <div class="input">
+                        <span class="input__affix" aria-hidden="true">R$</span>
+                        <input
+                          type="text"
+                          id="rendaAporteMensal"
+                          inputmode="numeric"
+                          data-money
+                          placeholder="0,00"
+                          autocomplete="off"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </details>
+              </fieldset>
+
+              <div class="actions">
+                <button
+                  type="button"
+                  id="calcRendaBtn"
+                  class="btn btn--primary"
+                >
+                  Calcular
+                </button>
               </div>
             </div>
 
-            <button type="button" id="calcCompararBtn" class="calculate-btn">
-              <span class="btn-icon">⚖️</span> Comparar
-            </button>
-          </div>
+            <section
+              class="calc__result"
+              aria-labelledby="rendaResultadoTitulo"
+              aria-live="polite"
+            >
+              <p class="result-empty">
+                Informe a renda e a rentabilidade para ver o patrimônio que
+                paga essa renda todo mês.
+              </p>
 
-          <div id="compararResultado" class="result-card" style="display: none">
-            <div class="compare-results">
-              <div class="compare-result-card" id="compararCardA">
-                <span class="compare-name">Investimento A</span>
-                <span class="compare-value" id="compararMontanteA">R$ 0,00</span>
-              </div>
-              <div class="compare-result-card" id="compararCardB">
-                <span class="compare-name">Investimento B</span>
-                <span class="compare-value" id="compararMontanteB">R$ 0,00</span>
+              <article
+                id="rendaResultado"
+                class="result"
+                style="display: none"
+              >
+                <div class="result__head">
+                  <h2 id="rendaResultadoTitulo" class="result__label">
+                    Patrimônio necessário
+                  </h2>
+                  <p id="rendaPatrimonio" class="result__figure num fit-text">
+                    R$ 0,00
+                  </p>
+                  <p id="rendaExplicacao" class="result__context"></p>
+                </div>
+
+                <table class="ledger">
+                  <caption class="eyebrow">
+                    Conta
+                  </caption>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Renda mensal desejada</th>
+                      <td id="rendaLedgerRenda"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">
+                        Rendimento ao mês
+                        <span class="ledger__note">Taxa mensal equivalente</span>
+                      </th>
+                      <td id="rendaLedgerTaxa" class="ledger__rate"></td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Patrimônio necessário</th>
+                      <td id="rendaLedgerTotal"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                <p
+                  id="rendaTempo"
+                  class="note"
+                  data-label="Prazo"
+                  role="status"
+                ></p>
+              </article>
+            </section>
+          </div>
+        </section>
+
+        <!-- ================= Aba 3: Comparar ================= -->
+        <section
+          id="comparar"
+          class="tab-content"
+          role="tabpanel"
+          aria-labelledby="tab-comparar"
+        >
+          <div class="calc">
+            <div class="calc__form">
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Aportes e prazo, iguais nos dois</legend>
+
+                <div class="field">
+                  <label class="field__label" for="compararAporteInicial"
+                    >Valor inicial</label
+                  >
+                  <div class="input input--lg">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      id="compararAporteInicial"
+                      inputmode="numeric"
+                      data-money
+                      placeholder="0,00"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="compararAporteMensal"
+                    >Aporte mensal</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      id="compararAporteMensal"
+                      inputmode="numeric"
+                      data-money
+                      placeholder="0,00"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div class="field-row c-field-gap">
+                  <div class="field">
+                    <label class="field__label" for="compararTempo"
+                      >Prazo</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="compararTempo"
+                        inputmode="numeric"
+                        placeholder="0"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="compararTempoPeriodo"
+                      >Unidade</label
+                    >
+                    <select id="compararTempoPeriodo" class="select">
+                      <option value="anos">anos</option>
+                      <option value="meses">meses</option>
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Investimento A</legend>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="compararTaxaA"
+                      >Taxa de A</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="compararTaxaA"
+                        inputmode="decimal"
+                        placeholder="0"
+                        autocomplete="off"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >%</span
+                      >
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="compararTaxaAPeriodo"
+                      >Período</label
+                    >
+                    <select id="compararTaxaAPeriodo" class="select">
+                      <option value="anual">ao ano</option>
+                      <option value="mensal">ao mês</option>
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Investimento B</legend>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="compararTaxaB"
+                      >Taxa de B</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="compararTaxaB"
+                        inputmode="decimal"
+                        placeholder="0"
+                        autocomplete="off"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >%</span
+                      >
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="compararTaxaBPeriodo"
+                      >Período</label
+                    >
+                    <select id="compararTaxaBPeriodo" class="select">
+                      <option value="anual">ao ano</option>
+                      <option value="mensal">ao mês</option>
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="actions">
+                <button
+                  type="button"
+                  id="calcCompararBtn"
+                  class="btn btn--primary"
+                >
+                  Comparar
+                </button>
               </div>
             </div>
-            <p class="verdict" id="compararVeredito"></p>
+
+            <section
+              class="calc__result"
+              aria-labelledby="compararResultadoTitulo"
+              aria-live="polite"
+            >
+              <p class="result-empty">
+                Informe os aportes, o prazo e as duas taxas para ver qual
+                investimento termina com mais dinheiro.
+              </p>
+
+              <article
+                id="compararResultado"
+                class="result"
+                style="display: none"
+              >
+                <div class="result__head">
+                  <h2 id="compararResultadoTitulo" class="result__label">
+                    Quem rende mais
+                  </h2>
+                  <p id="compararVeredito" class="c-verdict"></p>
+                </div>
+
+                <div class="c-compare">
+                  <section
+                    id="compararCardA"
+                    class="c-compare__col"
+                    aria-labelledby="compararNomeA"
+                  >
+                    <h3 id="compararNomeA" class="c-compare__name">
+                      Investimento A
+                    </h3>
+                    <p id="compararMontanteA" class="c-compare__figure num fit-text">
+                      R$ 0,00
+                    </p>
+                    <p class="c-compare__tag">Rende mais</p>
+                  </section>
+                  <section
+                    id="compararCardB"
+                    class="c-compare__col"
+                    aria-labelledby="compararNomeB"
+                  >
+                    <h3 id="compararNomeB" class="c-compare__name">
+                      Investimento B
+                    </h3>
+                    <p id="compararMontanteB" class="c-compare__figure num fit-text">
+                      R$ 0,00
+                    </p>
+                    <p class="c-compare__tag">Rende mais</p>
+                  </section>
+                </div>
+
+                <table class="ledger">
+                  <caption class="eyebrow">
+                    Composição
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        <span class="visually-hidden">Item</span>
+                      </th>
+                      <th scope="col">A</th>
+                      <th scope="col">B</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Investido</th>
+                      <td id="compararInvestidoA"></td>
+                      <td id="compararInvestidoB"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Juros</th>
+                      <td id="compararJurosA"></td>
+                      <td id="compararJurosB"></td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Total</th>
+                      <td id="compararTotalA"></td>
+                      <td id="compararTotalB"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </article>
+            </section>
           </div>
-        </div>
+        </section>
 
         <!-- ================= Aba 4: Aposentadoria ================= -->
-        <div id="aposentadoria" class="tab-content">
-          <div class="form-container">
-            <h2>👵 Aposentadoria</h2>
-            <p class="section-description">
-              Projete quanto você terá ao se aposentar e quanto de renda passiva
-              esse patrimônio gera.
-            </p>
+        <section
+          id="aposentadoria"
+          class="tab-content"
+          role="tabpanel"
+          aria-labelledby="tab-aposentadoria"
+        >
+          <div class="calc">
+            <div class="calc__form">
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Idade</legend>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="aposIdadeAtual"
+                      >Idade atual</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="aposIdadeAtual"
+                        inputmode="numeric"
+                        placeholder="0"
+                        autocomplete="off"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >anos</span
+                      >
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="aposIdadeAposentar"
+                      >Idade para aposentar</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="aposIdadeAposentar"
+                        inputmode="numeric"
+                        placeholder="0"
+                        autocomplete="off"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >anos</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
 
-            <div class="input-row">
-              <div class="input-group">
-                <label for="aposIdadeAtual">Idade atual</label>
-                <input
-                  type="text"
-                  id="aposIdadeAtual"
-                  inputmode="numeric"
-                  placeholder="0"
-                />
-              </div>
-              <div class="input-group">
-                <label for="aposIdadeAposentar">Idade para aposentar</label>
-                <input
-                  type="text"
-                  id="aposIdadeAposentar"
-                  inputmode="numeric"
-                  placeholder="0"
-                />
+              <fieldset class="fieldset">
+                <legend class="legend eyebrow">Aportes e taxa</legend>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="aposAporteInicial"
+                      >Valor já acumulado</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        id="aposAporteInicial"
+                        inputmode="numeric"
+                        data-money
+                        placeholder="0,00"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="aposAporteMensal"
+                      >Aporte mensal</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        id="aposAporteMensal"
+                        inputmode="numeric"
+                        data-money
+                        placeholder="0,00"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-row c-field-gap">
+                  <div class="field">
+                    <label class="field__label" for="aposTaxa"
+                      >Rentabilidade</label
+                    >
+                    <div class="input">
+                      <input
+                        type="text"
+                        id="aposTaxa"
+                        inputmode="decimal"
+                        placeholder="0"
+                        autocomplete="off"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >%</span
+                      >
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="aposTaxaPeriodo"
+                      >Período da taxa</label
+                    >
+                    <select id="aposTaxaPeriodo" class="select">
+                      <option value="anual">ao ano</option>
+                      <option value="mensal">ao mês</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field c-field-gap">
+                  <label class="field__label" for="aposRendaDesejada"
+                    >Renda mensal desejada na aposentadoria</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      id="aposRendaDesejada"
+                      inputmode="numeric"
+                      data-money
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="aposRendaDesejada-help"
+                    />
+                  </div>
+                  <span id="aposRendaDesejada-help" class="field__hint"
+                    >Opcional. Mostra quanto falta para essa meta.</span
+                  >
+                </div>
+              </fieldset>
+
+              <div class="actions">
+                <button
+                  type="button"
+                  id="calcAposentadoriaBtn"
+                  class="btn btn--primary"
+                >
+                  Projetar
+                </button>
               </div>
             </div>
 
-            <div class="input-row">
-              <div class="input-group">
-                <label for="aposAporteInicial">Valor já acumulado (R$)</label>
-                <input
-                  type="text"
-                  id="aposAporteInicial"
-                  inputmode="numeric"
-                  data-money
-                  placeholder="0,00"
-                />
-              </div>
-              <div class="input-group">
-                <label for="aposAporteMensal">Aporte mensal (R$)</label>
-                <input
-                  type="text"
-                  id="aposAporteMensal"
-                  inputmode="numeric"
-                  data-money
-                  placeholder="0,00"
-                />
-              </div>
-            </div>
-
-            <div class="input-row">
-              <div class="input-group">
-                <label for="aposTaxa">Rentabilidade (%)</label>
-                <input
-                  type="text"
-                  id="aposTaxa"
-                  inputmode="decimal"
-                  placeholder="0"
-                />
-              </div>
-              <div class="input-group">
-                <label for="aposTaxaPeriodo">Período da taxa</label>
-                <select id="aposTaxaPeriodo">
-                  <option value="anual">ao ano</option>
-                  <option value="mensal">ao mês</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="input-group">
-              <label for="aposRendaDesejada"
-                >Renda mensal desejada na aposentadoria (R$)</label
-              >
-              <input
-                type="text"
-                id="aposRendaDesejada"
-                inputmode="numeric"
-                data-money
-                placeholder="0,00"
-              />
-            </div>
-
-            <button
-              type="button"
-              id="calcAposentadoriaBtn"
-              class="calculate-btn"
+            <section
+              class="calc__result"
+              aria-labelledby="aposResultadoTitulo"
+              aria-live="polite"
             >
-              <span class="btn-icon">👵</span> Projetar
-            </button>
-          </div>
+              <p class="result-empty">
+                Informe as idades, os aportes e a rentabilidade para ver o
+                patrimônio e a renda que ele gera.
+              </p>
 
-          <div id="aposResultado" class="result-card" style="display: none">
-            <div class="result-summary">
-              <div class="total-value">
-                <span class="label">Patrimônio na aposentadoria</span>
-                <span class="value" id="aposPatrimonio">R$ 0,00</span>
-              </div>
-            </div>
-            <div class="result-grid">
-              <div class="result-item highlight">
-                <span class="result-label">Renda passiva gerada</span>
-                <span class="result-value" id="aposRendaGerada">R$ 0,00</span>
-              </div>
-            </div>
-            <p class="rate-info" id="aposResumo"></p>
-            <p class="rate-info" id="aposMeta"></p>
-          </div>
-        </div>
+              <article
+                id="aposResultado"
+                class="result"
+                style="display: none"
+              >
+                <div class="result__head">
+                  <h2 id="aposResultadoTitulo" class="result__label">
+                    Patrimônio na aposentadoria
+                  </h2>
+                  <p id="aposPatrimonio" class="result__figure num fit-text">
+                    R$ 0,00
+                  </p>
+                  <p id="aposResumo" class="result__context"></p>
+                </div>
 
-        <!-- Seção Informativa -->
-        <section class="info-section">
-          <div class="info-card">
-            <h3>📈 O poder dos juros compostos</h3>
+                <table class="ledger">
+                  <caption class="eyebrow">
+                    Composição
+                  </caption>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Total investido</th>
+                      <td id="aposInvestido"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Juros no período</th>
+                      <td id="aposJuros"></td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Patrimônio</th>
+                      <td id="aposLedgerTotal"></td>
+                    </tr>
+                    <tr class="c-ledger-after">
+                      <th scope="row">
+                        Renda passiva por mês
+                        <span class="ledger__note"
+                          >Só os rendimentos do patrimônio</span
+                        >
+                      </th>
+                      <td id="aposRendaGerada"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                <p id="aposMeta" class="note" data-label="Meta" role="status"></p>
+              </article>
+            </section>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
             <p>
-              Nos juros compostos, os rendimentos rendem sobre si mesmos. Quanto
-              mais tempo o dinheiro fica investido, mais forte fica esse efeito
-              de "bola de neve".
+              Nos juros compostos, o rendimento de cada mês entra no saldo e
+              passa a render também. Por isso o efeito cresce com o tempo: nos
+              primeiros anos quase tudo é aporte, e no fim a maior parte vem dos
+              juros.
             </p>
-          </div>
-
-          <div class="info-card">
-            <h3>💡 Como usar as taxas</h3>
             <p>
-              Escolha se a taxa informada é ao ano ou ao mês. A calculadora faz
-              a conversão para taxa mensal equivalente automaticamente.
+              Você pode informar a taxa ao ano ou ao mês. A taxa anual vira a
+              mensal equivalente, (1 + taxa anual)<sup>1/12</sup> − 1, e os
+              aportes entram no fim de cada mês.
             </p>
-          </div>
-
-          <div class="info-card">
-            <h3>🎯 Estimativas</h3>
             <p>
-              Os cálculos assumem taxa constante e aportes no fim de cada mês.
-              Rentabilidades reais variam; use como estimativa de planejamento.
+              Para viver de renda, o patrimônio precisa render todo mês o valor
+              da renda sem ser consumido: patrimônio = renda ÷ taxa mensal. A
+              aposentadoria usa a mesma conta para dizer quanto falta.
+            </p>
+            <p>
+              A simulação supõe taxa constante e não desconta imposto de renda,
+              inflação nem taxas de administração. Use como estimativa de
+              planejamento.
             </p>
           </div>
         </section>
-      </main>
+      </div>
+    </main>
 
-      <!-- Footer -->
-      <footer>
-        <div class="footer-content">
-          <p>
-            <strong>Simulações Online</strong> - Ferramentas educativas para
-            decisões inteligentes
-          </p>
-          <p class="disclaimer">
-            ⚠️ <strong>Aviso Legal:</strong> Esta é uma ferramenta educativa de
-            simulação financeira. Os resultados assumem taxa de juros constante
-            e não consideram impostos, inflação ou taxas. Para decisões de
-            investimento, consulte sempre um profissional qualificado.
-          </p>
-          <p class="footer-credito">
-            Criado por
-            <a href="https://github.com/pedrosatin" target="_blank" rel="noopener noreferrer">@pedrosatin</a>
-          </p>
-        </div>
-      </footer>
-    </div>
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os resultados supõem taxa constante e não
+          consideram impostos, inflação ou taxas. Para decidir um investimento,
+          consulte um profissional qualificado.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
 
-    <!-- JavaScript -->
     <script src="../js/utils.js"></script>
     <script src="juros-compostos.js"></script>
   </body>
