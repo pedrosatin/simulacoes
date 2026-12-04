@@ -578,6 +578,7 @@ describe('SelicAPI', () => {
       )
       expect(result.rate).toBe(15.0)
       expect(result.date).toBe(getFormattedToday())
+      expect(result.fallback).toBe(true)
     })
 
     it('should use fallback rate when API returns non-ok response', async () => {
@@ -658,8 +659,27 @@ describe('SelicAPI', () => {
       expect(document.getElementById('selicRate').textContent).toBe(
         '10,50% a.a.',
       )
-      // updateSelicDisplay does not set selicDate on success
-      expect(document.getElementById('selicDate').textContent).toBe('')
+      // On success the meta line names the source and the date of the rate
+      expect(document.getElementById('selicDate').textContent).toBe(
+        'Banco Central, 10/05/2024',
+      )
+    })
+
+    it('should label the fallback rate as reference when the API failed', async () => {
+      getSelicRateSpy = jest.spyOn(SelicAPI, 'getSelicRate').mockResolvedValue({
+        rate: 15.0,
+        date: '04/12/2026',
+        fallback: true,
+      })
+
+      await SelicAPI.updateSelicDisplay()
+
+      expect(document.getElementById('selicRate').textContent).toBe(
+        '15,00% a.a.',
+      )
+      expect(document.getElementById('selicDate').textContent).toBe(
+        'Taxa de referência',
+      )
     })
 
     it('should update display with fallback rate on error', async () => {
@@ -832,8 +852,8 @@ describe('SimulationController', () => {
         target: elements.productValue,
       })
 
-      // 1000 * 0.95 = 950
-      expect(elements.cashValue.value).toBe(Utils.formatCurrencyInput(950))
+      // 1000 * 0.95 = 950, sem "R$": o símbolo fica fora do campo
+      expect(elements.cashValue.value).toBe('950,00')
     })
 
     it('should not overwrite cashValue when it already has a value', () => {
@@ -871,7 +891,7 @@ describe('SimulationController', () => {
       const card = document.querySelector('.recommendation-card')
       expect(card.className).toContain('better-cash')
       expect(elements.recommendationTitle.textContent).toContain(
-        'Melhor: Pagamento à Vista',
+        'Melhor opção: à vista',
       )
     })
 
@@ -890,8 +910,12 @@ describe('SimulationController', () => {
       expect(elements.results.style.display).toBe('block')
       const card = document.querySelector('.recommendation-card')
       expect(card.className).toContain('better-installment')
+      // The winner class is swapped, not appended: the previous test left
+      // better-cash on the same element.
+      expect(card.classList.contains('better-cash')).toBe(false)
+      expect(card.classList.contains('recommendation-card')).toBe(true)
       expect(elements.recommendationTitle.textContent).toContain(
-        'Melhor: Pagamento Parcelado',
+        'Melhor opção: parcelado',
       )
     })
 
