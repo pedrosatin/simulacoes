@@ -1,22 +1,6 @@
 // Calculadora de Férias
-// INSS, IRRF e tabelas vêm de js/folha.js; moeda e máscara, de js/utils.js.
-
-// Dias de férias pelo número de faltas injustificadas no período
-// aquisitivo (CLT, art. 130). Acima de 32 faltas não há direito a férias.
-const ABSENCE_BRACKETS = [
-  { maxAbsences: 5, days: 30 },
-  { maxAbsences: 14, days: 24 },
-  { maxAbsences: 23, days: 18 },
-  { maxAbsences: 32, days: 12 },
-]
-
-function vacationDaysByAbsences(absences) {
-  const count = Math.max(0, Math.floor(Number(absences) || 0))
-  const bracket = ABSENCE_BRACKETS.find(
-    ({ maxAbsences }) => count <= maxAbsences,
-  )
-  return bracket ? bracket.days : 0
-}
+// INSS, IRRF, tabelas e dias por faltas vêm de js/folha.js; moeda e máscara,
+// de js/utils.js.
 
 // Abono pecuniário: até 1/3 dos dias de férias a que o empregado tem
 // direito (CLT, art. 143).
@@ -44,7 +28,7 @@ function calculateVacation(data) {
   const dependents = Math.max(0, Math.floor(Number(data.dependents) || 0))
   const absences = Math.max(0, Math.floor(Number(data.absences) || 0))
 
-  const entitledDays = vacationDaysByAbsences(absences)
+  const entitledDays = diasDeFeriasPorFaltas(absences)
   const maxSold = maxSoldDays(entitledDays)
   const requestedSold = Math.max(0, Math.floor(Number(data.soldDays) || 0))
   const soldDays = Math.min(requestedSold, maxSold)
@@ -101,7 +85,7 @@ function calculateVacation(data) {
 // Mensagem de validação do formulário, ou '' quando os dados servem.
 function validateVacationInput(data) {
   if (!(data.salary > 0)) return 'Informe o salário bruto mensal.'
-  if (vacationDaysByAbsences(data.absences) === 0) {
+  if (diasDeFeriasPorFaltas(data.absences) === 0) {
     return 'Com mais de 32 faltas injustificadas no período aquisitivo não há direito a férias (CLT, art. 130).'
   }
   return ''
@@ -168,7 +152,7 @@ if (typeof document !== 'undefined') {
     const soldInput = byId('soldDays')
     const absencesInput = byId('absences')
     function syncSoldMax() {
-      const max = maxSoldDays(vacationDaysByAbsences(absencesInput.value))
+      const max = maxSoldDays(diasDeFeriasPorFaltas(absencesInput.value))
       soldInput.max = String(max)
       if ((parseInt(soldInput.value, 10) || 0) > max) {
         soldInput.value = String(max)
@@ -271,8 +255,6 @@ if (typeof document !== 'undefined') {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    ABSENCE_BRACKETS,
-    vacationDaysByAbsences,
     maxSoldDays,
     calculateVacation,
     validateVacationInput,

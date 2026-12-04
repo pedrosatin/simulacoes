@@ -1,6 +1,7 @@
 // Tabelas e regras de folha de pagamento de 2026: INSS do empregado, IRRF,
-// dedução por dependente, desconto simplificado e redutor da Lei 15.270/2025.
-// Fonte única para Salário Líquido, Férias e 13º salário.
+// dedução por dependente, desconto simplificado, redutor da Lei 15.270/2025 e
+// dias de férias por faltas.
+// Fonte única para Salário Líquido, Férias, 13º salário e Rescisão.
 //
 // Carregado por <script> antes do JS da página: as funções ficam globais no
 // navegador e o jest.setup.js as replica no Jest. As funções que montam texto
@@ -290,6 +291,25 @@ function renderTaxTables(doc, notes = {}) {
   })
 }
 
+// Dias de férias pelo número de faltas injustificadas no período
+// aquisitivo (CLT, art. 130). Acima de 32 faltas não há direito a férias.
+const ABSENCE_BRACKETS = [
+  { maxAbsences: 5, days: 30 },
+  { maxAbsences: 14, days: 24 },
+  { maxAbsences: 23, days: 18 },
+  { maxAbsences: 32, days: 12 },
+]
+
+// Entrada vazia, inválida ou negativa conta como zero falta; a fração de um
+// número decimal é descartada.
+function diasDeFeriasPorFaltas(faltas) {
+  const total = Math.max(0, Math.floor(Number(faltas) || 0))
+  const bracket = ABSENCE_BRACKETS.find(
+    ({ maxAbsences }) => total <= maxAbsences,
+  )
+  return bracket ? bracket.days : 0
+}
+
 // Desconto aparece com o sinal "−" (U+2212), não em vermelho.
 function formatDeduction(value) {
   return value > 0 ? `− ${formatCurrency(value)}` : formatCurrency(value)
@@ -321,6 +341,8 @@ const folha = {
   buildTaxTables,
   renderTaxTables,
   formatDeduction,
+  ABSENCE_BRACKETS,
+  diasDeFeriasPorFaltas,
 }
 
 if (typeof module !== 'undefined' && module.exports) {

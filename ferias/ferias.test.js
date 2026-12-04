@@ -9,16 +9,16 @@
  * 209/2021). Os dois em separado do salário do mês.
  */
 const {
-  vacationDaysByAbsences,
   maxSoldDays,
   calculateVacation,
   validateVacationInput,
   summarizeVacation,
 } = require('./ferias.js')
+const { diasDeFeriasPorFaltas } = require('../js/folha.js')
 
 const normalize = (text) => text.replace(/ /g, ' ')
 
-describe('vacationDaysByAbsences (CLT, art. 130)', () => {
+describe('diasDeFeriasPorFaltas (CLT, art. 130)', () => {
   it.each([
     [0, 30],
     [5, 30],
@@ -30,12 +30,12 @@ describe('vacationDaysByAbsences (CLT, art. 130)', () => {
     [32, 12],
     [33, 0],
   ])('%i faltas dão %i dias', (absences, days) => {
-    expect(vacationDaysByAbsences(absences)).toBe(days)
+    expect(diasDeFeriasPorFaltas(absences)).toBe(days)
   })
 
   it('trata entrada vazia ou negativa como zero faltas', () => {
-    expect(vacationDaysByAbsences(undefined)).toBe(30)
-    expect(vacationDaysByAbsences(-3)).toBe(30)
+    expect(diasDeFeriasPorFaltas(undefined)).toBe(30)
+    expect(diasDeFeriasPorFaltas(-3)).toBe(30)
   })
 })
 
