@@ -183,19 +183,36 @@
           </nav>
           <h1 class="page-title">Salário líquido 2026</h1>
           <p class="lede">
-            Informe o salário bruto. O cálculo aplica o INSS progressivo, o
-            IRRF com o redutor da Lei 15.270/2025, que zera o imposto
-            até R$ 5.000,00, e os descontos que você incluir.
+            Informe o salário bruto, ou o líquido que você quer receber. O
+            cálculo aplica o INSS progressivo, o IRRF com o redutor da Lei
+            15.270/2025, que zera o imposto até R$ 5.000,00, e os descontos
+            que você incluir.
           </p>
         </header>
 
         <div class="calc">
           <form id="salaryForm" class="calc__form">
+            <div
+              class="choice mode-choice"
+              role="group"
+              aria-label="Sentido do cálculo"
+            >
+              <button type="button" data-mode="direto" aria-pressed="true">
+                Bruto → líquido
+              </button>
+              <button type="button" data-mode="inverso" aria-pressed="false">
+                Líquido → bruto
+              </button>
+            </div>
+
             <fieldset class="fieldset">
               <legend class="legend eyebrow">Dados do salário</legend>
 
               <div class="field">
-                <label class="field__label" for="grossSalary"
+                <label
+                  id="grossSalaryLabel"
+                  class="field__label"
+                  for="grossSalary"
                   >Salário bruto mensal</label
                 >
                 <div class="input input--lg">
@@ -333,6 +350,8 @@
               </details>
             </fieldset>
 
+            <p id="salaryError" class="form-error" role="alert" hidden></p>
+
             <div class="actions">
               <button type="submit" class="btn btn--primary">Calcular</button>
               <button type="reset" class="btn btn--ghost">Limpar</button>
@@ -356,6 +375,10 @@
                 </h2>
                 <p id="displayNetSalary" class="result__figure num fit-text">
                   R$ 0,00
+                </p>
+                <p id="inverseContext" class="result__context" hidden>
+                  É o menor bruto mensal para receber
+                  <strong id="targetNet" class="num">R$ 0,00</strong> líquidos.
                 </p>
                 <p class="result__context">
                   Você recebe <strong id="netShare" class="num">0%</strong> do
@@ -460,6 +483,18 @@
                 </tfoot>
               </table>
 
+              <p id="inverseNote" class="note" hidden>
+                <span class="note__tag">Centavos</span>
+                <span
+                  >O bruto é o menor valor, ao centavo, que chega ao líquido
+                  desejado. Com as tabelas de 2026, o líquido nunca cai quando o
+                  bruto sobe, nem na saída do redutor, em R$ 7.350,00: não há
+                  faixa em que um bruto maior pague menos. Como cada linha é
+                  arredondada à parte, a soma do detalhamento pode diferir em
+                  R$ 0,01.</span
+                >
+              </p>
+
               <p class="note">
                 <span class="note__tag">Nota</span>
                 <span
@@ -543,6 +578,12 @@
               até R$ 5.000,00 e o reduz aos poucos até R$ 7.350,00. Por fim, saem
               os descontos da folha: vale-transporte (no máximo 6% do bruto),
               vale-refeição, plano de saúde e outros.
+            </p>
+            <p>
+              No sentido inverso, do líquido para o bruto, a calculadora repete
+              essa mesma conta com vários brutos e fica com o menor que chega ao
+              valor desejado. Serve para saber quanto pedir numa proposta, com
+              os seus dependentes e descontos.
             </p>
           </div>
         </section>

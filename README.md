@@ -7,7 +7,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 ## Calculators
 
 - **Rescisão Trabalhista** (`rescisao-trabalhista/`): estimates termination pay for a Brazilian employee dismissed without just cause, covering notice period, proportional vacation with the one-third bonus, 13th salary, and FGTS penalty.
-- **Salário Líquido** (`salario-liquido/`): computes net salary from gross pay, applying INSS and progressive IRRF deductions.
+- **Salário Líquido** (`salario-liquido/`): computes net salary from gross pay, applying INSS and progressive IRRF deductions, and the reverse (the gross pay needed for a desired net).
 - **Regra de Três** (`regra-de-tres/`): a simple/compound rule-of-three (cross-multiplication) calculator for proportions and percentages.
 - **Juros Compostos** (`juros-compostos/`): projects compound interest and investment growth over time, with optional monthly contributions.
 - **À Vista vs Parcelado** (`a-vista-vs-parcelado/`): compares paying in cash versus in installments, assuming the money stays invested at a percentage of the CDI and pays each installment on its due date, net of the regressive income tax. Also checks whether an early-payment discount on the last installments is worth it.

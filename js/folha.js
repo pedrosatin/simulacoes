@@ -4,8 +4,8 @@
 // Fonte única para Salário Líquido, Férias, 13º salário e Rescisão.
 //
 // Carregado por <script> antes do JS da página: as funções ficam globais no
-// navegador e o jest.setup.js as replica no Jest. As funções que montam texto
-// usam formatCurrency e formatNumber de js/utils.js, carregado antes.
+// navegador e o jest.setup.js as replica no Jest. As funções que montam texto,
+// e o cálculo inverso, usam js/utils.js, carregado antes.
 //
 // Atualizar anualmente conforme as portarias vigentes (INSS/Receita Federal).
 
@@ -179,6 +179,206 @@ function calculateWithholding(grossIncome, dependents = 0, options = {}) {
   }
 }
 
+// Validar vale transporte (máximo 6% do salário bruto)
+function validateTransportVoucher(transportValue, grossSalary) {
+  const maxTransport = grossSalary * 0.06
+  return Math.max(0, Math.min(transportValue, maxTransport))
+}
+
+// Calcular total de descontos opcionais
+function calculateTotalOptionalDeductions(
+  healthPlan,
+  mealVoucher,
+  transportVoucher,
+  otherDeductions,
+) {
+  return healthPlan + mealVoucher + transportVoucher + otherDeductions
+}
+
+// Calcular salário líquido de um mês a partir do bruto
+function calculateNetSalary(data) {
+  const grossSalary = data.grossSalary
+  const dependents = data.dependents
+  const healthPlan = data.healthPlan
+  const mealVoucher = data.mealVoucher
+  let transportVoucher = data.transportVoucher
+  const otherDeductions = data.otherDeductions
+
+  // Validar vale transporte
+  transportVoucher = validateTransportVoucher(transportVoucher, grossSalary)
+
+  // Calcular INSS
+  const inssResult = calculateINSS(grossSalary)
+  const inssValue = inssResult.value
+  const inssRate = inssResult.rate
+
+  // Base de cálculo do IRRF (maior entre deduções legais e desconto simplificado)
+  const irrfBase = calculateIRRFBase(
+    grossSalary,
+    inssValue,
+    dependents,
+    healthPlan,
+  )
+
+  // Calcular IRRF (o redutor da Lei 15.270/2025 olha para o rendimento bruto)
+  const irrfValue = calculateIRRF(Math.max(0, irrfBase), grossSalary)
+  const irrfRate = getIRRFRate(Math.max(0, irrfBase), grossSalary)
+  const irrfBeforeReduction = calculateProgressiveIRRF(Math.max(0, irrfBase))
+
+  // Descontos totais
+  const totalOptionalDeductions = calculateTotalOptionalDeductions(
+    healthPlan,
+    mealVoucher,
+    transportVoucher,
+    otherDeductions,
+  )
+  const totalDeductions = inssValue + irrfValue + totalOptionalDeductions
+
+  // Salário líquido. Descontos opcionais podem superar o bruto (plano de
+  // saúde, empréstimos); nesse caso o líquido fica em zero e a UI avisa.
+  const deductionsExceedGross = totalDeductions > grossSalary
+  const netSalary = Math.max(0, grossSalary - totalDeductions)
+
+  return {
+    grossSalary,
+    netSalary,
+    totalDeductions,
+    deductionsExceedGross,
+    inss: {
+      value: inssValue,
+      rate: inssRate,
+    },
+    irrf: {
+      value: irrfValue,
+      rate: irrfRate,
+      // Imposto da tabela que o redutor da Lei 15.270/2025 zerou.
+      exemptByReduction: irrfBeforeReduction > 0 && irrfValue === 0,
+    },
+    optional: {
+      healthPlan,
+      mealVoucher,
+      transportVoucher,
+      otherDeductions,
+      total: totalOptionalDeductions,
+    },
+    hasOptionalDeductions: totalOptionalDeductions > 0,
+  }
+}
+
+// Maior líquido aceito no cálculo inverso. Bem acima de qualquer salário,
+// mantém a busca em centavos inteiros sem erro de ponto flutuante.
+const MAX_TARGET_NET = 100000000
+// Teto de cada desconto opcional e do bruto pesquisado. Com o líquido e cada
+// desconto até R$ 100 milhões, o bruto necessário fica abaixo de R$ 1 bilhão,
+// e em centavos (1e11) continua inteiro exato em ponto flutuante.
+const MAX_INVERSE_DEDUCTION = MAX_TARGET_NET
+const MAX_INVERSE_GROSS_CENTS = 100000000000
+
+// Líquido de um resultado em centavos, com o mesmo arredondamento que a tela
+// do cálculo direto usa (formatNumber). roundToCents diverge dela em um
+// centavo quando o líquido cai no meio centavo (932,215 aparece como 932,21).
+function netInCents(results) {
+  return Math.round(parseLocaleNumber(formatNumber(results.netSalary, 2)) * 100)
+}
+
+function assertInverseInput(target, data) {
+  if (typeof target !== 'number' || !Number.isFinite(target) || target <= 0) {
+    throw new RangeError('Informe um líquido desejado maior que zero.')
+  }
+  if (target > MAX_TARGET_NET) {
+    throw new RangeError(
+      `O líquido desejado passa do limite da calculadora, ${formatCurrency(MAX_TARGET_NET)}.`,
+    )
+  }
+  if (!Number.isInteger(data.dependents) || data.dependents < 0) {
+    throw new RangeError(
+      'O número de dependentes precisa ser um inteiro igual ou maior que zero.',
+    )
+  }
+  const deductions = [
+    data.healthPlan,
+    data.mealVoucher,
+    data.transportVoucher,
+    data.otherDeductions,
+  ]
+  if (deductions.some((value) => !Number.isFinite(value) || value < 0)) {
+    throw new RangeError('Os descontos não podem ser negativos.')
+  }
+  if (deductions.some((value) => value > MAX_INVERSE_DEDUCTION)) {
+    throw new RangeError(
+      `Cada desconto pode ir até ${formatCurrency(MAX_INVERSE_DEDUCTION)}.`,
+    )
+  }
+}
+
+/**
+ * Cálculo inverso: o menor salário bruto, ao centavo, cujo líquido é maior ou
+ * igual ao desejado. opts são os campos de calculateNetSalary, menos o bruto
+ * (dependents, healthPlan, mealVoucher, transportVoucher, otherDeductions);
+ * os omitidos valem zero. Devolve o resultado de calculateNetSalary para o
+ * bruto encontrado, mais bruto, liquido (como a tela mostra) e
+ * liquidoDesejado (em centavos, fração de centavo arredondada para cima).
+ *
+ * A bisseção vale porque, com as tabelas de 2026, o líquido nunca diminui
+ * quando o bruto aumenta. O pior ponto é a saída do redutor: de R$ 7.350,00
+ * para R$ 7.350,01 o IRRF perde uma redução de R$ 0,00425, e somando INSS,
+ * base do IRRF e vale-transporte os descontos sobem no máximo R$ 0,009 para
+ * R$ 0,01 a mais de bruto. Em R$ 5.000,00 a fórmula do redutor zera o imposto
+ * dos dois lados. folha.test.js varre essas fronteiras centavo a centavo:
+ * se uma tabela nova criar uma queda, o teste falha e a busca precisa mudar.
+ *
+ * Entrada inválida lança RangeError com a mensagem pronta para a tela.
+ */
+function brutoParaLiquido(liquidoDesejado, opts = {}) {
+  const data = {
+    dependents: 0,
+    healthPlan: 0,
+    mealVoucher: 0,
+    transportVoucher: 0,
+    otherDeductions: 0,
+    ...opts,
+  }
+  assertInverseInput(liquidoDesejado, data)
+
+  // toFixed(6) tira o ruído de ponto flutuante (0,1 + 0,2) antes do ceil; um
+  // alvo positivo menor que um centavo ainda pede pelo menos R$ 0,01.
+  const targetCents = Math.max(
+    1,
+    Math.ceil(Number((liquidoDesejado * 100).toFixed(6))),
+  )
+  const calculate = (grossCents) =>
+    calculateNetSalary({ ...data, grossSalary: grossCents / 100 })
+  const reaches = (grossCents) =>
+    netInCents(calculate(grossCents)) >= targetCents
+
+  // low nunca atinge o alvo e high sempre atinge: dobra o teto até valer.
+  let low = 0
+  let high = targetCents
+  while (!reaches(high)) {
+    if (high >= MAX_INVERSE_GROSS_CENTS) {
+      throw new RangeError(
+        'Com esses descontos, o bruto necessário passa do limite da calculadora.',
+      )
+    }
+    low = high
+    high = Math.min(high * 2, MAX_INVERSE_GROSS_CENTS)
+  }
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2)
+    if (middle <= low || middle >= high) break
+    if (reaches(middle)) high = middle
+    else low = middle
+  }
+
+  const results = calculate(high)
+  return {
+    ...results,
+    bruto: high / 100,
+    liquido: netInCents(results) / 100,
+    liquidoDesejado: targetCents / 100,
+  }
+}
+
 /**
  * Texto curto que explica o INSS e o IRRF de um resultado na linha do
  * detalhamento: "progressivo, faixa de 12%", "isento pelo redutor...".
@@ -335,6 +535,11 @@ const folha = {
   getIRRFRate,
   calculateIRRFBase,
   calculateWithholding,
+  validateTransportVoucher,
+  calculateTotalOptionalDeductions,
+  calculateNetSalary,
+  MAX_TARGET_NET,
+  brutoParaLiquido,
   describeINSS,
   describeIRRF,
   formatRate,
