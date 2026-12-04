@@ -19,6 +19,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - **CET de Empréstimo** (`cet-emprestimo/`): computes the total effective cost (CET, Resolução CMN 4.881/2020) of a Price loan with personal-credit IOF (Decreto 6.306/2007, art. 7º), fees and credit insurance, financed or deducted from the released amount, and compares two offers side by side.
 - **Correção pela Inflação** (`correcao-inflacao/`): carries an amount from one month to another by IPCA, INPC or IGP-M (Banco Central series 433, 188 and 28655), and measures the real gain or loss of a salary or rent adjustment. The months after the initial one up to the final one are compounded.
 - **Quitar Dívidas** (`quitar-dividas/`): simulates paying up to ten debts month by month with a fixed budget, comparing the avalanche (highest rate first) and snowball (smallest balance first) strategies: months to payoff, total interest, payoff order and a timeline.
+- **Álcool ou Gasolina** (`alcool-ou-gasolina/`): from the pump prices and the car's fuel economy, shows the cost per km of ethanol and gasoline, the break-even ethanol price and the savings per tank and per month; without the fuel economy it falls back to the 70% price-parity rule of thumb cited by ANP.
 
 ## Stack
 

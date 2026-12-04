@@ -45,6 +45,7 @@ const GROUPS = [
       { dir: 'cet-emprestimo', label: 'CET de empréstimo' },
       { dir: 'correcao-inflacao', label: 'Correção pela inflação' },
       { dir: 'quitar-dividas', label: 'Quitar dívidas' },
+      { dir: 'alcool-ou-gasolina', label: 'Álcool ou gasolina' },
     ],
   },
   {
