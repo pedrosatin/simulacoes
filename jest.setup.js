@@ -83,3 +83,5 @@ Object.assign(global, require('./js/irpf.js'))
 
 // js/amortizar.js (amortizar ou investir) tambem e carregado via <script>.
 Object.assign(global, require('./js/amortizar.js'))
+// js/cet.js (custo efetivo total de empréstimo) tambem vem via <script>.
+Object.assign(global, require('./js/cet.js'))

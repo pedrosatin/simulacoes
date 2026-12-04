@@ -1,0 +1,19 @@
+/* Álcool ou gasolina: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* A manchete é o título do cartão. */
+.result__verdict--headline {
+  text-wrap: balance;
+}
+
+/* O alcance do tanque é uma frase: pode quebrar sob o rótulo. */
+.fuel-ledger .ledger__note {
+  max-width: 22rem;
+}
+
+/* As duas colunas com a mesma largura, sem a largura mínima do input. */
+@media (min-width: 560px) {
+  .field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
