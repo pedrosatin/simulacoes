@@ -32,7 +32,9 @@ function maxSoldDays(entitledDays) {
  * - Férias gozadas + 1/3 constitucional: tributadas em separado de qualquer
  *   outro rendimento do mês, com INSS e IRRF próprios.
  * - Abono pecuniário + 1/3 sobre ele: sem INSS (Lei 8.212, art. 28, § 9º,
- *   "e", 6) e sem IRRF (Receita, pergunta 178 do P&R IRPF).
+ *   "e", 6). No IRRF, só o abono é isento (AD PGFN 6/2006, IN RFB 1.500,
+ *   art. 62, IX). O 1/3 sobre o abono, pago durante o contrato, é tributado
+ *   (SC Cosit 209/2021) e entra no IRRF das férias.
  * - Adiantamento do 13º: metade da remuneração (Lei 4.749, art. 2º, § 2º),
  *   sem descontos; INSS e IRRF do 13º saem na 2ª parcela.
  */
@@ -60,7 +62,11 @@ function calculateVacation(data) {
 
   const advance13 = data.advance13 ? remuneration / 2 : 0
 
-  const { inss, irrf } = calculateWithholding(taxable, dependents)
+  // INSS: férias + 1/3. IRRF: férias + 1/3 + 1/3 sobre o abono.
+  const irrfTaxable = taxable + allowanceThird
+  const { inss, irrf } = calculateWithholding(taxable, dependents, {
+    irrfIncome: irrfTaxable,
+  })
 
   const totalGross = taxable + allowance + allowanceThird + advance13
   const totalDeductions = inss.value + irrf.value
@@ -80,6 +86,7 @@ function calculateVacation(data) {
     vacationPay,
     vacationThird,
     taxable,
+    irrfTaxable,
     allowance,
     allowanceThird,
     advance13,
@@ -102,8 +109,7 @@ function validateVacationInput(data) {
 
 // Leitura do resultado para a UI: textos de contexto de cada linha.
 function summarizeVacation(result) {
-  const share = (value) =>
-    result.taxable > 0 ? (value / result.taxable) * 100 : 0
+  const share = (value, base) => (base > 0 ? (value / base) * 100 : 0)
 
   return {
     daysLabel: pluralize(result.vacationDays, 'dia', 'dias'),
@@ -112,8 +118,8 @@ function summarizeVacation(result) {
       result.absences > 5
         ? `${pluralize(result.entitledDays, 'dia', 'dias')} de direito por ${pluralize(result.absences, 'falta', 'faltas')}`
         : `${pluralize(result.entitledDays, 'dia', 'dias')} de direito`,
-    inssEffectiveRate: share(result.inss.value),
-    irrfEffectiveRate: share(result.irrf.value),
+    inssEffectiveRate: share(result.inss.value, result.taxable),
+    irrfEffectiveRate: share(result.irrf.value, result.irrfTaxable),
     inssNote: describeINSS(result.inss),
     irrfNote: describeIRRF(result.irrf),
   }
@@ -122,10 +128,10 @@ function summarizeVacation(result) {
 // Notas de rodapé das tabelas de referência, ajustadas às férias.
 const VACATION_TABLE_NOTES = {
   inss: 'Incide sobre férias + 1/3, por faixas, até o teto. O abono pecuniário e o 1/3 sobre ele ficam de fora.',
-  irrf: 'Base de cálculo: férias + 1/3 menos o maior valor entre as deduções legais (INSS e dependentes) e o desconto simplificado.',
+  irrf: 'Base de cálculo: férias + 1/3, mais o 1/3 sobre o abono se houver, menos o maior valor entre as deduções legais (INSS e dependentes) e o desconto simplificado.',
   reduction:
-    'Nas férias, o redutor olha para férias + 1/3, tributadas em separado do salário do mês.',
-  reductionIncome: 'férias + 1/3',
+    'Nas férias, o redutor olha para férias + 1/3 (mais o 1/3 sobre o abono), tributadas em separado do salário do mês.',
+  reductionIncome: 'rendimento tributável das férias',
 }
 
 if (typeof document !== 'undefined') {

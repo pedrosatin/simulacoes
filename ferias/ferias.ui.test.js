@@ -78,6 +78,26 @@ describe('Férias UI', () => {
     expect(text('displayNet')).toBe('R$ 5.284,32')
   })
 
+  it('desconta IRRF do 1/3 sobre o abono de R$ 6.000,00 com 10 dias vendidos', () => {
+    fill({ salary: '600000', soldDays: '10' })
+    submit()
+
+    expect(text('allowanceValue')).toBe('R$ 2.000,00')
+    expect(text('allowanceThirdValue')).toBe('R$ 666,67')
+    expect(byId('allowanceThirdRow').textContent).toMatch(/sem INSS, com IRRF/)
+    expect(text('inssDeduction')).toBe('− R$ 548,18')
+    expect(text('irrfDeduction')).toBe('− R$ 394,54')
+    expect(text('displayNet')).toBe('R$ 7.057,28')
+  })
+
+  it('cita a SC Cosit 209/2021 e a pergunta 07.29 do eSocial', () => {
+    const how = byId('howTitle').closest('section').textContent
+    expect(how).toMatch(/Solução de Consulta Cosit 209\/2021/)
+    expect(how).toMatch(/pergunta 07\.29/)
+    expect(how).toMatch(/estimativa/)
+    expect(how).not.toMatch(/abono não tem INSS nem\s+IRRF/)
+  })
+
   it('acompanha o limite do abono pelas faltas', () => {
     fill({ soldDays: '10', absences: '10' })
 

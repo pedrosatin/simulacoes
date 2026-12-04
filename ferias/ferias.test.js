@@ -5,7 +5,8 @@
  * tabelas de 2026 (js/folha.js); a conta de cada caso está no comentário.
  *
  * Valor do dia = (salário + média de variáveis) / 30.
- * INSS e IRRF incidem só sobre férias + 1/3, em separado do salário do mês.
+ * INSS sobre férias + 1/3; IRRF sobre férias + 1/3 + 1/3 do abono (SC Cosit
+ * 209/2021). Os dois em separado do salário do mês.
  */
 const {
   vacationDaysByAbsences,
@@ -85,6 +86,32 @@ describe('calculateVacation', () => {
     expect(r.irrf.value).toBe(0)
     expect(r.totalGross).toBeCloseTo(4000, 2)
     expect(r.net).toBeCloseTo(3784.32, 2)
+  })
+
+  it('tributa no IRRF o 1/3 sobre o abono (SC Cosit 209/2021)', () => {
+    // Salário 6.000,00, 10 dias vendidos, sem dependentes.
+    // Férias: 20 dias = 4.000,00 + 1/3 1.333,33 = 5.333,33 (INSS e IRRF).
+    // Abono: 10 dias = 2.000,00 (isento) + 1/3 666,67 (só IRRF).
+    // INSS sobre 5.333,33 = 548,18.
+    // IRRF sobre 6.000,00: base 6.000,00 − 607,20 (simplificado) = 5.392,80
+    //   × 27,5% − 908,73 = 574,29; redutor 179,75 → 394,54.
+    // Líquido: 8.000,00 − 548,18 − 394,54 = 7.057,28.
+    // Antes, com o 1/3 do abono isento: IRRF 122,44 e líquido 7.329,38.
+    const r = calculateVacation({ salary: 6000, soldDays: 10 })
+
+    expect(r.taxable).toBeCloseTo(5333.33, 2)
+    expect(r.allowance).toBeCloseTo(2000, 2)
+    expect(r.allowanceThird).toBeCloseTo(666.67, 2)
+    expect(r.irrfTaxable).toBeCloseTo(6000, 2)
+    expect(r.inss.value).toBeCloseTo(548.18, 2)
+    expect(r.irrf.base).toBeCloseTo(5392.8, 2)
+    expect(r.irrf.value).toBeCloseTo(394.54, 2)
+    expect(r.net).toBeCloseTo(7057.28, 2)
+
+    // O abono em si não entra em nenhuma base.
+    expect(r.irrfTaxable).toBeCloseTo(r.taxable + r.allowanceThird, 6)
+    const summary = summarizeVacation(r)
+    expect(summary.irrfEffectiveRate).toBeCloseTo((394.54 / 6000) * 100, 4)
   })
 
   it('férias com dois dependentes', () => {
