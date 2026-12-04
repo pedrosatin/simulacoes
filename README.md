@@ -7,6 +7,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 ## Calculators
 
 - **Rescisão Trabalhista** (`rescisao-trabalhista/`): estimates termination pay for a Brazilian employee dismissed without just cause, covering notice period, proportional vacation with the one-third bonus, 13th salary, and FGTS penalty.
+- **Seguro-Desemprego** (`seguro-desemprego/`): says whether a formally employed worker is entitled to unemployment insurance (exit type and waiting period per request), how many installments (3 to 5) and how much each one is, from the 2026 Ministry of Labor table.
 - **Salário Líquido** (`salario-liquido/`): computes net salary from gross pay, applying INSS and progressive IRRF deductions, and the reverse (the gross pay needed for a desired net).
 - **Regra de Três** (`regra-de-tres/`): a simple/compound rule-of-three (cross-multiplication) calculator for proportions and percentages.
 - **Juros Compostos** (`juros-compostos/`): projects compound interest and investment growth over time, with optional monthly contributions.
@@ -24,7 +25,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - Node.js 24 (see `.nvmrc`)
 - GitHub Actions for CI (tests, lint, format check, nav check) and deployment to GitHub Pages
 
-Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator; component behavior that needs JavaScript (the stepper) lives in `js/ui.js`; financial math (regressive income tax and IOF, monthly rates, poupança yield, calendar terms, present value net of tax, implied rate, SAC and Price tables, total effective cost) and the Banco Central series lookups (latest rate and monthly history) live in `js/financeiro.js`; the debt payoff simulation lives in `js/dividas.js`. Design tokens (light and dark themes, type, spacing, motion) live in `assets/tokens.css`, and `assets/global.css` holds the shared components and reads only the semantic tokens. The header shared across the home and the calculators is generated from a single source by `scripts/build-nav.js`.
+Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator; component behavior that needs JavaScript (the stepper) lives in `js/ui.js`; financial math (regressive income tax and IOF, monthly rates, poupança yield, calendar terms, present value net of tax, implied rate, SAC and Price tables, total effective cost) and the Banco Central series lookups (latest rate and monthly history) live in `js/financeiro.js`; the debt payoff simulation lives in `js/dividas.js`. The unemployment insurance rules and the yearly benefit table live in `js/seguro-desemprego.js`. Design tokens (light and dark themes, type, spacing, motion) live in `assets/tokens.css`, and `assets/global.css` holds the shared components and reads only the semantic tokens. The header shared across the home and the calculators is generated from a single source by `scripts/build-nav.js`.
 
 ## Running locally
 

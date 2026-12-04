@@ -736,6 +736,15 @@ function updateObservations(dados) {
     observacoesList.appendChild(li)
   }
 
+  const addObservationLink = (href, text) => {
+    const link = document.createElement('a')
+    link.href = href
+    link.textContent = text
+    const li = document.createElement('li')
+    li.appendChild(link)
+    observacoesList.appendChild(li)
+  }
+
   // Observações gerais
   addObservation('Os valores são brutos, antes dos descontos de INSS e IRRF')
   addObservation('FGTS será depositado na conta vinculada')
@@ -744,6 +753,10 @@ function updateObservations(dados) {
   switch (dados.tipoRescisao) {
     case 'demissao-sem-justa-causa':
       addObservation('Direito ao seguro-desemprego')
+      addObservationLink(
+        '../seguro-desemprego/',
+        'Calcular as parcelas do seguro-desemprego',
+      )
       if (dados.saqueAniversario) {
         addObservation('Multa de 40% do FGTS')
         addObservation(SAQUE_ANIVERSARIO_NOTE)

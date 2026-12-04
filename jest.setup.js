@@ -71,3 +71,6 @@ Object.assign(global, require('./js/folha.js'))
 
 // js/dividas.js (quitacao de dividas) tambem e carregado via <script>.
 Object.assign(global, require('./js/dividas.js'))
+
+// js/seguro-desemprego.js (regras do seguro-desemprego) tambem vem via <script>.
+Object.assign(global, require('./js/seguro-desemprego.js'))

@@ -177,6 +177,16 @@ describe('updateObservations', () => {
     expect(notas).not.toContain(soMulta)
   })
 
+  it('should link to the seguro-desemprego calculator only without just cause', () => {
+    const link = () => document.querySelector('#observacoes a')
+    observacoes('demissao-sem-justa-causa', false)
+    expect(link().getAttribute('href')).toBe('../seguro-desemprego/')
+    for (const tipo of ['demissao-justa-causa', 'pedido-demissao', 'acordo']) {
+      observacoes(tipo, false)
+      expect(link()).toBeNull()
+    }
+  })
+
   it('should replace the 80% withdrawal on acordo with saqueAniversario', () => {
     const notas = observacoes('acordo', true)
     expect(notas).toContain('Multa reduzida para 20% do FGTS')
