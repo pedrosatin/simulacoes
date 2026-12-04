@@ -80,7 +80,7 @@ jobs:
           cp js/utils.js js/ui.js js/financeiro.js js/folha.js _site/js/
 
           # Cada simulador: index.html + CSS + JS de produção
-          for dir in a-vista-vs-parcelado juros-compostos regra-de-tres rescisao-trabalhista salario-liquido; do
+          for dir in a-vista-vs-parcelado ferias juros-compostos regra-de-tres rescisao-trabalhista salario-liquido; do
             mkdir -p "_site/$dir"
             cp "$dir/index.html" "_site/$dir/"
             cp "$dir/$dir.css" "_site/$dir/"
