@@ -10,7 +10,9 @@ const {
   tabelaPrice,
   prestacaoPrice,
   prestacoesParaQuitar,
+  taxaMensalDeAnual,
 } = require('./financeiro.js')
+const legado = require('./financeiro.legado.fixture.js')
 
 const I = 0.01
 const extra3 = (modo, valor = 3000) => ({
@@ -166,8 +168,8 @@ describe('amortização extra recorrente', () => {
     conferir(parcela, 10000)
   })
 
-  it('SAC: 833,33 extras por mês dobram a amortização e acabam no mês 6', () => {
-    // Cada mês abate 2 × 833,33; 10.000 ÷ 1.666,66 = 6,0000...
+  it('SAC: 833,33 extras por mês dobram a amortização; os 4 centavos que sobram vão para o mês 7', () => {
+    // Cada mês abate 2 × 833,33 = 1.666,66; seis meses abatem 9.999,96.
     const tabela = tabelaSAC(10000, I, 12, mensal('prazo', 833.33))
     expect(tabela.parcelas).toHaveLength(7)
     expect(tabela.parcelas[5].saldo).toBe(0.04)
@@ -274,5 +276,219 @@ describe('amortização extra: compatibilidade e validação', () => {
   it('prestacoesParaQuitar: Infinity se a prestação não cobre os juros', () => {
     expect(prestacoesParaQuitar(100000, I, 1000)).toBe(Infinity)
     expect(prestacoesParaQuitar(1200, 0, 100)).toBe(12)
+  })
+})
+
+describe('amortização extra com TR reduzindo o prazo', () => {
+  // R$ 250.000 a 10,5% a.a. efetivos em 300 meses, R$ 500 extras por mês.
+  const i = taxaMensalDeAnual(0.105)
+  const recorrente = (modo) =>
+    Array.from({ length: 300 }, (_, k) => ({ mes: k + 1, valor: 500, modo }))
+  const rodar = (tabela, trMensal, modo) =>
+    tabela(250000, i, 300, { trMensal, amortizacoesExtras: recorrente(modo) })
+
+  it.each([
+    ['SAC', tabelaSAC, 188, 189, 245],
+    ['Price', tabelaPrice, 168, 169, 288],
+  ])(
+    '%s: com TR ínfima, termina perto do caso sem TR e bem antes do modo parcela',
+    (_, tabela, semTR, comTR, parcela) => {
+      expect(rodar(tabela, 0, 'prazo').parcelas).toHaveLength(semTR)
+      const prazo = rodar(tabela, 0.0001, 'prazo')
+      expect(prazo.parcelas).toHaveLength(comTR)
+      expect(rodar(tabela, 0.0001, 'parcela').parcelas).toHaveLength(parcela)
+      conferir(prazo, 250000)
+    },
+  )
+
+  it.each([
+    ['SAC', tabelaSAC],
+    ['Price', tabelaPrice],
+  ])('%s: com TR de 0,15%%, reduzir o prazo acaba antes', (_, tabela) => {
+    const prazo = rodar(tabela, 0.0015, 'prazo')
+    const parcela = rodar(tabela, 0.0015, 'parcela')
+    expect(prazo.parcelas.length).toBeLessThan(parcela.parcelas.length - 40)
+    expect(prazo.totalJuros).toBeLessThan(parcela.totalJuros)
+    conferir(prazo, 250000)
+    conferir(parcela, 250000)
+  })
+
+  it('SAC: depois de um extra único, a amortização só é corrigida pela TR', () => {
+    const TR = 1e-9
+    const tabela = tabelaSAC(10000, I, 12, {
+      trMensal: TR,
+      ...extra3('prazo'),
+    })
+    // Sem a correção, a 4ª parcela caía para 795,00 (4.500,01 ÷ 9 + juros).
+    expect(tabela.parcelas[3].parcela).toBe(878.33)
+    expect(tabela.parcelas).toHaveLength(9)
+    expect(linhas(tabela).slice(3)).toEqual(
+      linhas(tabelaSAC(10000, I, 12, extra3('prazo')))
+        .slice(3)
+        .map(([mes, parcela, juros, , saldo]) => [
+          mes,
+          parcela,
+          juros,
+          0,
+          saldo,
+        ]),
+    )
+  })
+
+  it('SAC com TR de 1%: a amortização cresce só pela TR depois do extra', () => {
+    const TR = 0.01
+    const tabela = tabelaSAC(10000, I, 12, {
+      trMensal: TR,
+      ...extra3('prazo'),
+    })
+    const [, , terceira, quarta, quinta] = tabela.parcelas
+    expect(quarta.amortizacao).toBeCloseTo(terceira.amortizacao * 1.01, 2)
+    expect(quinta.amortizacao).toBeCloseTo(terceira.amortizacao * 1.01 ** 2, 2)
+    expect(tabela.parcelas).toHaveLength(9)
+    conferir(tabela, 10000)
+  })
+
+  it('Price com TR de 1%: a prestação cresce só pela TR depois do extra', () => {
+    const TR = 0.01
+    const tabela = tabelaPrice(10000, I, 12, {
+      trMensal: TR,
+      ...extra3('prazo'),
+    })
+    const [, , terceira, quarta, quinta] = tabela.parcelas
+    expect(quarta.prestacao).toBeCloseTo(terceira.prestacao * 1.01, 2)
+    expect(quinta.prestacao).toBeCloseTo(terceira.prestacao * 1.01 ** 2, 2)
+    expect(tabela.parcelas).toHaveLength(9)
+    conferir(tabela, 10000)
+  })
+
+  it('um extra reduzindo a parcela volta a recalcular pelo prazo restante', () => {
+    const tabela = tabelaSAC(10000, I, 12, {
+      trMensal: 0.001,
+      amortizacoesExtras: [
+        { mes: 2, valor: 1000, modo: 'prazo' },
+        { mes: 4, valor: 1000, modo: 'parcela' },
+      ],
+    })
+    const { saldo, mes } = tabela.parcelas[3]
+    const prazo = tabela.parcelas.length
+    expect(tabela.parcelas[4].amortizacao).toBeCloseTo(
+      (saldo * 1.001) / (prazo - mes),
+      2,
+    )
+    conferir(tabela, 10000)
+  })
+})
+
+describe('amortização extra: o contrato acaba quando o saldo zera', () => {
+  it('Price: sem parcela de R$ 0,00 depois de o saldo zerar', () => {
+    const tabela = tabelaPrice(1000, 0.005, 12, {
+      custoMensal: 50,
+      amortizacoesExtras: [{ mes: 3, valor: 499.93, modo: 'prazo' }],
+    })
+    // Antes: o saldo zerava no mês 6 e o mês 7 cobrava só os R$ 50 de custo.
+    expect(tabela.parcelas).toHaveLength(6)
+    expect(tabela.parcelas[5].saldo).toBe(0)
+    expect(tabela.totalCustos).toBe(300)
+    conferir(tabela, 1000)
+  })
+
+  it('nenhuma linha começa com saldo zero, numa grade de casos', () => {
+    for (const tabela of [tabelaSAC, tabelaPrice])
+      for (const principal of [1000, 10000, 250000])
+        for (const taxa of [0, 0.005, 0.01, 0.03])
+          for (const n of [6, 12, 60])
+            for (const trMensal of [0, 0.001])
+              for (const modo of ['prazo', 'parcela'])
+                for (const valor of [1, 99.99, 499.93, 1234.56]) {
+                  const t = tabela(principal, taxa, n, {
+                    custoMensal: 50,
+                    trMensal,
+                    amortizacoesExtras: [
+                      { mes: 3, valor: valor * 10, modo },
+                      ...Array.from({ length: n }, (_, k) => ({
+                        mes: k + 1,
+                        valor,
+                        modo,
+                      })),
+                    ],
+                  })
+                  const anteriores = [
+                    principal,
+                    ...t.parcelas.map((p) => p.saldo),
+                  ]
+                  expect(anteriores.slice(0, -1).every((s) => s > 0)).toBe(true)
+                  expect(t.parcelas.at(-1).saldo).toBe(0)
+                }
+  })
+})
+
+describe('amortização extra: precisão da Price em prazos longos', () => {
+  it.each([
+    [100_000_000, 0.05, 420],
+    [100_000_000, 0.15, 420],
+    [100_000_000, 0.01, 420],
+    [250000, 0.0083, 360],
+  ])(
+    'R$ %d a %d ao mês em %d meses: juros a menos de 2 centavos de saldo × taxa',
+    (principal, taxa, n) => {
+      const tabela = tabelaPrice(principal, taxa, n, {
+        amortizacoesExtras: [{ mes: 1, valor: 1, modo: 'prazo' }],
+      })
+      let anterior = principal
+      for (const p of tabela.parcelas) {
+        // Antes: R$ 14,57 de erro nos juros do mês 362, no primeiro caso.
+        expect(Math.abs(p.juros - anterior * taxa)).toBeLessThan(0.02)
+        anterior = p.saldo
+      }
+      expect(anterior).toBe(0)
+    },
+  )
+})
+
+describe('amortização extra de valor zero', () => {
+  it.each([
+    ['SAC', tabelaSAC],
+    ['Price', tabelaPrice],
+  ])('%s: não muda a tabela', (_, tabela) => {
+    for (const trMensal of [0, 0.001])
+      for (const modo of ['prazo', 'parcela']) {
+        const base = tabela(10000, I, 12, {
+          trMensal,
+          amortizacoesExtras: [{ mes: 2, valor: 1000, modo: 'prazo' }],
+        })
+        const comZero = tabela(10000, I, 12, {
+          trMensal,
+          amortizacoesExtras: [
+            { mes: 2, valor: 1000, modo: 'prazo' },
+            { mes: 3, valor: 0, modo },
+          ],
+        })
+        expect(linhas(comZero)).toEqual(linhas(base))
+      }
+  })
+})
+
+describe('sem amortização extra, a saída é a da versão anterior', () => {
+  it('SAC e Price, com e sem a opção vazia, numa grade de casos', () => {
+    let chamadas = 0
+    for (const nome of ['tabelaSAC', 'tabelaPrice'])
+      for (const principal of [0.01, 999.99, 10000, 1234567.89, 100_000_000])
+        for (const taxa of [0, 0.001, 0.0083, 0.05, 0.15])
+          for (const n of [1, 2, 12, 360, 420])
+            for (const trMensal of [0, 0.0015, 0.02])
+              for (const custoMensal of [0, 50]) {
+                const opcoes = { custoMensal, trMensal }
+                const esperado = legado[nome](principal, taxa, n, opcoes)
+                const atual = { tabelaSAC, tabelaPrice }[nome]
+                expect(atual(principal, taxa, n, opcoes)).toEqual(esperado)
+                expect(
+                  atual(principal, taxa, n, {
+                    ...opcoes,
+                    amortizacoesExtras: [],
+                  }),
+                ).toEqual(esperado)
+                chamadas += 2
+              }
+    expect(chamadas).toBe(3000)
   })
 })

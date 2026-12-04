@@ -539,11 +539,16 @@ function montarTabela(
     saldo -= amortizacao
     totalJuros += juros
     totalAmortizado += amortizacao
+    // Com extras, o arredondamento pode quitar o saldo antes do prazo
+    // calculado: o contrato acaba aqui, sem parcela de R$ 0,00 depois.
+    if (comExtras && saldo === 0) prazo = mes
 
     let extra = 0
     for (const pagamento of extras.get(mes) ?? []) {
       if (saldo === 0) break
       const abatido = Math.min(pagamento.valor, saldo)
+      // Extra de R$ 0,00 não muda nada, nem o regime da parcela.
+      if (abatido === 0) continue
       saldo -= abatido
       extra += abatido
       prazo = saldo === 0 ? mes : ajustar(mes, saldo, pagamento.modo, prazo)
@@ -603,12 +608,20 @@ function tabelaSAC(
   validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal)
   let fixa = Math.round(emCentavos(principal) / n)
   let ultimaQuota = fixa
+  // Com TR, depois de reduzir o prazo, a amortização fica a do mês do extra,
+  // só corrigida pela TR, em vez de ser recalculada pelo prazo restante.
+  let mantida = null
   return montarTabela(
     principal,
     n,
     { custoMensal, trMensal, amortizacoesExtras },
     (mes, saldo, prazo) => {
-      const quota = trMensal > 0 ? Math.round(saldo / (prazo - mes + 1)) : fixa
+      let quota = fixa
+      if (trMensal > 0) {
+        quota = mantida
+          ? corrigirPelaTR(mantida.base, trMensal, mes - mantida.mesBase)
+          : Math.round(saldo / (prazo - mes + 1))
+      }
       ultimaQuota = quota
       return {
         juros: Math.round(saldo * taxaMensal),
@@ -618,12 +631,22 @@ function tabelaSAC(
     (mes, saldo, modo, prazo) => {
       if (modo === 'parcela') {
         if (trMensal === 0) fixa = Math.round(saldo / (prazo - mes))
+        mantida = null
         return prazo
       }
       const quota = trMensal > 0 ? ultimaQuota : fixa
+      if (trMensal > 0) mantida = { base: quota, mesBase: mes }
       return prazoEncurtado(mes, Math.ceil(saldo / quota), prazo)
     },
   )
+}
+
+/**
+ * Valor em centavos corrigido pela TR por `meses` meses: base × (1 + TR)^meses,
+ * arredondado ao centavo.
+ */
+function corrigirPelaTR(base, trMensal, meses) {
+  return Math.round(base * Math.exp(meses * Math.log1p(trMensal)))
 }
 
 /**
@@ -686,6 +709,9 @@ function tabelaPrice(
 
   if (trMensal > 0) {
     let ultimaPrestacao = 0
+    // Depois de reduzir o prazo, a prestação fica a do mês do extra, só
+    // corrigida pela TR, em vez de ser recalculada pelo prazo restante.
+    let mantida = null
     return montarTabela(
       principal,
       n,
@@ -693,14 +719,20 @@ function tabelaPrice(
       (mes, saldo, prazo) => {
         const juros = Math.round(saldo * taxaMensal)
         if (mes === prazo) return { juros, amortizacao: saldo }
-        const prestacao = Math.round(
-          prestacaoPrice(saldo, taxaMensal, prazo - mes + 1),
-        )
+        const prestacao = mantida
+          ? corrigirPelaTR(mantida.base, trMensal, mes - mantida.mesBase)
+          : Math.round(prestacaoPrice(saldo, taxaMensal, prazo - mes + 1))
         ultimaPrestacao = prestacao
         return { juros, amortizacao: Math.min(prestacao - juros, saldo) }
       },
       (mes, saldo, modo, prazo) => {
-        if (modo === 'parcela') return prazo
+        if (modo === 'parcela') {
+          mantida = null
+          return prazo
+        }
+        mantida = { base: ultimaPrestacao, mesBase: mes }
+        // Saldo e prestação crescem juntos pela TR: em valores corrigidos,
+        // o número de prestações é o da Price sem TR.
         const faltam = prestacoesParaQuitar(saldo, taxaMensal, ultimaPrestacao)
         return prazoEncurtado(mes, faltam, prazo)
       },
@@ -729,14 +761,21 @@ function tabelaPrice(
       }
       const { base, mesBase, meses, prestacao } = trecho
       const t = mes - mesBase
+      // Prazo reduzido: saldo × (1 + i)^t − PMT × ((1 + i)^t − 1) ÷ i, escrito
+      // como base − (PMT − base × i) ÷ i × ((1 + i)^t − 1) para não subtrair
+      // dois números enormes e quase iguais em prazos longos.
       const novoSaldo =
         meses === null
           ? Math.round(
-              base * Math.pow(1 + taxaMensal, t) -
-                (prestacao * Math.expm1(t * Math.log1p(taxaMensal))) /
-                  taxaMensal,
+              base -
+                ((prestacao - base * taxaMensal) / taxaMensal) *
+                  Math.expm1(t * Math.log1p(taxaMensal)),
             )
           : Math.round((base * fator(meses - t)) / fator(meses))
+      // A prestação mantida já cobre o saldo: esta é a última.
+      if (meses === null && novoSaldo <= 0) {
+        return { juros: Math.round(saldo * taxaMensal), amortizacao: saldo }
+      }
       const amortizacao = saldo - novoSaldo
       return { juros: Math.max(0, prestacao - amortizacao), amortizacao }
     },
