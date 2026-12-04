@@ -64,6 +64,23 @@
 }
 
 /* Resultado Resumo do Salário */
+/* Aviso de descontos acima do bruto: vazio, não ocupa espaço */
+.deductions-warning {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 193, 7, 0.5);
+  border-left: 4px solid #ffc107;
+  border-radius: 8px;
+  background: rgba(255, 193, 7, 0.1);
+  color: #ffe08a;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.deductions-warning:empty {
+  display: none;
+}
+
 .salary-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

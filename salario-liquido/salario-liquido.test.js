@@ -362,6 +362,36 @@ describe('calculateNetSalary', () => {
     expect(result.netSalary).toBeCloseTo(7442.3637, 4)
   })
 
+  it('should floor net salary at zero when deductions exceed gross salary', () => {
+    // 1000 bruto | INSS 75 | plano 1500 + outros 300 -> descontos 1875
+    const result = calculateNetSalary({
+      grossSalary: 1000,
+      dependents: 0,
+      healthPlan: 1500,
+      mealVoucher: 0,
+      transportVoucher: 0,
+      otherDeductions: 300,
+    })
+
+    expect(result.totalDeductions).toBeCloseTo(1875, 4)
+    expect(result.netSalary).toBe(0)
+    expect(result.deductionsExceedGross).toBe(true)
+  })
+
+  it('should not flag deductions when they fit in the gross salary', () => {
+    const result = calculateNetSalary({
+      grossSalary: 1000,
+      dependents: 0,
+      healthPlan: 100,
+      mealVoucher: 0,
+      transportVoucher: 0,
+      otherDeductions: 0,
+    })
+
+    expect(result.netSalary).toBeCloseTo(825, 4)
+    expect(result.deductionsExceedGross).toBe(false)
+  })
+
   it('should calculate net salary with optional deductions', () => {
     // 5000 bruto, plano 200, refeicao 50, outros 100
     // Bruto na isencao total -> IRRF 0

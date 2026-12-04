@@ -210,6 +210,9 @@ function calculateTotalOptionalDeductions(
   return healthPlan + mealVoucher + transportVoucher + otherDeductions
 }
 
+const DEDUCTIONS_EXCEED_GROSS_MESSAGE =
+  'Os descontos informados superam o salário bruto. Confira plano de saúde e outros descontos.'
+
 // Calcular salário líquido
 function calculateNetSalary(data) {
   const grossSalary = data.grossSalary
@@ -248,13 +251,16 @@ function calculateNetSalary(data) {
   )
   const totalDeductions = inssValue + irrfValue + totalOptionalDeductions
 
-  // Salário líquido
-  const netSalary = grossSalary - totalDeductions
+  // Salário líquido. Descontos opcionais podem superar o bruto (plano de
+  // saúde, empréstimos); nesse caso o líquido fica em zero e a UI avisa.
+  const deductionsExceedGross = totalDeductions > grossSalary
+  const netSalary = Math.max(0, grossSalary - totalDeductions)
 
   return {
     grossSalary,
     netSalary,
     totalDeductions,
+    deductionsExceedGross,
     inss: {
       value: inssValue,
       rate: inssRate,
@@ -311,6 +317,15 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('displayTotalDeductions'),
       formatCurrency(results.totalDeductions),
     )
+
+    // Aviso de descontos acima do bruto. O elemento fica sempre no DOM, como
+    // região viva vazia; limpar o texto o esconde num recálculo válido.
+    const deductionsWarning = document.getElementById('deductionsWarning')
+    if (deductionsWarning) {
+      deductionsWarning.textContent = results.deductionsExceedGross
+        ? DEDUCTIONS_EXCEED_GROSS_MESSAGE
+        : ''
+    }
 
     // Descontos obrigatórios
     document.getElementById('inssDeduction').textContent = formatCurrency(
@@ -450,6 +465,7 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateProgressiveIRRF,
     calculateIRRFReduction,
     calculateNetSalary,
+    DEDUCTIONS_EXCEED_GROSS_MESSAGE,
     calculateIRRF,
     getIRRFRate,
     validateTransportVoucher,
