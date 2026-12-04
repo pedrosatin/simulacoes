@@ -8,6 +8,14 @@
   gap: var(--space-3);
 }
 
+/* Campos lado a lado dividem a coluna mesmo quando ela estreita (entre 960
+   e 1100 px): sem minmax(0, …), o afixo "% do CDI" empurra o CDI para fora. */
+@media (min-width: 560px) {
+  .calc__form .field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* A prévia da taxa pode quebrar linha: .num sozinho não deixaria. */
 .rate-preview {
   white-space: normal;
