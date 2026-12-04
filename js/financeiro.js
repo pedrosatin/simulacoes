@@ -437,14 +437,31 @@ function taxaImplicita(fluxos, valorPago, { tolerancia = 1e-12 } = {}) {
    (prestação + custo fixo); `saldo` é o saldo devedor depois do pagamento.
    O principal é sempre quitado: o saldo da última linha é zero e o resíduo
    de arredondamento fica na última parcela.
-   Opções: { custoMensal = 0, trMensal = 0 }. `custoMensal` são seguros e
+   Opções: { custoMensal = 0, trMensal = 0, amortizacoesExtras = [] }.
+   `custoMensal` são seguros e
    taxa de administração. `trMensal` é uma TR presumida, igual em todos os
    meses, aplicada como na Caixa: o saldo é corrigido (saldo × (1 + TR))
    antes dos juros e da amortização. No SAC, a amortização é o saldo
    corrigido dividido pelas parcelas que faltam; na Price, a prestação é
    recalculada pelo saldo corrigido e pelo prazo restante. Só com TR acima de
    zero cada parcela traz `correcao` e a tabela traz `totalCorrecao`, e a
-   amortização total passa a ser o principal mais as correções. */
+   amortização total passa a ser o principal mais as correções.
+
+   `amortizacoesExtras` é uma lista de { mes, valor, modo }: um pagamento
+   extraordinário feito no mês `mes`, depois da parcela, que abate o saldo
+   devedor (até zerá-lo; o que passar disso é ignorado). `modo` decide o que
+   muda depois dele, como nas opções que os bancos oferecem:
+   - 'prazo': a parcela segue a mesma e o contrato acaba antes. No SAC, a
+     amortização mensal fica igual e o prazo passa a ser o saldo dividido por
+     ela, arredondado para cima. Na Price, a prestação fica igual e o prazo é
+     o número de prestações que quita o saldo; a última sai menor.
+   - 'parcela': o prazo fica igual e a parcela cai. No SAC, a amortização
+     passa a ser o saldo dividido pelos meses que faltam; na Price, a
+     prestação é recalculada pelo saldo e pelos meses que faltam.
+   Extras depois do fim do contrato, ou no mês da última parcela, não abatem
+   nada. Só com a opção preenchida cada parcela traz `extra` (o que foi de
+   fato abatido no mês) e a tabela traz `totalExtras`; o total amortizado e o
+   total pago passam a incluí-los. Sem a opção, a tabela é a mesma de antes. */
 
 /** Reais para centavos inteiros, para as somas não acumularem erro. */
 function emCentavos(valor) {
@@ -461,27 +478,84 @@ function validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal) {
   if (!naoNegativo(trMensal)) throw new RangeError('TR mensal inválida')
 }
 
+const MODOS_AMORTIZACAO = ['prazo', 'parcela']
+
 /**
- * Monta a tabela mês a mês. `passo(mes, saldo)` devolve, em centavos, os
- * juros e a amortização do mês a partir do saldo anterior, já corrigido pela
- * TR quando houver.
+ * Amortizações extras agrupadas por mês, em centavos: Map(mes → [{ valor,
+ * modo }]). Lança RangeError se o mês não for inteiro positivo, o valor não
+ * for finito e não negativo ou o modo não for 'prazo' nem 'parcela'.
  */
-function montarTabela(principal, n, custoMensal, trMensal, passo) {
+function extrasPorMes(amortizacoesExtras) {
+  if (!Array.isArray(amortizacoesExtras)) {
+    throw new RangeError('amortizações extras inválidas')
+  }
+  const porMes = new Map()
+  for (const { mes, valor, modo } of amortizacoesExtras) {
+    if (!(Number.isInteger(mes) && mes >= 1)) {
+      throw new RangeError('mês da amortização extra inválido')
+    }
+    if (!(Number.isFinite(valor) && valor >= 0)) {
+      throw new RangeError('valor da amortização extra inválido')
+    }
+    if (!MODOS_AMORTIZACAO.includes(modo)) {
+      throw new RangeError('modo da amortização extra inválido')
+    }
+    if (!porMes.has(mes)) porMes.set(mes, [])
+    porMes.get(mes).push({ valor: emCentavos(valor), modo })
+  }
+  return porMes
+}
+
+/**
+ * Monta a tabela mês a mês. `passo(mes, saldo, n)` devolve, em centavos, os
+ * juros e a amortização do mês a partir do saldo anterior, já corrigido pela
+ * TR quando houver, sendo `n` o prazo vigente. Depois de cada amortização
+ * extra que não quita o contrato, `ajustar(mes, saldo, modo, n)` recebe o
+ * saldo que sobrou e devolve o novo prazo (o mês da última parcela).
+ */
+function montarTabela(
+  principal,
+  n,
+  { custoMensal, trMensal, amortizacoesExtras = [] },
+  passo,
+  ajustar,
+) {
+  const extras = extrasPorMes(amortizacoesExtras)
+  const comExtras = amortizacoesExtras.length > 0
   const custo = emCentavos(custoMensal)
+  let prazo = n
   let saldo = emCentavos(principal)
   let totalJuros = 0
   let totalAmortizado = 0
   let totalCorrecao = 0
+  let totalExtras = 0
   const parcelas = []
 
-  for (let mes = 1; mes <= n; mes++) {
+  for (let mes = 1; mes <= prazo; mes++) {
     const correcao = Math.round(saldo * trMensal)
     saldo += correcao
     totalCorrecao += correcao
-    const { juros, amortizacao } = passo(mes, saldo)
+    const { juros, amortizacao } = passo(mes, saldo, prazo)
     saldo -= amortizacao
     totalJuros += juros
     totalAmortizado += amortizacao
+    // Com extras, o arredondamento pode quitar o saldo antes do prazo
+    // calculado: o contrato acaba aqui, sem parcela de R$ 0,00 depois.
+    if (comExtras && saldo === 0) prazo = mes
+
+    let extra = 0
+    for (const pagamento of extras.get(mes) ?? []) {
+      if (saldo === 0) break
+      const abatido = Math.min(pagamento.valor, saldo)
+      // Extra de R$ 0,00 não muda nada, nem o regime da parcela.
+      if (abatido === 0) continue
+      saldo -= abatido
+      extra += abatido
+      prazo = saldo === 0 ? mes : ajustar(mes, saldo, pagamento.modo, prazo)
+    }
+    totalExtras += extra
+    totalAmortizado += extra
+
     parcelas.push({
       mes,
       juros: juros / 100,
@@ -491,10 +565,11 @@ function montarTabela(principal, n, custoMensal, trMensal, passo) {
       parcela: (juros + amortizacao + custo) / 100,
       saldo: saldo / 100,
       ...(trMensal > 0 && { correcao: correcao / 100 }),
+      ...(comExtras && { extra: extra / 100 }),
     })
   }
 
-  const totalCustos = custo * n
+  const totalCustos = custo * parcelas.length
   return {
     parcelas,
     totalJuros: totalJuros / 100,
@@ -502,7 +577,17 @@ function montarTabela(principal, n, custoMensal, trMensal, passo) {
     totalCustos: totalCustos / 100,
     totalPago: (totalAmortizado + totalJuros + totalCustos) / 100,
     ...(trMensal > 0 && { totalCorrecao: totalCorrecao / 100 }),
+    ...(comExtras && { totalExtras: totalExtras / 100 }),
   }
+}
+
+/**
+ * Prazo novo depois de uma amortização extra no mês `mes`: o mês atual mais
+ * as parcelas que faltam, sem passar do prazo vigente `n` (o arredondamento
+ * de uma parcela poderia pedir um mês a mais).
+ */
+function prazoEncurtado(mes, parcelasQueFaltam, n) {
+  return Math.min(n, mes + Math.max(1, parcelasQueFaltam))
 }
 
 /**
@@ -510,22 +595,58 @@ function montarTabela(principal, n, custoMensal, trMensal, passo) {
  * sobre o saldo devedor e prestação decrescente.
  * A amortização é P / n arredondada ao centavo; a última quita o que sobrar.
  * Com TR, é o saldo corrigido dividido pelas parcelas que faltam.
+ * Amortização extra: reduzindo o prazo, a amortização mensal fica a mesma e
+ * o prazo restante vira ⌈saldo ÷ amortização⌉; reduzindo a parcela, a
+ * amortização vira saldo ÷ meses que faltam.
  */
 function tabelaSAC(
   principal,
   taxaMensal,
   n,
-  { custoMensal = 0, trMensal = 0 } = {},
+  { custoMensal = 0, trMensal = 0, amortizacoesExtras = [] } = {},
 ) {
   validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal)
-  const fixa = Math.round(emCentavos(principal) / n)
-  return montarTabela(principal, n, custoMensal, trMensal, (mes, saldo) => {
-    const quota = trMensal > 0 ? Math.round(saldo / (n - mes + 1)) : fixa
-    return {
-      juros: Math.round(saldo * taxaMensal),
-      amortizacao: mes === n ? saldo : Math.min(quota, saldo),
-    }
-  })
+  let fixa = Math.round(emCentavos(principal) / n)
+  let ultimaQuota = fixa
+  // Com TR, depois de reduzir o prazo, a amortização fica a do mês do extra,
+  // só corrigida pela TR, em vez de ser recalculada pelo prazo restante.
+  let mantida = null
+  return montarTabela(
+    principal,
+    n,
+    { custoMensal, trMensal, amortizacoesExtras },
+    (mes, saldo, prazo) => {
+      let quota = fixa
+      if (trMensal > 0) {
+        quota = mantida
+          ? corrigirPelaTR(mantida.base, trMensal, mes - mantida.mesBase)
+          : Math.round(saldo / (prazo - mes + 1))
+      }
+      ultimaQuota = quota
+      return {
+        juros: Math.round(saldo * taxaMensal),
+        amortizacao: mes === prazo ? saldo : Math.min(quota, saldo),
+      }
+    },
+    (mes, saldo, modo, prazo) => {
+      if (modo === 'parcela') {
+        if (trMensal === 0) fixa = Math.round(saldo / (prazo - mes))
+        mantida = null
+        return prazo
+      }
+      const quota = trMensal > 0 ? ultimaQuota : fixa
+      if (trMensal > 0) mantida = { base: quota, mesBase: mes }
+      return prazoEncurtado(mes, Math.ceil(saldo / quota), prazo)
+    },
+  )
+}
+
+/**
+ * Valor em centavos corrigido pela TR por `meses` meses: base × (1 + TR)^meses,
+ * arredondado ao centavo.
+ */
+function corrigirPelaTR(base, trMensal, meses) {
+  return Math.round(base * Math.exp(meses * Math.log1p(trMensal)))
 }
 
 /**
@@ -535,6 +656,20 @@ function tabelaSAC(
 function prestacaoPrice(principal, taxaMensal, n) {
   if (taxaMensal === 0) return principal / n
   return (principal * taxaMensal) / -Math.expm1(-n * Math.log1p(taxaMensal))
+}
+
+/**
+ * Quantas prestações de `prestacao` quitam `saldo` à taxa mensal, a última
+ * possivelmente menor: ⌈−ln(1 − saldo × i ÷ PMT) ÷ ln(1 + i)⌉. Infinity se a
+ * prestação não cobrir os juros do mês.
+ */
+function prestacoesParaQuitar(saldo, taxaMensal, prestacao) {
+  if (taxaMensal === 0) return Math.ceil(saldo / prestacao)
+  const cobertura = 1 - (saldo * taxaMensal) / prestacao
+  if (!(cobertura > 0)) return Infinity
+  const meses = -Math.log(cobertura) / Math.log1p(taxaMensal)
+  // Tolera o erro de ponto flutuante quando o número é exato.
+  return Math.ceil(meses - 1e-9)
 }
 
 /**
@@ -549,43 +684,117 @@ function prestacaoPrice(principal, taxaMensal, n) {
  * Com TR não há fórmula fechada para o saldo: a cada mês a prestação é
  * recalculada pelo saldo corrigido e pelo prazo restante, o que também
  * absorve o arredondamento.
+ * Amortização extra: reduzindo a parcela, a prestação é recalculada pelo
+ * saldo e pelos meses que faltam, e a fórmula fechada recomeça desse saldo;
+ * reduzindo o prazo, a prestação fica a mesma, o prazo vira
+ * prestacoesParaQuitar e o saldo segue saldo × (1 + i)^t − PMT × ((1 + i)^t
+ * − 1) ÷ i, com a última prestação menor quitando o resto.
  */
 function tabelaPrice(
   principal,
   taxaMensal,
   n,
-  { custoMensal = 0, trMensal = 0 } = {},
+  { custoMensal = 0, trMensal = 0, amortizacoesExtras = [] } = {},
 ) {
   validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal)
   // Sem juros, os dois sistemas são o mesmo parcelamento.
   if (taxaMensal === 0) {
-    return tabelaSAC(principal, 0, n, { custoMensal, trMensal })
-  }
-
-  if (trMensal > 0) {
-    return montarTabela(principal, n, custoMensal, trMensal, (mes, saldo) => {
-      const juros = Math.round(saldo * taxaMensal)
-      if (mes === n) return { juros, amortizacao: saldo }
-      const prestacao = Math.round(
-        prestacaoPrice(saldo, taxaMensal, n - mes + 1),
-      )
-      return { juros, amortizacao: Math.min(prestacao - juros, saldo) }
+    return tabelaSAC(principal, 0, n, {
+      custoMensal,
+      trMensal,
+      amortizacoesExtras,
     })
   }
+  const opcoes = { custoMensal, trMensal, amortizacoesExtras }
 
-  const inicial = emCentavos(principal)
-  const prestacao = Math.round(prestacaoPrice(inicial, taxaMensal, n))
+  if (trMensal > 0) {
+    let ultimaPrestacao = 0
+    // Depois de reduzir o prazo, a prestação fica a do mês do extra, só
+    // corrigida pela TR, em vez de ser recalculada pelo prazo restante.
+    let mantida = null
+    return montarTabela(
+      principal,
+      n,
+      opcoes,
+      (mes, saldo, prazo) => {
+        const juros = Math.round(saldo * taxaMensal)
+        if (mes === prazo) return { juros, amortizacao: saldo }
+        const prestacao = mantida
+          ? corrigirPelaTR(mantida.base, trMensal, mes - mantida.mesBase)
+          : Math.round(prestacaoPrice(saldo, taxaMensal, prazo - mes + 1))
+        ultimaPrestacao = prestacao
+        return { juros, amortizacao: Math.min(prestacao - juros, saldo) }
+      },
+      (mes, saldo, modo, prazo) => {
+        if (modo === 'parcela') {
+          mantida = null
+          return prazo
+        }
+        mantida = { base: ultimaPrestacao, mesBase: mes }
+        // Saldo e prestação crescem juntos pela TR: em valores corrigidos,
+        // o número de prestações é o da Price sem TR.
+        const faltam = prestacoesParaQuitar(saldo, taxaMensal, ultimaPrestacao)
+        return prazoEncurtado(mes, faltam, prazo)
+      },
+    )
+  }
+
   const fator = (meses) => -Math.expm1(-meses * Math.log1p(taxaMensal))
-  const total = fator(n)
+  const inicial = emCentavos(principal)
+  // Trecho atual da tabela: a partir do saldo `base` no mês `mesBase`, com a
+  // prestação `prestacao`; `meses` é o prazo da fórmula fechada ou null no
+  // trecho de prazo reduzido, que segue a prestação mantida.
+  let trecho = {
+    base: inicial,
+    mesBase: 0,
+    meses: n,
+    prestacao: Math.round(prestacaoPrice(inicial, taxaMensal, n)),
+  }
 
-  return montarTabela(principal, n, custoMensal, 0, (mes, saldo) => {
-    if (mes === n) {
-      return { juros: Math.round(saldo * taxaMensal), amortizacao: saldo }
-    }
-    const novoSaldo = Math.round((inicial * fator(n - mes)) / total)
-    const amortizacao = saldo - novoSaldo
-    return { juros: Math.max(0, prestacao - amortizacao), amortizacao }
-  })
+  return montarTabela(
+    principal,
+    n,
+    opcoes,
+    (mes, saldo, prazo) => {
+      if (mes === prazo) {
+        return { juros: Math.round(saldo * taxaMensal), amortizacao: saldo }
+      }
+      const { base, mesBase, meses, prestacao } = trecho
+      const t = mes - mesBase
+      // Prazo reduzido: saldo × (1 + i)^t − PMT × ((1 + i)^t − 1) ÷ i, escrito
+      // como base − (PMT − base × i) ÷ i × ((1 + i)^t − 1) para não subtrair
+      // dois números enormes e quase iguais em prazos longos.
+      const novoSaldo =
+        meses === null
+          ? Math.round(
+              base -
+                ((prestacao - base * taxaMensal) / taxaMensal) *
+                  Math.expm1(t * Math.log1p(taxaMensal)),
+            )
+          : Math.round((base * fator(meses - t)) / fator(meses))
+      // A prestação mantida já cobre o saldo: esta é a última.
+      if (meses === null && novoSaldo <= 0) {
+        return { juros: Math.round(saldo * taxaMensal), amortizacao: saldo }
+      }
+      const amortizacao = saldo - novoSaldo
+      return { juros: Math.max(0, prestacao - amortizacao), amortizacao }
+    },
+    (mes, saldo, modo, prazo) => {
+      if (modo === 'parcela') {
+        const meses = prazo - mes
+        trecho = {
+          base: saldo,
+          mesBase: mes,
+          meses,
+          prestacao: Math.round(prestacaoPrice(saldo, taxaMensal, meses)),
+        }
+        return prazo
+      }
+      trecho = { ...trecho, base: saldo, mesBase: mes, meses: null }
+      const faltam = prestacoesParaQuitar(saldo, taxaMensal, trecho.prestacao)
+      return prazoEncurtado(mes, faltam, prazo)
+    },
+  )
 }
 
 /** Taxa anual equivalente composta: (1 + mensal)^12 − 1. */
@@ -810,6 +1019,7 @@ const financeiro = {
   taxaImplicita,
   tabelaSAC,
   prestacaoPrice,
+  prestacoesParaQuitar,
   tabelaPrice,
   taxaAnualDeMensal,
   custoEfetivoTotal,
