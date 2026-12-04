@@ -77,3 +77,6 @@ Object.assign(global, require('./js/seguro-desemprego.js'))
 
 // js/fgts.js (FGTS e saque-aniversario) tambem e carregado via <script>.
 Object.assign(global, require('./js/fgts.js'))
+
+// js/irpf.js (declaração anual do IRPF) tambem vem via <script>.
+Object.assign(global, require('./js/irpf.js'))

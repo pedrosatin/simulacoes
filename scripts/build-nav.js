@@ -26,6 +26,7 @@ const GROUPS = [
     label: 'Trabalho',
     routes: [
       { dir: 'salario-liquido', label: 'Salário líquido' },
+      { dir: 'irpf', label: 'Imposto de renda' },
       { dir: 'ferias', label: 'Férias' },
       { dir: 'decimo-terceiro', label: '13º salário' },
       { dir: 'rescisao-trabalhista', label: 'Rescisão' },

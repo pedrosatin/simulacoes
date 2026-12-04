@@ -1,0 +1,36 @@
+/* IRPF: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* Os campos de instrução dos dependentes seguem a grade de .field-row. */
+.ir-instrucao {
+  display: contents;
+}
+
+/* "melhor" sob o nome do modelo recomendado. */
+.comparison thead .ledger__note {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+/* A redução por extenso pode quebrar linha. */
+.ir-reduction td {
+  white-space: normal;
+}
+
+/* Telas estreitas: valores de dezenas de milhar cabem nas duas colunas. */
+@media (max-width: 479px) {
+  .comparison th,
+  .comparison td {
+    font-size: var(--text-sm);
+  }
+
+  .comparison .ledger__note {
+    font-size: var(--text-xs);
+  }
+}
+
+/* A opção de aposentado fica separada da dica do PGBL. */
+.field > .checkbox {
+  margin-top: var(--space-2);
+}
