@@ -13,6 +13,7 @@ const {
   validateDates,
   formatWorkPeriod,
   formatVacationDueNote,
+  updateObservations,
   CONSTANTS,
 } = require('./rescisao-trabalhista.js')
 
@@ -125,13 +126,61 @@ describe('calculateFGTSPenalty', () => {
     expect(calculateFGTSPenalty(dados)).toBe(200) // 1000 * 0.2
   })
 
-  it('should calculate 20% penalty for demissao-sem-justa-causa when saqueAniversario is true', () => {
+  it('should keep the 40% penalty for demissao-sem-justa-causa when saqueAniversario is true', () => {
     const dados = {
       tipoRescisao: 'demissao-sem-justa-causa',
       saldoFGTS: 1000,
       saqueAniversario: true,
     }
+    expect(calculateFGTSPenalty(dados)).toBe(400) // 1000 * 0.4
+  })
+
+  it('should calculate 20% penalty for acordo when saqueAniversario is true', () => {
+    const dados = {
+      tipoRescisao: 'acordo',
+      saldoFGTS: 1000,
+      saqueAniversario: true,
+    }
     expect(calculateFGTSPenalty(dados)).toBe(200) // 1000 * 0.2
+  })
+})
+
+describe('updateObservations', () => {
+  const observacoes = (tipoRescisao, saqueAniversario) => {
+    document.body.innerHTML = '<ul id="observacoes"></ul>'
+    updateObservations({ tipoRescisao, saqueAniversario, feriasVencidas: 0 })
+    return [...document.querySelectorAll('#observacoes li')].map(
+      (li) => li.textContent,
+    )
+  }
+  const soMulta =
+    'Saque do FGTS: só a multa (saque-aniversário). O saldo da conta fica retido'
+
+  it('should say that only the penalty can be withdrawn on demissao-sem-justa-causa with saqueAniversario', () => {
+    const notas = observacoes('demissao-sem-justa-causa', true)
+    expect(notas).toContain('Multa de 40% do FGTS')
+    expect(notas).toContain(soMulta)
+    expect(notas).not.toContain('Liberação total do FGTS + multa de 40%')
+  })
+
+  it('should keep the full withdrawal note on demissao-sem-justa-causa without saqueAniversario', () => {
+    const notas = observacoes('demissao-sem-justa-causa', false)
+    expect(notas).toContain('Liberação total do FGTS + multa de 40%')
+    expect(notas).not.toContain(soMulta)
+  })
+
+  it('should replace the 80% withdrawal on acordo with saqueAniversario', () => {
+    const notas = observacoes('acordo', true)
+    expect(notas).toContain('Multa reduzida para 20% do FGTS')
+    expect(notas).toContain(soMulta)
+    expect(notas).not.toContain('Saque de até 80% do FGTS')
+  })
+
+  it('should keep the 80% withdrawal on acordo without saqueAniversario', () => {
+    const notas = observacoes('acordo', false)
+    expect(notas).toContain('Multa reduzida para 20% do FGTS')
+    expect(notas).toContain('Saque de até 80% do FGTS')
+    expect(notas).not.toContain(soMulta)
   })
 })
 
