@@ -238,8 +238,31 @@
                   </select>
                 </div>
                 <span id="rate-help" class="field__hint"
-                  >Juros nominais do contrato, sem seguros nem tarifas. Taxa
-                  anual vira mensal por capitalização composta.</span
+                  >Juros do contrato, sem seguros nem tarifas.</span
+                >
+                <span
+                  id="ratePreview"
+                  class="field__hint num rate-preview"
+                  aria-live="polite"
+                  hidden
+                ></span>
+              </div>
+
+              <div id="conventionField" class="field">
+                <label class="field__label" for="rateConvention"
+                  >Taxa anual informada</label
+                >
+                <select
+                  id="rateConvention"
+                  class="select"
+                  aria-describedby="rateConvention-help"
+                >
+                  <option value="efetiva" selected>efetiva</option>
+                  <option value="nominal">nominal</option>
+                </select>
+                <span id="rateConvention-help" class="field__hint"
+                  >No contrato aparecem as duas; a nominal dividida por 12 dá a
+                  taxa do mês.</span
                 >
               </div>
 
@@ -269,12 +292,12 @@
             </fieldset>
 
             <fieldset class="fieldset">
-              <legend class="visually-hidden">Custos mensais opcionais</legend>
+              <legend class="visually-hidden">Custos mensais e TR, opcionais</legend>
               <details class="disclosure">
                 <summary>
-                  Custos mensais fixos
+                  Custos mensais e TR
                   <span class="disclosure__summary"
-                    >seguros e taxa de administração</span
+                    >seguros, administração e TR</span
                   >
                 </summary>
                 <div class="disclosure__body field-row">
@@ -311,6 +334,28 @@
                   <span id="adminFee-help" class="field__hint"
                     >Valor por mês, se o contrato cobrar.</span
                   >
+                </div>
+                <div class="field">
+                  <label class="field__label" for="trRate">TR presumida ao mês (%)</label>
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="trRate"
+                      value="0"
+                      autocomplete="off"
+                      aria-describedby="trRate-help trLast"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <span id="trRate-help" class="field__hint"
+                    >Só para contrato com TR. A mesma em todos os meses.</span
+                  >
+                  <span id="trLast" class="field__hint" hidden></span>
                 </div>
                 </div>
               </details>
@@ -393,6 +438,13 @@
                     <td id="sacCosts"></td>
                     <td id="priceCosts"></td>
                   </tr>
+                  <tr id="trRow" hidden>
+                    <th scope="row">
+                      Correção pela TR
+                    </th>
+                    <td id="sacTR"></td>
+                    <td id="priceTR"></td>
+                  </tr>
                   <tr>
                     <th scope="row">
                       CET ao ano
@@ -425,24 +477,15 @@
               <p class="note">
                 <span class="note__tag">TR</span>
                 <span
-                  >A conta considera a TR igual a zero, mas ela não está zerada:
-                  foi de <span class="num">0,1705%</span> no período de
-                  1º/12/2026 a 1º/1/2027, cerca de 2% ao ano
-                  (<a
-                    href="https://api.bcb.gov.br/dados/serie/bcdata.sgs.7811/dados/ultimos/1?formato=json"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    >Banco Central, série 7811</a
-                  >). Em contrato corrigido pela TR, como os da
+                  >Contratos com TR, como parte dos da
                   <a
                     href="https://www.caixa.gov.br/voce/habitacao/financiamento/perguntas-frequentes/Paginas/default.aspx"
                     target="_blank"
                     rel="noopener noreferrer"
                     >Caixa</a
-                  >
-                  nessa modalidade, o saldo é atualizado todo mês e as parcelas
-                  e o total ficam maiores que os daqui.</span
-                >
+                  >, corrigem o saldo devedor todo mês, antes da amortização.
+                  <span id="trNote"></span
+                ></span>
               </p>
             </article>
           </section>
@@ -504,6 +547,7 @@
                       <th scope="col">Pago</th>
                       <th scope="col">Juros</th>
                       <th scope="col">Amortização</th>
+                      <th id="yearlyTrHeader" scope="col" hidden>TR</th>
                       <th scope="col">Saldo</th>
                     </tr>
                   </thead>
@@ -529,6 +573,7 @@
                       <th scope="col">Juros</th>
                       <th scope="col">Amortização</th>
                       <th id="costsHeader" scope="col" hidden>Custos</th>
+                      <th id="trHeader" scope="col" hidden>TR</th>
                       <th scope="col">Saldo</th>
                     </tr>
                   </thead>
@@ -565,10 +610,11 @@
               resultado.
             </p>
             <p>
-              A taxa informada ao ano vira mensal por capitalização composta: i
-              = (1 + a)<sup>1/12</sup> − 1. Assim, 12% ao ano são 0,9489% ao
-              mês, e não 1%. Se o contrato divide a taxa nominal anual por 12,
-              informe o resultado dessa divisão como taxa ao mês.
+              A taxa anual efetiva vira mensal por capitalização composta: i =
+              (1 + a)<sup>1/12</sup> − 1. A taxa anual nominal é dividida por
+              12: i = a ÷ 12. Assim, 12% ao ano são 0,9489% ao mês se a taxa for
+              efetiva e 1% se for nominal. Contratos imobiliários costumam
+              informar as duas: escolha a que corresponde ao número digitado.
             </p>
             <p>
               Os valores são arredondados ao centavo e a última parcela quita o
@@ -592,24 +638,26 @@
               No contrato real, o MIP costuma mudar com o saldo e a idade.
             </p>
             <p>
-              A TR, que corrige o saldo de parte dos financiamentos imobiliários,
-              fica de fora. Em dezembro de 2026 ela não está zerada: a taxa do
-              período iniciado em 1º/12/2026 é de 0,1705%, e a anualizada, de
-              1,97%
-              (<a
-                href="https://api.bcb.gov.br/dados/serie/bcdata.sgs.7812/dados/ultimos/1?formato=json"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Banco Central, série 7812</a
-              >). Segundo a
+              Contratos com TR corrigem o saldo devedor todos os meses, antes de
+              a amortização ser abatida, como descreve a
               <a
                 href="https://www.caixa.gov.br/voce/habitacao/financiamento/perguntas-frequentes/Paginas/default.aspx"
                 target="_blank"
                 rel="noopener noreferrer"
                 >Caixa</a
-              >, nos contratos com indexador o saldo devedor é atualizado todos
-              os meses antes de a amortização ser abatida. Contratos prefixados
-              não têm essa correção.
+              >. A calculadora só inclui a TR se você informar uma TR presumida
+              ao mês. Nesse caso, a cada mês o saldo é multiplicado por (1 + TR)
+              antes dos juros; no SAC, a amortização passa a ser o saldo
+              corrigido dividido pelas parcelas que faltam, e na Price a parcela
+              é recalculada pelo saldo corrigido e pelo prazo restante. O total
+              pago e o CET passam a incluir essa correção. Os valores publicados
+              estão na
+              <a
+                href="https://api.bcb.gov.br/dados/serie/bcdata.sgs.7811/dados/ultimos/12?formato=json"
+                target="_blank"
+                rel="noopener noreferrer"
+                >série 7811 do Banco Central</a
+              >. Contratos prefixados não têm essa correção.
             </p>
           </div>
         </section>

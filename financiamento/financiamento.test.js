@@ -1,5 +1,7 @@
 const {
   lerTaxa,
+  lerValor,
+  lerTR,
   taxaMensalInformada,
   validarEntrada,
   compararSistemas,
@@ -35,6 +37,50 @@ describe('taxaMensalInformada', () => {
   })
 })
 
+describe('convenções da taxa anual', () => {
+  // R$ 300.000, 11,49% a.a., 420 meses e R$ 85 de custos por mês.
+  const caso = {
+    valorBem: 400000,
+    entrada: 100000,
+    taxa: 11.49,
+    periodo: 'ano',
+    prazo: 420,
+    seguros: 85,
+  }
+
+  it('efetiva (padrão): (1 + a)^(1/12) − 1', () => {
+    const c = compararSistemas(caso)
+    expect(c.taxaMensal).toBeCloseTo(Math.pow(1.1149, 1 / 12) - 1, 12)
+    expect(compararSistemas({ ...caso, convencao: 'efetiva' })).toEqual(c)
+    expect(c.price.primeira).toBe(2878.55)
+    expect(c.price.totalPago).toBe(1208991)
+  })
+
+  it('nominal: a ÷ 12', () => {
+    const c = compararSistemas({ ...caso, convencao: 'nominal' })
+    expect(c.taxaMensal).toBeCloseTo(0.009575, 12)
+    expect(c.taxaAnual).toBeCloseTo(0.12115, 4)
+    expect(c.price.primeira).toBe(3010.96)
+    expect(c.price.totalPago).toBe(1264603.2)
+  })
+
+  it('não muda a taxa informada ao mês', () => {
+    expect(taxaMensalInformada(1, 'mes', 'nominal')).toBe(0.01)
+  })
+})
+
+describe('leitura com sinal', () => {
+  it('preserva o negativo em reais e na TR', () => {
+    expect(lerValor('-100.000,00')).toBe(-100000)
+    expect(lerValor('R$ \u221285,00')).toBe(-85)
+    expect(lerValor('100.000,00')).toBe(100000)
+    expect(lerTR('-0,17')).toBe(-0.17)
+    expect(lerTR('')).toBe(0)
+    expect(lerTR('0,1705')).toBe(0.1705)
+    expect(lerTR('abc')).toBeNaN()
+  })
+})
+
 describe('validarEntrada', () => {
   const ok = { ...BASE, prazo: 12 }
   const campo = (mudanca) => validarEntrada({ ...ok, ...mudanca })?.campo
@@ -53,6 +99,17 @@ describe('validarEntrada', () => {
     expect(campo({ prazo: 421 })).toBe('term')
     expect(campo({ prazo: 12.5 })).toBe('term')
     expect(campo({ prazo: NaN })).toBe('term')
+  })
+
+  it('recusa valores negativos', () => {
+    expect(campo({ valorBem: -100000 })).toBe('assetValue')
+    expect(campo({ entrada: -10000 })).toBe('downPayment')
+    expect(campo({ seguros: -85 })).toBe('insurance')
+    expect(campo({ administracao: -25 })).toBe('adminFee')
+    expect(campo({ prazo: -12 })).toBe('term')
+    expect(campo({ tr: -0.1 })).toBe('trRate')
+    expect(campo({ tr: NaN })).toBe('trRate')
+    expect(campo({ tr: 2.1 })).toBe('trRate')
   })
 
   it('aplica o teto de taxa ao equivalente mensal', () => {

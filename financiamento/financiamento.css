@@ -8,6 +8,11 @@
   gap: var(--space-3);
 }
 
+/* A prévia da taxa pode quebrar linha: .num sozinho não deixaria. */
+.rate-preview {
+  white-space: normal;
+}
+
 /* A manchete é o título do cartão. */
 .result__verdict--headline {
   text-wrap: balance;
@@ -60,6 +65,12 @@
 @media (max-width: 479px) {
   .amortization .ref-table {
     font-size: var(--text-xs);
+  }
+
+  /* Com TR e custos são sete colunas: menos respiro entre elas. */
+  .amortization .ref-table th:not(:last-child),
+  .amortization .ref-table td:not(:last-child) {
+    padding-right: var(--space-2);
   }
 
   .amortization .ref-table thead th {

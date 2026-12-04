@@ -32,8 +32,20 @@ const EXAMPLE = {
   term: '12',
 }
 
+// Resposta da série 7811 (TR) do Banco Central.
+const TR_BCB = [{ data: '01/12/2026', valor: '0.1705' }]
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+const change = (id, value) => {
+  byId(id).value = value
+  byId(id).dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 describe('Financiamento UI', () => {
   beforeEach(() => {
+    limparCacheBCB()
+    global.fetch = jest.fn(() =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve(TR_BCB) }),
+    )
     document.body.innerHTML = MARKUP
     jest.isolateModules(() => require('./financiamento.js'))
     document.dispatchEvent(new Event('DOMContentLoaded'))
@@ -146,6 +158,111 @@ describe('Financiamento UI', () => {
     expect(byId('term').classList.contains('error')).toBe(true)
     expect(byId('loanResults').style.display).toBe('none')
     expect(byId('amortizationSection').hidden).toBe(true)
+  })
+
+  it('compara a taxa anual efetiva com a nominal', () => {
+    fill({
+      assetValue: '40000000',
+      downPayment: '10000000',
+      rate: '11,49',
+      term: '420',
+      insurance: '8500',
+    })
+    expect(text('ratePreview')).toBe(
+      'Taxa do mês: 0,9105%. Equivalente efetiva: 11,49% a.a.',
+    )
+    submit()
+    expect(text('priceFirst')).toBe('R$ 2.878,55')
+
+    change('rateConvention', 'nominal')
+    expect(text('ratePreview')).toBe(
+      'Taxa do mês: 0,9575%. Equivalente efetiva: 12,11% a.a.',
+    )
+    submit()
+    expect(text('priceFirst')).toBe('R$ 3.010,96')
+    expect(text('priceTotal')).toBe('R$ 1.264.603,20')
+    expect(text('rateValue')).toBe('0,9575% a.m. (12,11% a.a. efetivos)')
+  })
+
+  it('esconde a convenção na taxa ao mês e a traz de volta ao limpar', () => {
+    change('ratePeriod', 'mes')
+    expect(byId('conventionField').hidden).toBe(true)
+    byId('loanForm').reset()
+    expect(byId('conventionField').hidden).toBe(false)
+    expect(byId('ratePreview').hidden).toBe(true)
+  })
+
+  it.each([
+    [
+      'valor do bem',
+      'assetValue',
+      '-100.000,00',
+      'O valor do bem não pode ser negativo.',
+    ],
+    [
+      'entrada',
+      'downPayment',
+      '-10.000,00',
+      'A entrada não pode ser negativa.',
+    ],
+    ['seguro', 'insurance', '-85,00', 'Os seguros não podem ser negativos.'],
+    ['prazo', 'term', '-12', 'O prazo não pode ser negativo.'],
+  ])('recusa %s negativo sem trocar o sinal', (_, id, value, message) => {
+    fill({ ...EXAMPLE, [id]: value })
+    expect(byId(id).value).toBe(value)
+    submit()
+
+    expect(byId('loanError').hidden).toBe(false)
+    expect(text('loanError')).toBe(message)
+    expect(byId(id).classList.contains('error')).toBe(true)
+    expect(byId(id).getAttribute('aria-invalid')).toBe('true')
+    expect(byId(id).closest('details')?.open ?? true).toBe(true)
+    expect(byId('loanResults').style.display).toBe('none')
+  })
+
+  it('mostra a última TR só como referência, sem aplicá-la', async () => {
+    await flush()
+    expect(global.fetch.mock.calls[0][0]).toContain('bcdata.sgs.7811/')
+    expect(text('trLast')).toBe(
+      'Última TR: 0,1705% em 01/12/2026 (Banco Central).',
+    )
+    expect(byId('trRate').value).toBe('0')
+
+    fill(EXAMPLE)
+    submit()
+    expect(byId('trRow').hidden).toBe(true)
+    expect(byId('trHeader').hidden).toBe(true)
+    expect(text('priceTotal')).toBe('R$ 106.618,56')
+    expect(text('trNote')).toContain('só inclui a TR se você informar')
+  })
+
+  it('com TR presumida, mostra a correção no comparativo e na tabela', () => {
+    fill({ ...EXAMPLE, assetValue: '100000', term: '2', trRate: '1' })
+    submit()
+
+    expect(byId('trRow').hidden).toBe(false)
+    expect(text('sacTR')).toBe('R$ 15,05')
+    expect(text('priceTR')).toBe('R$ 15,08')
+    expect(text('sacTotal')).toBe('R$ 1.030,25')
+    expect(text('priceTotal')).toBe('R$ 1.030,31')
+    expect(byId('trHeader').hidden).toBe(false)
+    expect(
+      [...rows('monthlyBody')[0].children].map((c) => c.textContent),
+    ).toEqual(['1', '515,10', '10,10', '505,00', '10,00', '505,00'])
+    expect(text('trNote')).toContain('presume TR de 1,0000%')
+  })
+
+  it('sem resposta do Banco Central, não mostra a referência', async () => {
+    limparCacheBCB()
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    global.fetch = jest.fn(() => Promise.reject(new Error('offline')))
+    document.body.innerHTML = MARKUP
+    jest.isolateModules(() => require('./financiamento.js'))
+    document.dispatchEvent(new Event('DOMContentLoaded'))
+    await flush()
+
+    expect(byId('trLast').hidden).toBe(true)
+    warn.mockRestore()
   })
 
   it('"Limpar" volta ao estado inicial', () => {

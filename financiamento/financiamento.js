@@ -6,6 +6,12 @@
 const PRAZO_MAXIMO = 420
 const TAXA_MENSAL_MAXIMA = 0.15 // 15% ao mês: acima disso é erro de digitação
 const PRAZO_COM_RESUMO_ANUAL = 24 // acima deste prazo há o resumo por ano
+const TR_MENSAL_MAXIMA = 0.02 // 2% ao mês: acima disso é a TR anual ou engano
+// A TR pode ser zero (e foi, por anos), mas nunca negativa.
+const FAIXA_TR = { min: -1e-9, max: 5 }
+
+// Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
+const SINAL_NEGATIVO = /[-\u2212\u2013\u2014]/
 
 const SISTEMAS = { sac: 'SAC', price: 'Price' }
 
@@ -20,15 +26,56 @@ function lerTaxa(texto) {
   return /^\d+(\.\d*)?$|^\.\d+$/.test(limpo) ? Number(limpo) : NaN
 }
 
-/** Taxa em % ao mês ou ao ano para fração mensal (conversão composta). */
-function taxaMensalInformada(percentual, periodo) {
+/** Valor em reais digitado, preservando o sinal para a validação. */
+function lerValor(texto) {
+  const valor = parseLocaleNumber(texto)
+  return SINAL_NEGATIVO.test(texto) ? -Math.abs(valor) : valor
+}
+
+/** TR presumida em % ao mês: vazio é zero e o sinal é preservado. */
+function lerTR(texto) {
+  const limpo = String(texto ?? '').trim()
+  if (limpo === '') return 0
+  if (!SINAL_NEGATIVO.test(limpo)) return lerTaxa(limpo)
+  return -lerTaxa(limpo.replace(SINAL_NEGATIVO, ''))
+}
+
+/**
+ * Taxa em % para fração mensal. Ao ano, a taxa efetiva vira mensal por
+ * capitalização composta e a nominal, dividida por 12.
+ */
+function taxaMensalInformada(percentual, periodo, convencao = 'efetiva') {
   const fracao = percentual / 100
-  return periodo === 'mes' ? fracao : taxaMensalDeAnual(fracao)
+  if (periodo === 'mes') return fracao
+  return convencao === 'nominal' ? fracao / 12 : taxaMensalDeAnual(fracao)
 }
 
 /** Primeiro problema da entrada, como { campo, mensagem }, ou null. */
-function validarEntrada({ valorBem, entrada, taxa, periodo, prazo }) {
+function validarEntrada({
+  valorBem,
+  entrada = 0,
+  taxa,
+  periodo,
+  convencao,
+  prazo,
+  seguros = 0,
+  administracao = 0,
+  tr = 0,
+}) {
   const erro = (campo, mensagem) => ({ campo, mensagem })
+  const negativo = [
+    ['assetValue', valorBem, 'O valor do bem não pode ser negativo.'],
+    ['downPayment', entrada, 'A entrada não pode ser negativa.'],
+    ['term', prazo, 'O prazo não pode ser negativo.'],
+    ['insurance', seguros, 'Os seguros não podem ser negativos.'],
+    [
+      'adminFee',
+      administracao,
+      'A taxa de administração não pode ser negativa.',
+    ],
+    ['trRate', tr, 'A TR presumida não pode ser negativa.'],
+  ].find(([, valor]) => valor < 0)
+  if (negativo) return erro(negativo[0], negativo[2])
   if (!(valorBem > 0)) return erro('assetValue', 'Informe o valor do bem.')
   if (entrada >= valorBem) {
     return erro(
@@ -39,7 +86,7 @@ function validarEntrada({ valorBem, entrada, taxa, periodo, prazo }) {
   if (!(taxa >= 0)) {
     return erro('rate', 'Informe a taxa de juros (use 0 se não houver).')
   }
-  if (taxaMensalInformada(taxa, periodo) > TAXA_MENSAL_MAXIMA) {
+  if (taxaMensalInformada(taxa, periodo, convencao) > TAXA_MENSAL_MAXIMA) {
     return erro(
       'rate',
       'Taxa acima de 15% ao mês. Confira o número e se ela é ao mês ou ao ano.',
@@ -47,6 +94,9 @@ function validarEntrada({ valorBem, entrada, taxa, periodo, prazo }) {
   }
   if (!(Number.isInteger(prazo) && prazo >= 1 && prazo <= PRAZO_MAXIMO)) {
     return erro('term', `Informe o prazo em meses, de 1 a ${PRAZO_MAXIMO}.`)
+  }
+  if (!(tr / 100 <= TR_MENSAL_MAXIMA)) {
+    return erro('trRate', 'Informe a TR presumida ao mês, de 0 a 2%.')
   }
   return null
 }
@@ -57,16 +107,22 @@ function compararSistemas({
   entrada = 0,
   taxa,
   periodo,
+  convencao,
   prazo,
   seguros = 0,
   administracao = 0,
+  tr = 0,
 }) {
   const financiado = Math.round((valorBem - entrada) * 100) / 100
-  const taxaMensal = taxaMensalInformada(taxa, periodo)
+  const taxaMensal = taxaMensalInformada(taxa, periodo, convencao)
   const custoMensal = seguros + administracao
+  const trMensal = tr / 100
 
   const montar = (tabela) => {
-    const resultado = tabela(financiado, taxaMensal, prazo, { custoMensal })
+    const resultado = tabela(financiado, taxaMensal, prazo, {
+      custoMensal,
+      trMensal,
+    })
     return {
       ...resultado,
       primeira: resultado.parcelas[0].parcela,
@@ -81,6 +137,7 @@ function compararSistemas({
     taxaAnual: taxaAnualDeMensal(taxaMensal),
     prazo,
     custoMensal,
+    trMensal,
     sac: montar(tabelaSAC),
     price: montar(tabelaPrice),
   }
@@ -110,7 +167,8 @@ function resumirComparacao({ sac, price }) {
 
 /**
  * Totais por ano de contrato (meses 1 a 12, 13 a 24...):
- * [{ ano, pago, juros, amortizacao, saldo }], com o saldo no fim do ano.
+ * [{ ano, pago, juros, amortizacao, saldo }], com o saldo no fim do ano e,
+ * se as parcelas tiverem TR, a `correcao` do ano.
  */
 function resumirPorAno(parcelas) {
   const anos = []
@@ -124,6 +182,7 @@ function resumirPorAno(parcelas) {
       juros: somar('juros'),
       amortizacao: somar('amortizacao'),
       saldo: meses[meses.length - 1].saldo,
+      ...(meses[0].correcao !== undefined && { correcao: somar('correcao') }),
     })
   }
   return anos
@@ -138,6 +197,13 @@ function formatarTaxaAnual(fracao) {
   return `${formatPercent(fracao * 100, 2)} a.a.`
 }
 
+/** A frase da nota sobre a TR, conforme ela entre ou não na conta. */
+function notaTR(trMensal) {
+  return trMensal > 0
+    ? `Esta conta presume TR de ${formatPercent(trMensal * 100, 4)} em todos os meses. A TR real muda a cada período, então as parcelas e o total do contrato serão outros.`
+    : 'A conta só inclui a TR se você informar uma TR presumida junto dos custos mensais. Sem ela, em um contrato com TR positiva as parcelas e o total ficam maiores que os daqui.'
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
@@ -149,7 +215,15 @@ if (typeof document !== 'undefined') {
     const errorBox = byId('loanError')
     const amortization = byId('amortizationSection')
     const tabs = Array.from(amortization.querySelectorAll('[data-system]'))
-    const FIELDS = ['assetValue', 'downPayment', 'rate', 'term']
+    const FIELDS = [
+      'assetValue',
+      'downPayment',
+      'rate',
+      'term',
+      'insurance',
+      'adminFee',
+      'trRate',
+    ]
 
     let comparison = null
     let system = 'sac'
@@ -159,10 +233,46 @@ if (typeof document !== 'undefined') {
     }
 
     for (const id of ['assetValue', 'downPayment', 'insurance', 'adminFee']) {
-      byId(id).addEventListener('input', () =>
-        applyMoneyMask(byId(id), { symbol: false }),
+      byId(id).addEventListener('input', () => {
+        // Com sinal negativo o texto fica como está, para a validação ver.
+        if (SINAL_NEGATIVO.test(byId(id).value)) return
+        applyMoneyMask(byId(id), { symbol: false })
+      })
+    }
+
+    /** Convenção só vale para taxa anual; a prévia mostra as duas taxas. */
+    function renderRate() {
+      const periodo = byId('ratePeriod').value
+      byId('conventionField').hidden = periodo !== 'ano'
+      const taxa = lerTaxa(byId('rate').value)
+      const mensal = taxaMensalInformada(
+        taxa,
+        periodo,
+        byId('rateConvention').value,
+      )
+      const valid = mensal >= 0 && mensal <= TAXA_MENSAL_MAXIMA
+      byId('ratePreview').hidden = !valid
+      setText(
+        'ratePreview',
+        valid
+          ? `Taxa do mês: ${formatPercent(mensal * 100, 4)}. Equivalente efetiva: ${formatarTaxaAnual(taxaAnualDeMensal(mensal))}`
+          : '',
       )
     }
+
+    byId('rate').addEventListener('input', renderRate)
+    byId('ratePeriod').addEventListener('change', renderRate)
+    byId('rateConvention').addEventListener('change', renderRate)
+
+    // A última TR publicada é só referência: o campo continua em zero.
+    fetchSerieBCB(SERIES_BCB.TR, { faixa: FAIXA_TR }).then((tr) => {
+      if (tr.fallback) return
+      setText(
+        'trLast',
+        `Última TR: ${formatPercent(tr.valor, 4)} em ${tr.data} (Banco Central).`,
+      )
+      byId('trLast').hidden = false
+    })
 
     function showError(error) {
       errorBox.textContent = error ? error.mensagem : ''
@@ -172,7 +282,11 @@ if (typeof document !== 'undefined') {
         byId(id).classList.toggle('error', invalid)
         byId(id).setAttribute('aria-invalid', String(invalid))
       })
-      if (error) byId(error.campo).focus()
+      if (!error) return
+      const field = byId(error.campo)
+      const details = field.closest('details')
+      if (details) details.open = true
+      field.focus()
     }
 
     function hideResults() {
@@ -204,6 +318,7 @@ if (typeof document !== 'undefined') {
     function renderTable() {
       const table = comparison[system]
       const withCosts = comparison.custoMensal > 0
+      const withTR = comparison.trMensal > 0
       const money = (value) => formatNumber(value, 2)
 
       tabs.forEach((tab) => {
@@ -219,6 +334,7 @@ if (typeof document !== 'undefined') {
       const long = comparison.prazo > PRAZO_COM_RESUMO_ANUAL
       byId('yearlyBlock').hidden = !long
       setText('yearlyTitle', `Resumo por ano, ${SISTEMAS[system]}`)
+      byId('yearlyTrHeader').hidden = !withTR
       fillRows(
         byId('yearlyBody'),
         long
@@ -227,6 +343,7 @@ if (typeof document !== 'undefined') {
               money(a.pago),
               money(a.juros),
               money(a.amortizacao),
+              ...(withTR ? [money(a.correcao)] : []),
               money(a.saldo),
             ])
           : [],
@@ -234,6 +351,7 @@ if (typeof document !== 'undefined') {
 
       setText('monthlyTitle', `Mês a mês, ${SISTEMAS[system]}`)
       byId('costsHeader').hidden = !withCosts
+      byId('trHeader').hidden = !withTR
       fillRows(
         byId('monthlyBody'),
         table.parcelas.map((p) => [
@@ -242,6 +360,7 @@ if (typeof document !== 'undefined') {
           money(p.juros),
           money(p.amortizacao),
           ...(withCosts ? [money(p.custo)] : []),
+          ...(withTR ? [money(p.correcao)] : []),
           money(p.saldo),
         ]),
       )
@@ -257,8 +376,9 @@ if (typeof document !== 'undefined') {
       setText('termValue', pluralize(comparison.prazo, 'mês', 'meses'))
       setText(
         'rateValue',
-        `${formatarTaxaMensal(comparison.taxaMensal)} (${formatarTaxaAnual(comparison.taxaAnual)})`,
+        `${formatarTaxaMensal(comparison.taxaMensal)} (${formatarTaxaAnual(comparison.taxaAnual)} efetivos)`,
       )
+      setText('trNote', notaTR(comparison.trMensal))
       setText('headlineNote', summary.parcelas)
 
       for (const [key, table] of [
@@ -268,12 +388,14 @@ if (typeof document !== 'undefined') {
         setText(`${key}First`, formatCurrency(table.primeira))
         setText(`${key}Last`, formatCurrency(table.ultima))
         setText(`${key}Costs`, formatCurrency(table.totalCustos))
+        setText(`${key}TR`, formatCurrency(table.totalCorrecao ?? 0))
         setText(`${key}Total`, formatCurrency(table.totalPago))
         setText(`${key}Interest`, formatCurrency(table.totalJuros))
         setText(`${key}CetYear`, formatPercent(table.cet.anual * 100, 2))
         setText(`${key}CetMonth`, formatPercent(table.cet.mensal * 100, 4))
       }
       byId('costsRow').hidden = !(comparison.custoMensal > 0)
+      byId('trRow').hidden = !(comparison.trMensal > 0)
 
       empty.hidden = true
       result.style.display = 'block'
@@ -303,18 +425,24 @@ if (typeof document !== 'undefined') {
     form.addEventListener('reset', () => {
       showError(null)
       hideResults()
+      // O evento vem antes de os campos voltarem ao padrão (taxa anual).
+      byId('conventionField').hidden = false
+      byId('ratePreview').hidden = true
+      setText('ratePreview', '')
     })
 
     form.addEventListener('submit', (event) => {
       event.preventDefault()
       const data = {
-        valorBem: parseLocaleNumber(byId('assetValue').value),
-        entrada: parseLocaleNumber(byId('downPayment').value),
+        valorBem: lerValor(byId('assetValue').value),
+        entrada: lerValor(byId('downPayment').value),
         taxa: lerTaxa(byId('rate').value),
         periodo: byId('ratePeriod').value,
+        convencao: byId('rateConvention').value,
         prazo: Number(byId('term').value || NaN),
-        seguros: parseLocaleNumber(byId('insurance').value),
-        administracao: parseLocaleNumber(byId('adminFee').value),
+        seguros: lerValor(byId('insurance').value),
+        administracao: lerValor(byId('adminFee').value),
+        tr: lerTR(byId('trRate').value),
       }
 
       const error = validarEntrada(data)
@@ -335,6 +463,8 @@ if (typeof module !== 'undefined' && module.exports) {
     PRAZO_MAXIMO,
     PRAZO_COM_RESUMO_ANUAL,
     lerTaxa,
+    lerValor,
+    lerTR,
     taxaMensalInformada,
     validarEntrada,
     compararSistemas,

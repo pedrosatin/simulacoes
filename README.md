@@ -11,7 +11,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - **Regra de Três** (`regra-de-tres/`): a simple/compound rule-of-three (cross-multiplication) calculator for proportions and percentages.
 - **Juros Compostos** (`juros-compostos/`): projects compound interest and investment growth over time, with optional monthly contributions.
 - **À Vista vs Parcelado** (`a-vista-vs-parcelado/`): compares paying in cash versus in installments, assuming the money stays invested at a percentage of the CDI and pays each installment on its due date, net of the regressive income tax. Also checks whether an early-payment discount on the last installments is worth it.
-- **Financiamento SAC × Price** (`financiamento/`): compares the two amortization systems for a home or car loan, with first and last installment, total interest, an approximate total effective cost (CET), and the amortization table. TR indexation is not applied.
+- **Financiamento SAC × Price** (`financiamento/`): compares the two amortization systems for a home or car loan, with first and last installment, total interest, an approximate total effective cost (CET), and the amortization table. Annual rates can be entered as effective or nominal, and an optional assumed monthly TR indexes the balance.
 
 ## Stack
 
