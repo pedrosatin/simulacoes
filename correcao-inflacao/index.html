@@ -252,34 +252,37 @@
                 role="group"
                 aria-labelledby="ciInicioLabel"
               >
-                <span id="ciInicioLabel" class="field__label">Mês inicial</span>
+                <span id="ciInicioLabel" class="field__label">Valor em preços de</span>
                 <div class="ci-data">
                   <select
                     id="ciInicioMes"
                     class="select"
-                    aria-label="Mês inicial: mês"
+                    aria-label="Valor em preços de: mês"
                   ></select>
                   <select
                     id="ciInicioAno"
                     class="select"
-                    aria-label="Mês inicial: ano"
+                    aria-label="Valor em preços de: ano"
                   ></select>
                 </div>
+                <span class="field__hint"
+                  >Não inclui o índice deste mês: a conta parte do fim dele.</span
+                >
               </div>
 
               <div class="ci-periodo" role="group" aria-labelledby="ciFimLabel">
-                <span id="ciFimLabel" class="field__label">Mês final</span>
+                <span id="ciFimLabel" class="field__label">Converter para preços de</span>
                 <div class="ci-data">
                   <select
                     id="ciFimMes"
                     class="select"
-                    aria-label="Mês final: mês"
+                    aria-label="Converter para preços de: mês"
                     aria-describedby="ciFimHint"
                   ></select>
                   <select
                     id="ciFimAno"
                     class="select"
-                    aria-label="Mês final: ano"
+                    aria-label="Converter para preços de: ano"
                   ></select>
                 </div>
                 <span id="ciFimHint" class="field__hint"></span>
@@ -429,15 +432,16 @@
             <h2>De onde vêm os índices</h2>
             <p>
               Do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central:
-              série 433 (IPCA, IBGE), 188 (INPC, IBGE) e 189 (IGP-M, FGV), todas
+              série 433 (IPCA, IBGE), 188 (INPC, IBGE) e 28655 (IGP-M, FGV), todas
               em % ao mês. O mês corrente costuma não ter índice ainda, então o
               mês final vai até o último publicado. Os períodos começam em
               07/1994, quando o Real entrou em circulação.
             </p>
             <p>
-              A série 189 traz o IGP-M com duas casas decimais. A Calculadora do
-              Cidadão usa o índice com mais casas, e o resultado do IGP-M pode
-              diferir em centavos a cada R$ 1.000.
+              Para o IGP-M, a série 28655 traz a variação consistente com o
+              número-índice, com mais casas que a série 189 de duas casas. É a
+              mesma que a Calculadora do Cidadão usa; com a 189, a diferença
+              cresce com o período e chega a reais em correções longas.
             </p>
 
             <h2>O que a conta não cobre</h2>

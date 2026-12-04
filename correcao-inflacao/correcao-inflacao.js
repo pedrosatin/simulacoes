@@ -623,8 +623,14 @@ document.addEventListener('DOMContentLoaded', () => {
         ? 'Salário ou aluguel no mês inicial.'
         : 'Em reais do mês inicial.',
     )
-    setText('ciInicioLabel', reajuste ? 'Mês do valor antigo' : 'Mês inicial')
-    setText('ciFimLabel', reajuste ? 'Mês do valor novo' : 'Mês final')
+    setText(
+      'ciInicioLabel',
+      reajuste ? 'Mês do valor antigo' : 'Valor em preços de',
+    )
+    setText(
+      'ciFimLabel',
+      reajuste ? 'Mês do valor novo' : 'Converter para preços de',
+    )
     setText('ciSubmit', reajuste ? 'Comparar' : 'Corrigir')
     mostrarErro(null)
     esconderResultado()

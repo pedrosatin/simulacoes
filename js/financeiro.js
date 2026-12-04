@@ -24,7 +24,7 @@ const SERIES_BCB = {
   TR: 7811, // Taxa Referencial, % no período mensal iniciado na data
   IPCA: 433, // IPCA (IBGE), variação % no mês
   INPC: 188, // INPC (IBGE), variação % no mês
-  IGPM: 189, // IGP-M (FGV), variação % no mês
+  IGPM: 28655, // IGP-M (FGV), variação % no mês consistente com o número-índice
 }
 
 const BCB_CACHE_MS = 60 * 60 * 1000 // 1 hora

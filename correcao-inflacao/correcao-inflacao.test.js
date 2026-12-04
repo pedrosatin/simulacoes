@@ -202,7 +202,7 @@ describe('buscarSerie', () => {
   it.each([
     ['ipca', 433],
     ['inpc', 188],
-    ['igpm', 189],
+    ['igpm', 28655],
   ])('pede o %s (série %i) desde o início do Real', async (indice, codigo) => {
     global.fetch = jest.fn(() =>
       Promise.resolve({
