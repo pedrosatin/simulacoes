@@ -1,7 +1,8 @@
 // Matemática financeira compartilhada entre as calculadoras.
 // Funções puras (IR e IOF regressivos, taxas, prazos de calendário, poupança,
 // valor a aplicar hoje, taxa implícita, tabelas SAC e Price, custo efetivo
-// total) e a busca de séries do Banco Central com fallback. Funciona no navegador
+// total) e a busca de séries do Banco Central (último valor, com fallback, e
+// histórico de um período). Funciona no navegador
 // (funções globais via <script>) e no Jest (module.exports), como js/utils.js.
 //
 // Convenções:
@@ -21,10 +22,14 @@ const SERIES_BCB = {
   TR_DIARIA: 226, // TR do período mensal que começa em cada dia (aniversário), % a.m.
   IPCA_12M: 13522, // IPCA acumulado em 12 meses, %
   TR: 7811, // Taxa Referencial, % no período mensal iniciado na data
+  IPCA: 433, // IPCA (IBGE), variação % no mês
+  INPC: 188, // INPC (IBGE), variação % no mês
+  IGPM: 189, // IGP-M (FGV), variação % no mês
 }
 
 const BCB_CACHE_MS = 60 * 60 * 1000 // 1 hora
 const BCB_TIMEOUT_MS = 5000
+const BCB_TIMEOUT_PERIODO_MS = 10000 // séries longas demoram mais
 
 const bcbCache = new Map()
 
@@ -642,6 +647,48 @@ function hojeDDMMAAAA() {
 }
 
 /**
+ * Resposta do SGS em `url`: uma lista não vazia. Lança se a rede falhar, o
+ * tempo esgotar, o HTTP não for de sucesso (inclusive o 304 sem corpo que a
+ * API às vezes devolve) ou a resposta não for uma lista com itens.
+ */
+async function consultarSGS(url, timeoutMs) {
+  const controller =
+    typeof AbortController !== 'undefined' ? new AbortController() : null
+  const timeoutId = setTimeout(() => controller?.abort(), timeoutMs)
+
+  try {
+    const response = await fetch(url, { signal: controller?.signal })
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+    }
+
+    const dados = await response.json()
+    if (!Array.isArray(dados) || dados.length === 0) {
+      throw new Error('Dados inválidos recebidos da API')
+    }
+    return dados
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
+/**
+ * Um item de série do SGS como { valor, data }. Lança se o valor não for um
+ * número completo dentro de `faixa` (acima de `min`, até `max`) ou se a data
+ * não existir em dd/mm/aaaa.
+ */
+function itemDoSGS(item, faixa) {
+  const valor = numeroDoSGS(item?.valor)
+  if (!(valor > faixa.min && valor <= faixa.max)) {
+    throw new Error('Valor inválido recebido da API')
+  }
+  if (!dataDDMMAAAAValida(item.data)) {
+    throw new Error('Data inválida recebida da API')
+  }
+  return { valor, data: item.data }
+}
+
+/**
  * Último valor de uma série do SGS do Banco Central, em % a.a. para as
  * séries de juros: { valor, data } com data em dd/mm/aaaa.
  * O valor precisa ser um número completo (nada de "13.65abc" ou "Infinity")
@@ -661,43 +708,77 @@ async function fetchSerieBCB(
   }
 
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigo}/dados/ultimos/1?formato=json`
-  const controller =
-    typeof AbortController !== 'undefined' ? new AbortController() : null
-  const timeoutId = setTimeout(() => controller?.abort(), timeoutMs)
 
   let resultado
   try {
-    const response = await fetch(url, { signal: controller?.signal })
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-    }
-
-    const dados = await response.json()
-    if (!Array.isArray(dados) || dados.length === 0) {
-      throw new Error('Dados inválidos recebidos da API')
-    }
-
-    const valor = numeroDoSGS(dados[0]?.valor)
-    if (!(valor > faixa.min && valor <= faixa.max)) {
-      throw new Error('Valor inválido recebido da API')
-    }
-    if (!dataDDMMAAAAValida(dados[0].data)) {
-      throw new Error('Data inválida recebida da API')
-    }
-
-    resultado = { valor, data: dados[0].data }
+    const dados = await consultarSGS(url, timeoutMs)
+    resultado = itemDoSGS(dados[0], faixa)
   } catch (error) {
     console.warn(
       `Erro ao buscar a série ${codigo} do Banco Central:`,
       error.message,
     )
     resultado = { valor: fallback, data: hojeDDMMAAAA(), fallback: true }
-  } finally {
-    clearTimeout(timeoutId)
   }
 
   bcbCache.set(codigo, { resultado, timestamp: Date.now() })
   return { ...resultado }
+}
+
+/** Faixa plausível de uma variação mensal de preços, em %. */
+const BCB_FAIXA_VARIACAO = { min: -100, max: 100 }
+
+/** "31/12/2025" como número 20251231, que ordena como a data. */
+function ordemDaData(texto) {
+  return Number(texto.split('/').reverse().join(''))
+}
+
+/**
+ * Valores de uma série do SGS entre `inicio` e `fim` (dd/mm/aaaa, inclusive):
+ * [{ valor, data }] em ordem de data. Nas séries mensais, a data é o dia 1º
+ * do mês de referência.
+ *
+ * Diferente de fetchSerieBCB, não há fallback: sem o histórico não dá para
+ * fazer a conta. Rejeita se a API falhar (rede, HTTP, 304, resposta vazia ou
+ * tempo esgotado), se algum item for inválido ou se as datas vierem fora de
+ * ordem ou repetidas. Só o sucesso fica em cache, por uma hora.
+ */
+async function fetchSerieBCBPeriodo(
+  codigo,
+  inicio,
+  fim,
+  { timeoutMs = BCB_TIMEOUT_PERIODO_MS, faixa = BCB_FAIXA_VARIACAO } = {},
+) {
+  if (!dataDDMMAAAAValida(inicio) || !dataDDMMAAAAValida(fim)) {
+    throw new Error('Período inválido: use datas em dd/mm/aaaa')
+  }
+
+  const chave = `${codigo}:${inicio}:${fim}`
+  const cache = bcbCache.get(chave)
+  if (cache && Date.now() - cache.timestamp < BCB_CACHE_MS) {
+    return cache.resultado.map((item) => ({ ...item }))
+  }
+
+  const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigo}/dados?formato=json&dataInicial=${inicio}&dataFinal=${fim}`
+
+  try {
+    const dados = await consultarSGS(url, timeoutMs)
+    const resultado = dados.map((item) => itemDoSGS(item, faixa))
+    const emOrdem = resultado.every(
+      (item, i) =>
+        i === 0 || ordemDaData(item.data) > ordemDaData(resultado[i - 1].data),
+    )
+    if (!emOrdem) throw new Error('Datas fora de ordem na resposta da API')
+
+    bcbCache.set(chave, { resultado, timestamp: Date.now() })
+    return resultado.map((item) => ({ ...item }))
+  } catch (error) {
+    console.warn(
+      `Erro ao buscar a série ${codigo} do Banco Central:`,
+      error.message,
+    )
+    throw error
+  }
 }
 
 /** Esvazia o cache das séries do Banco Central (testes e recarga manual). */
@@ -733,6 +814,7 @@ const financeiro = {
   taxaAnualDeMensal,
   custoEfetivoTotal,
   fetchSerieBCB,
+  fetchSerieBCBPeriodo,
   limparCacheBCB,
 }
 

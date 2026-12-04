@@ -25,6 +25,7 @@ const {
   taxaAnualDeMensal,
   custoEfetivoTotal,
   fetchSerieBCB,
+  fetchSerieBCBPeriodo,
   limparCacheBCB,
 } = require('./financeiro.js')
 const { parseISODateLocal, formatDateISOLocal } = require('./utils.js')
@@ -1072,5 +1073,111 @@ describe('taxaAnualDeMensal', () => {
   it('é a inversa de taxaMensalDeAnual', () => {
     expect(taxaAnualDeMensal(0.01)).toBeCloseTo(0.12682503, 8)
     expect(taxaMensalDeAnual(taxaAnualDeMensal(0.0095))).toBeCloseTo(0.0095, 12)
+  })
+})
+
+describe('fetchSerieBCBPeriodo', () => {
+  let originalFetch
+  let warnSpy
+
+  beforeEach(() => {
+    limparCacheBCB()
+    originalFetch = global.fetch
+    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    global.fetch = originalFetch
+    warnSpy.mockRestore()
+  })
+
+  const responde = (corpo) =>
+    jest.fn(() =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve(corpo) }),
+    )
+  const MESES = [
+    { data: '01/01/2025', valor: '0.16' },
+    { data: '01/02/2025', valor: '-0.34' },
+    { data: '01/03/2025', valor: '0.00' },
+  ]
+  const buscar = () =>
+    fetchSerieBCBPeriodo(SERIES_BCB.IPCA, '01/01/2025', '31/03/2025')
+
+  it('consulta o intervalo e aceita variação negativa e zero', async () => {
+    global.fetch = responde(MESES)
+
+    await expect(buscar()).resolves.toEqual([
+      { data: '01/01/2025', valor: 0.16 },
+      { data: '01/02/2025', valor: -0.34 },
+      { data: '01/03/2025', valor: 0 },
+    ])
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=01/01/2025&dataFinal=31/03/2025',
+      expect.objectContaining({ signal: expect.any(Object) }),
+    )
+  })
+
+  it('guarda o sucesso em cache e devolve cópias', async () => {
+    global.fetch = responde(MESES)
+
+    const primeira = await buscar()
+    primeira[0].valor = 99
+    const segunda = await buscar()
+
+    expect(segunda[0].valor).toBe(0.16)
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['304 sem corpo', { ok: false, status: 304, statusText: 'Not Modified' }],
+    ['404 sem valores', { ok: false, status: 404, statusText: 'Not Found' }],
+    ['lista vazia', { ok: true, json: () => Promise.resolve([]) }],
+    [
+      'corpo vazio',
+      { ok: true, json: () => Promise.reject(new SyntaxError('vazio')) },
+    ],
+    [
+      'valor inválido',
+      {
+        ok: true,
+        json: () => Promise.resolve([{ data: '01/01/2025', valor: 'x' }]),
+      },
+    ],
+    [
+      'data inválida',
+      {
+        ok: true,
+        json: () => Promise.resolve([{ data: '31/02/2025', valor: '1' }]),
+      },
+    ],
+    [
+      'mês repetido',
+      { ok: true, json: () => Promise.resolve([MESES[0], MESES[0]]) },
+    ],
+  ])('rejeita com %s, sem fallback nem cache', async (_, resposta) => {
+    global.fetch = jest.fn(() => Promise.resolve(resposta))
+    await expect(buscar()).rejects.toThrow()
+
+    global.fetch = responde(MESES)
+    await expect(buscar()).resolves.toHaveLength(3)
+  })
+
+  it('rejeita quando a rede falha e avisa no console', async () => {
+    global.fetch = jest.fn(() => Promise.reject(new Error('Network error')))
+
+    await expect(buscar()).rejects.toThrow('Network error')
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Erro ao buscar a série 433 do Banco Central:',
+      'Network error',
+    )
+  })
+
+  it('recusa datas fora do formato antes de consultar', async () => {
+    global.fetch = jest.fn()
+
+    await expect(
+      fetchSerieBCBPeriodo(433, '2025-01-01', '31/03/2025'),
+    ).rejects.toThrow('Período inválido')
+    expect(global.fetch).not.toHaveBeenCalled()
   })
 })
