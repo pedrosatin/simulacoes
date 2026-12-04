@@ -271,110 +271,6 @@ function collectFormData() {
 }
 
 /**
- * Calcula os anos completos trabalhados
- */
-function calculateCompleteYears(tempDate, dataRescisao) {
-  if (
-    !(tempDate instanceof Date) ||
-    isNaN(tempDate.getTime()) ||
-    !(dataRescisao instanceof Date) ||
-    isNaN(dataRescisao.getTime())
-  ) {
-    return 0
-  }
-  let anos = 0
-  const maxYears = 120
-  while (anos < maxYears) {
-    const nextYear = new Date(tempDate)
-    nextYear.setFullYear(tempDate.getFullYear() + 1)
-
-    if (diffInCalendarDays(dataRescisao, nextYear) > 0) break
-
-    anos++
-    tempDate.setTime(nextYear.getTime())
-  }
-  return anos
-}
-
-/**
- * Calcula os meses completos trabalhados
- */
-function calculateCompleteMonths(tempDate, dataRescisao) {
-  if (
-    !(tempDate instanceof Date) ||
-    isNaN(tempDate.getTime()) ||
-    !(dataRescisao instanceof Date) ||
-    isNaN(dataRescisao.getTime())
-  ) {
-    return 0
-  }
-  let meses = 0
-  const maxMonths = 1440
-  while (meses < maxMonths) {
-    const nextMonth = new Date(tempDate)
-    nextMonth.setMonth(tempDate.getMonth() + 1)
-
-    if (diffInCalendarDays(dataRescisao, nextMonth) > 0) break
-
-    meses++
-    tempDate.setTime(nextMonth.getTime())
-  }
-  return meses
-}
-
-/**
- * Calcula os dias restantes trabalhados
- */
-function calculateRemainingDays(tempDate, dataRescisao) {
-  if (
-    !(tempDate instanceof Date) ||
-    isNaN(tempDate.getTime()) ||
-    !(dataRescisao instanceof Date) ||
-    isNaN(dataRescisao.getTime())
-  ) {
-    return 0
-  }
-  return diffInCalendarDays(tempDate, dataRescisao)
-}
-
-/**
- * Calcula o período trabalhado em anos, meses e dias
- */
-function calculateWorkPeriod(dataAdmissao, dataRescisao) {
-  if (
-    !(dataAdmissao instanceof Date) ||
-    isNaN(dataAdmissao.getTime()) ||
-    !(dataRescisao instanceof Date) ||
-    isNaN(dataRescisao.getTime())
-  ) {
-    return {
-      anos: 0,
-      meses: 0,
-      dias: 0,
-      totalDias: 0,
-      totalMeses: 0,
-    }
-  }
-
-  const diffDays = diffInCalendarDays(dataAdmissao, dataRescisao)
-
-  // Cálculo mais preciso usando datas
-  let tempDate = new Date(dataAdmissao)
-
-  const anos = calculateCompleteYears(tempDate, dataRescisao)
-  const meses = calculateCompleteMonths(tempDate, dataRescisao)
-  const dias = calculateRemainingDays(tempDate, dataRescisao)
-
-  return {
-    anos,
-    meses,
-    dias,
-    totalDias: diffDays,
-    totalMeses: anos * 12 + meses + (dias > 14 ? 1 : 0), // Meses para cálculo proporcional (15 dias = 1 mês)
-  }
-}
-
-/**
  * Calcula todas as verbas rescisórias
  */
 function calculateRescisionBenefits(dados, periodo) {
@@ -521,6 +417,30 @@ function completedServiceMonths(admissao, data) {
     : meses - 1
 }
 
+/** `data` deslocada em `dias` dias de calendário, à meia-noite local */
+function addDays(data, dias) {
+  return localDate(data.getFullYear(), data.getMonth(), data.getDate() + dias)
+}
+
+/**
+ * Período trabalhado em anos, meses e dias, contado pelos aniversários
+ * mensais da admissão, como os avos de férias, e com o dia da rescisão
+ * trabalhado. Os anos completos definem os dias extras do aviso prévio.
+ */
+function calculateWorkPeriod(dataAdmissao, dataRescisao) {
+  if (!isValidRange(dataAdmissao, dataRescisao)) {
+    return { anos: 0, meses: 0, dias: 0 }
+  }
+
+  const fim = addDays(dataRescisao, 1)
+  const meses = completedServiceMonths(dataAdmissao, fim)
+  return {
+    anos: Math.floor(meses / 12),
+    meses: meses % 12,
+    dias: diffInCalendarDays(monthlyAnniversary(dataAdmissao, meses), fim),
+  }
+}
+
 /**
  * Avos das férias proporcionais no período aquisitivo em curso, que começa no
  * último aniversário da admissão: 1 por mês de serviço ou fração superior a 14
@@ -532,11 +452,7 @@ function avosFeriasProporcionais(admissao, rescisao) {
   const inicioPeriodo =
     Math.floor(completedServiceMonths(admissao, rescisao) / 12) * 12
   // O contrato vai até o fim do dia da rescisão
-  const fim = localDate(
-    rescisao.getFullYear(),
-    rescisao.getMonth(),
-    rescisao.getDate() + 1,
-  )
+  const fim = addDays(rescisao, 1)
   const mesesFechados = completedServiceMonths(admissao, fim)
   const diasResiduais = diffInCalendarDays(
     monthlyAnniversary(admissao, mesesFechados),
@@ -811,9 +727,6 @@ if (typeof module !== 'undefined' && module.exports) {
     avosDecimoTerceiro,
     avosFeriasProporcionais,
     calculateWorkPeriod,
-    calculateCompleteYears,
-    calculateCompleteMonths,
-    calculateRemainingDays,
     calculateRescisionBenefits,
     validateDates,
     collectFormData,

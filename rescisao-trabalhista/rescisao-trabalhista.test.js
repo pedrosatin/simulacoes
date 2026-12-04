@@ -1,8 +1,5 @@
 const {
   calculateWorkPeriod,
-  calculateCompleteYears,
-  calculateCompleteMonths,
-  calculateRemainingDays,
   calculateSalaryBalance,
   calculatePriorNotice,
   calculateFGTSPenalty,
@@ -463,134 +460,44 @@ describe('calculateVacationDue', () => {
   })
 })
 
-describe('calculateCompleteYears', () => {
-  it('should count whole years and advance the cursor', () => {
-    const cursor = d('2020-01-15')
-    expect(calculateCompleteYears(cursor, d('2023-01-15'))).toBe(3)
-    expect(cursor).toEqual(d('2023-01-15'))
-  })
-
-  it('should not count a year that has not closed yet', () => {
-    const cursor = d('2020-01-15')
-    expect(calculateCompleteYears(cursor, d('2023-01-14'))).toBe(2)
-    expect(cursor).toEqual(d('2022-01-15'))
-  })
-
-  it('should count the year on the exact anniversary', () => {
-    expect(calculateCompleteYears(d('2022-03-10'), d('2023-03-10'))).toBe(1)
-    expect(calculateCompleteYears(d('2022-03-10'), d('2023-03-09'))).toBe(0)
-  })
-
-  it('should return 0 when the dates are the same', () => {
-    expect(calculateCompleteYears(d('2023-05-01'), d('2023-05-01'))).toBe(0)
-  })
-})
-
-describe('calculateCompleteMonths', () => {
-  it('should count whole months within the same year', () => {
-    const cursor = d('2023-01-10')
-    expect(calculateCompleteMonths(cursor, d('2023-04-10'))).toBe(3)
-    expect(cursor).toEqual(d('2023-04-10'))
-  })
-
-  it('should count months across a year boundary', () => {
-    // Regressao: a versao anterior comparava so getMonth(), entao dezembro ->
-    // fevereiro devolvia 0 meses e distorcia 13o e ferias proporcionais.
-    expect(calculateCompleteMonths(d('2022-12-20'), d('2023-02-19'))).toBe(1)
-    expect(calculateCompleteMonths(d('2022-12-20'), d('2023-02-20'))).toBe(2)
-    expect(calculateCompleteMonths(d('2022-11-05'), d('2023-10-05'))).toBe(11)
-  })
-
-  it('should not count a month that has not closed yet', () => {
-    expect(calculateCompleteMonths(d('2023-01-10'), d('2023-04-09'))).toBe(2)
-  })
-
-  it('should return 0 when the dates are the same', () => {
-    expect(calculateCompleteMonths(d('2023-05-01'), d('2023-05-01'))).toBe(0)
-  })
-})
-
-describe('calculateRemainingDays', () => {
-  it('should count the full days between the cursor and the end date', () => {
-    expect(calculateRemainingDays(d('2023-05-01'), d('2023-05-16'))).toBe(15)
-    expect(calculateRemainingDays(d('2023-05-01'), d('2023-05-01'))).toBe(0)
-  })
-})
-
 describe('calculateWorkPeriod', () => {
-  it('should break the period into years, months and days', () => {
-    expect(calculateWorkPeriod(d('2022-06-10'), d('2023-08-25'))).toEqual({
-      anos: 1,
-      meses: 2,
-      dias: 15,
-      totalDias: 441,
-      totalMeses: 15,
+  // Conta pelos aniversários mensais da admissão, como os avos de férias, e
+  // com o dia da rescisão trabalhado (o saldo de salário também paga esse dia)
+  it.each([
+    // [caso, admissão, rescisão, anos, meses, dias]
+    ['anos, meses e dias', '2022-06-10', '2023-08-25', 1, 2, 16],
+    ['véspera do aniversário fecha o ano', '2020-01-15', '2023-01-14', 3, 0, 0],
+    ['dia do aniversário', '2020-01-15', '2023-01-15', 3, 0, 1],
+    ['dia seguinte ao aniversário', '2020-01-15', '2023-01-16', 3, 0, 2],
+    ['admissão em 29/02', '2020-02-29', '2021-02-28', 1, 0, 0],
+    ['admissão em 29/02, um dia antes', '2020-02-29', '2021-02-27', 0, 11, 30],
+    // 31/01 a 28/02: o mês fecha em 01/03 (CC, art. 132, § 3º), como nos avos
+    ['admissão no dia 31 e fevereiro', '2023-01-31', '2023-02-28', 0, 1, 0],
+    ['admissão no dia 31, um dia antes', '2023-01-31', '2023-02-27', 0, 0, 28],
+    ['mesmo dia', '2023-01-01', '2023-01-01', 0, 0, 1],
+  ])('%s: %s a %s', (_caso, admissao, rescisao, anos, meses, dias) => {
+    expect(calculateWorkPeriod(d(admissao), d(rescisao))).toEqual({
+      anos,
+      meses,
+      dias,
     })
   })
 
-  it('should handle termination exactly on the admission anniversary', () => {
-    expect(calculateWorkPeriod(d('2020-01-15'), d('2023-01-15'))).toEqual({
-      anos: 3,
-      meses: 0,
-      dias: 0,
-      totalDias: 1096,
-      totalMeses: 36,
-    })
+  it('should agree with the vacation avos on a month-end admission', () => {
+    // Regressão: o período dizia 0 meses e 28 dias, e as férias já pagavam 1/12
+    expect(calculateWorkPeriod(d('2023-01-31'), d('2023-02-28')).meses).toBe(1)
+    expect(avosFeriasProporcionais(d('2023-01-31'), d('2023-02-28'))).toBe(1)
   })
 
-  it('should handle termination one day after the anniversary', () => {
-    const periodo = calculateWorkPeriod(d('2020-01-15'), d('2023-01-16'))
-    expect(periodo.anos).toBe(3)
-    expect(periodo.meses).toBe(0)
-    expect(periodo.dias).toBe(1)
-  })
-
-  it('should handle termination one day before the anniversary', () => {
-    // Regressao: antes devolvia 2 anos, 0 meses e 364 dias, e um totalMeses
-    // de 25 em vez de 36 — erro direto no 13o e nas ferias proporcionais.
-    expect(calculateWorkPeriod(d('2020-01-15'), d('2023-01-14'))).toEqual({
-      anos: 2,
-      meses: 11,
-      dias: 30,
-      totalDias: 1095,
-      totalMeses: 36,
-    })
-  })
-
-  it('should count an extra month from 15 remaining days (regra dos 15 dias)', () => {
-    expect(
-      calculateWorkPeriod(d('2023-01-01'), d('2023-01-15')).totalMeses,
-    ).toBe(0)
-    expect(
-      calculateWorkPeriod(d('2023-01-01'), d('2023-01-16')).totalMeses,
-    ).toBe(1)
-  })
-
-  it('should handle a leap-day admission', () => {
-    expect(calculateWorkPeriod(d('2020-02-29'), d('2021-02-28'))).toEqual({
-      anos: 0,
-      meses: 11,
-      dias: 30,
-      totalDias: 365,
-      totalMeses: 12,
-    })
-  })
-
-  it('should handle month-end admission rolling over a short month', () => {
-    const periodo = calculateWorkPeriod(d('2023-01-31'), d('2023-02-28'))
-    expect(periodo.anos).toBe(0)
-    expect(periodo.meses).toBe(0)
-    expect(periodo.dias).toBe(28)
-  })
-
-  it('should return a zeroed period when both dates are the same', () => {
-    expect(calculateWorkPeriod(d('2023-01-01'), d('2023-01-01'))).toEqual({
-      anos: 0,
-      meses: 0,
-      dias: 0,
-      totalDias: 0,
-      totalMeses: 0,
-    })
+  it('should give the extra notice days once the last day of the year is worked', () => {
+    // 15/01/2020 a 14/01/2023 são 3 anos completos: 30 + 9 = 39 dias de aviso
+    const dados = {
+      tipoRescisao: 'demissao-sem-justa-causa',
+      salario: 3000,
+      diasAviso: 0,
+    }
+    const periodo = calculateWorkPeriod(d('2020-01-15'), d('2023-01-14'))
+    expect(calculatePriorNotice(dados, periodo)).toBe(3900)
   })
 })
 
@@ -700,35 +607,6 @@ describe('calculateRescisionBenefits', () => {
 })
 
 describe('Invalid dates and loop safety (DoS prevention)', () => {
-  it('should return 0 when calculateCompleteYears receives Invalid Date or NaN without looping', () => {
-    const invalidDate = new Date('invalid')
-    const validDate = d('2023-01-01')
-
-    expect(calculateCompleteYears(invalidDate, validDate)).toBe(0)
-    expect(calculateCompleteYears(validDate, invalidDate)).toBe(0)
-    expect(calculateCompleteYears(invalidDate, invalidDate)).toBe(0)
-    expect(calculateCompleteYears(null, validDate)).toBe(0)
-  })
-
-  it('should return 0 when calculateCompleteMonths receives Invalid Date or NaN without looping', () => {
-    const invalidDate = new Date('invalid')
-    const validDate = d('2023-01-01')
-
-    expect(calculateCompleteMonths(invalidDate, validDate)).toBe(0)
-    expect(calculateCompleteMonths(validDate, invalidDate)).toBe(0)
-    expect(calculateCompleteMonths(invalidDate, invalidDate)).toBe(0)
-    expect(calculateCompleteMonths(null, validDate)).toBe(0)
-  })
-
-  it('should return 0 when calculateRemainingDays receives Invalid Date or NaN', () => {
-    const invalidDate = new Date('invalid')
-    const validDate = d('2023-01-01')
-
-    expect(calculateRemainingDays(invalidDate, validDate)).toBe(0)
-    expect(calculateRemainingDays(validDate, invalidDate)).toBe(0)
-    expect(calculateRemainingDays(null, validDate)).toBe(0)
-  })
-
   it('should safely return zeroed period when calculateWorkPeriod receives Invalid Date', () => {
     const invalidDate = new Date('invalid')
     const validDate = d('2023-01-01')
@@ -737,22 +615,16 @@ describe('Invalid dates and loop safety (DoS prevention)', () => {
       anos: 0,
       meses: 0,
       dias: 0,
-      totalDias: 0,
-      totalMeses: 0,
     })
     expect(calculateWorkPeriod(validDate, invalidDate)).toEqual({
       anos: 0,
       meses: 0,
       dias: 0,
-      totalDias: 0,
-      totalMeses: 0,
     })
     expect(calculateWorkPeriod(null, undefined)).toEqual({
       anos: 0,
       meses: 0,
       dias: 0,
-      totalDias: 0,
-      totalMeses: 0,
     })
   })
 
@@ -871,7 +743,7 @@ describe('datas vindas de <input type="date"> (fuso horário)', () => {
     // Regressão: no Brasil a data virava 19/11 e o saldo saía R$ 2.850,00
     const { periodo, verbas } = calcular('2022-03-10', '2026-11-20')
     expect(verbas.saldoSalario).toBe(3000)
-    expect(periodo).toMatchObject({ anos: 4, meses: 8, dias: 10 })
+    expect(periodo).toMatchObject({ anos: 4, meses: 8, dias: 11 })
   })
 
   it('should keep a rescisão on the 1st inside its own month', () => {
@@ -891,12 +763,12 @@ describe('datas vindas de <input type="date"> (fuso horário)', () => {
     // Regressão: 01/05 virava 30/04 e o 13º saía com um mês a mais
     const { verbas, periodo } = calcular('2026-05-01', '2026-11-20')
     expect(verbas.decimoTerceiro).toBe((4500 / 12) * 7)
-    expect(periodo).toMatchObject({ anos: 0, meses: 6, dias: 19 })
+    expect(periodo).toMatchObject({ anos: 0, meses: 6, dias: 20 })
   })
 
   it('should add the extra notice days on the exact anniversary', () => {
     const { periodo, verbas } = calcular('2024-03-01', '2026-03-01')
-    expect(periodo).toMatchObject({ anos: 2, meses: 0, dias: 0 })
+    expect(periodo).toMatchObject({ anos: 2, meses: 0, dias: 1 })
     expect(verbas.avisoPrevio).toBe(5400)
   })
 
@@ -907,9 +779,7 @@ describe('datas vindas de <input type="date"> (fuso horário)', () => {
     expect(periodo).toEqual({
       anos: 0,
       meses: 2,
-      dias: 0,
-      totalDias: 61,
-      totalMeses: 2,
+      dias: 1,
     })
   })
 
