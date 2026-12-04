@@ -885,12 +885,11 @@ describe('datas vindas de <input type="date"> (fuso horário)', () => {
     expect(verbas.decimoTerceiro).toBe((4500 / 12) * 11)
   })
 
-  it('should treat an admission on January 1st as the same year', () => {
-    // Regressão: 01/01/2026 virava 31/12/2025 e o 13º saía com 11 meses
-    // mesmo para quem entrou no próprio ano
-    const { verbas, periodo } = calcular('2026-01-01', '2026-11-20')
-    expect(verbas.decimoTerceiro).toBe((4500 / 12) * 11)
-    expect(periodo).toMatchObject({ anos: 0, meses: 10, dias: 19 })
+  it('should not add a 13º month for an admission on the 1st of a month', () => {
+    // Regressão: 01/05 virava 30/04 e o 13º saía com um mês a mais
+    const { verbas, periodo } = calcular('2026-05-01', '2026-11-20')
+    expect(verbas.decimoTerceiro).toBe((4500 / 12) * 7)
+    expect(periodo).toMatchObject({ anos: 0, meses: 6, dias: 19 })
   })
 
   it('should add the extra notice days on the exact anniversary', () => {
