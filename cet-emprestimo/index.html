@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>CET de empréstimo: calculadora do custo efetivo total</title>
+    <meta
+      name="description"
+      content="Veja o custo efetivo total de um empréstimo com IOF, tarifas e seguros, compare com a taxa de juros anunciada e descubra qual de duas propostas é mais barata."
+    />
+    <meta
+      name="keywords"
+      content="CET, custo efetivo total, calculadora de empréstimo, IOF, crédito pessoal, comparar empréstimos"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pedrosatin.github.io/simulacoes/cet-emprestimo/" />
+    <meta property="og:title" content="CET de empréstimo: calculadora do custo efetivo total" />
+    <meta
+      property="og:description"
+      content="Veja o custo efetivo total de um empréstimo com IOF, tarifas e seguros, compare com a taxa de juros anunciada e descubra qual de duas propostas é mais barata."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Online" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://pedrosatin.github.io/simulacoes/cet-emprestimo/" />
+    <meta property="twitter:title" content="CET de empréstimo: calculadora do custo efetivo total" />
+    <meta
+      property="twitter:description"
+      content="Veja o custo efetivo total de um empréstimo com IOF, tarifas e seguros, compare com a taxa de juros anunciada e descubra qual de duas propostas é mais barata."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/cet-emprestimo/" />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "CET de empréstimo: calculadora do custo efetivo total",
+        "description": "Veja o custo efetivo total de um empréstimo com IOF, tarifas e seguros, compare com a taxa de juros anunciada e descubra qual de duas propostas é mais barata.",
+        "url": "https://pedrosatin.github.io/simulacoes/cet-emprestimo/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="cet-emprestimo.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../irpf/" class="site-nav__link">Imposto de renda</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+              <li><a href="../fgts/" class="site-nav__link">FGTS</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../cet-emprestimo/" class="site-nav__link" aria-current="page">CET de empréstimo</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../irpf/" class="site-menu__link">Imposto de renda</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+                <li><a href="../seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+                <li><a href="../fgts/" class="site-menu__link">FGTS</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../cet-emprestimo/" class="site-menu__link" aria-current="page">CET de empréstimo</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">CET de empréstimo</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">CET: quanto o empréstimo custa de verdade</h1>
+          <p class="lede">
+            Some IOF, tarifas e seguros à taxa anunciada, veja o custo efetivo
+            total e compare duas propostas para o mesmo valor.
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="cetForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Empréstimo</legend>
+              <div class="field">
+                <label class="field__label" for="amount">Valor solicitado</label>
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input type="text" inputmode="decimal" id="amount" data-money placeholder="0,00" autocomplete="off" aria-describedby="amount-help" required />
+                </div>
+                <span id="amount-help" class="field__hint">O quanto você pede ao banco.</span>
+              </div>
+              <div class="field">
+                <label class="checkbox" for="compare">
+                  <input type="checkbox" id="compare" />
+                  Comparar duas propostas
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset id="proposalA" class="fieldset">
+              <legend id="proposalA-legend" class="legend eyebrow">Proposta</legend>
+              <div class="field">
+                <label class="field__label" for="termA">Número de parcelas</label>
+                <div class="input">
+                  <input type="number" inputmode="numeric" id="termA" min="1" max="420" placeholder="24" required />
+                  <span class="input__affix input__affix--end" aria-hidden="true">meses</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="rateA">Taxa de juros anunciada</label>
+                <div class="rate-row">
+                  <div class="input">
+                    <input type="text" inputmode="decimal" id="rateA" placeholder="2,00" autocomplete="off" required />
+                    <span class="input__affix input__affix--end" aria-hidden="true">%</span>
+                  </div>
+                  <select id="ratePeriodA" class="select" aria-label="Período da taxa">
+                    <option value="mes" selected>ao mês</option>
+                    <option value="ano">ao ano</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="feeA">Tarifas</label>
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input type="text" inputmode="decimal" id="feeA" data-money placeholder="0,00" autocomplete="off" aria-describedby="feeA-help" />
+                </div>
+                <span id="feeA-help" class="field__hint">Cadastro, avaliação, registro e serviços cobrados uma vez.</span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="insuranceA">Seguro prestamista</label>
+                <div class="rate-row">
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input type="text" inputmode="decimal" id="insuranceA" data-money placeholder="0,00" autocomplete="off" />
+                  </div>
+                  <select id="insuranceTypeA" class="select" aria-label="Forma de cobrança do seguro">
+                    <option value="unico" selected>valor único</option>
+                    <option value="mensal">por mês</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="chargeA">Tarifas, IOF e seguro único</label>
+                <select id="chargeA" class="select" aria-describedby="chargeA-help">
+                  <option value="financiado" selected>somados ao financiamento</option>
+                  <option value="descontado">descontados do valor liberado</option>
+                </select>
+                <span id="chargeA-help" class="field__hint">Se você paga à vista na contratação, escolha descontados.</span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="iofModeA">IOF</label>
+                <select id="iofModeA" class="select">
+                  <option value="auto" selected>calcular automaticamente</option>
+                  <option value="contrato">informar o valor do contrato</option>
+                </select>
+              </div>
+              <div id="iofValueFieldA" class="field" hidden>
+                <label class="field__label" for="iofValueA">IOF do contrato</label>
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input type="text" inputmode="decimal" id="iofValueA" data-money placeholder="0,00" autocomplete="off" />
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset id="proposalB" class="fieldset" hidden>
+              <legend id="proposalB-legend" class="legend eyebrow">Proposta B</legend>
+              <div class="field">
+                <label class="field__label" for="termB">Número de parcelas</label>
+                <div class="input">
+                  <input type="number" inputmode="numeric" id="termB" min="1" max="420" placeholder="24" required />
+                  <span class="input__affix input__affix--end" aria-hidden="true">meses</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="rateB">Taxa de juros anunciada</label>
+                <div class="rate-row">
+                  <div class="input">
+                    <input type="text" inputmode="decimal" id="rateB" placeholder="2,00" autocomplete="off" required />
+                    <span class="input__affix input__affix--end" aria-hidden="true">%</span>
+                  </div>
+                  <select id="ratePeriodB" class="select" aria-label="Período da taxa">
+                    <option value="mes" selected>ao mês</option>
+                    <option value="ano">ao ano</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="feeB">Tarifas</label>
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input type="text" inputmode="decimal" id="feeB" data-money placeholder="0,00" autocomplete="off" aria-describedby="feeB-help" />
+                </div>
+                <span id="feeB-help" class="field__hint">Cadastro, avaliação, registro e serviços cobrados uma vez.</span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="insuranceB">Seguro prestamista</label>
+                <div class="rate-row">
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input type="text" inputmode="decimal" id="insuranceB" data-money placeholder="0,00" autocomplete="off" />
+                  </div>
+                  <select id="insuranceTypeB" class="select" aria-label="Forma de cobrança do seguro">
+                    <option value="unico" selected>valor único</option>
+                    <option value="mensal">por mês</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="chargeB">Tarifas, IOF e seguro único</label>
+                <select id="chargeB" class="select" aria-describedby="chargeB-help">
+                  <option value="financiado" selected>somados ao financiamento</option>
+                  <option value="descontado">descontados do valor liberado</option>
+                </select>
+                <span id="chargeB-help" class="field__hint">Se você paga à vista na contratação, escolha descontados.</span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="iofModeB">IOF</label>
+                <select id="iofModeB" class="select">
+                  <option value="auto" selected>calcular automaticamente</option>
+                  <option value="contrato">informar o valor do contrato</option>
+                </select>
+              </div>
+              <div id="iofValueFieldB" class="field" hidden>
+                <label class="field__label" for="iofValueB">IOF do contrato</label>
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input type="text" inputmode="decimal" id="iofValueB" data-money placeholder="0,00" autocomplete="off" />
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">Alíquotas do IOF</legend>
+              <details class="disclosure">
+                <summary>
+                  Alíquotas do IOF
+                  <span class="disclosure__summary">pessoa física</span>
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="iofFlat">Adicional</label>
+                      <div class="input">
+                        <input type="text" inputmode="decimal" id="iofFlat" value="0,38" autocomplete="off" aria-describedby="iofRule" />
+                        <span class="input__affix input__affix--end" aria-hidden="true">%</span>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="iofDaily">Ao dia</label>
+                      <div class="input">
+                        <input type="text" inputmode="decimal" id="iofDaily" value="0,0082" autocomplete="off" aria-describedby="iofRule" />
+                        <span class="input__affix input__affix--end" aria-hidden="true">%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <p id="iofRule" class="field__hint">
+                    Decreto 6.306/2007, art. 7º, texto vigente em 04/12/2026.
+                    Valem para o IOF calculado automaticamente.
+                  </p>
+                </div>
+              </details>
+            </fieldset>
+
+            <p id="cetError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Calcular</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section class="calc__result" aria-labelledby="resultTitle" aria-live="polite">
+            <p id="cetEmpty" class="result-empty">
+              Preencha o valor, as parcelas e a taxa para ver o custo efetivo
+              total.
+            </p>
+
+            <article id="cetResults" class="result" hidden>
+              <div class="result__head">
+                <h2 id="resultTitle" class="result__label">Custo efetivo total</h2>
+                <p id="headline" class="result__verdict result__verdict--headline"></p>
+                <p id="headlineNote" class="result__context"></p>
+              </div>
+
+              <table id="cetTable" class="ledger comparison">
+                <caption id="tableCaption" class="eyebrow">Detalhamento</caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span class="visually-hidden">Item</span></th>
+                    <th id="headA" scope="col">Valor</th>
+                    <th scope="col" class="col-b">Proposta B</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Parcela<span class="ledger__note">a primeira; a última pode variar em centavos</span></th>
+                    <td id="installmentA"></td>
+                    <td id="installmentB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Valor liberado<span class="ledger__note">o que de fato chega a você</span></th>
+                    <td id="releasedA"></td>
+                    <td id="releasedB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Valor financiado</th>
+                    <td id="principalA"></td>
+                    <td id="principalB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">IOF</th>
+                    <td id="iofA"></td>
+                    <td id="iofB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Tarifas</th>
+                    <td id="feesA"></td>
+                    <td id="feesB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Seguro<span class="ledger__note">no prazo todo</span></th>
+                    <td id="premiumA"></td>
+                    <td id="premiumB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Juros anunciados ao mês</th>
+                    <td id="rateMonthA"></td>
+                    <td id="rateMonthB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Juros anunciados ao ano</th>
+                    <td id="rateYearA"></td>
+                    <td id="rateYearB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">CET ao mês</th>
+                    <td id="cetMonthA"></td>
+                    <td id="cetMonthB" class="col-b"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">CET ao ano</th>
+                    <td id="cetYearA"></td>
+                    <td id="cetYearB" class="col-b"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total pago<span class="ledger__note">soma das parcelas</span></th>
+                    <td id="totalA"></td>
+                    <td id="totalB" class="col-b"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">Nota</span>
+                <span
+                  >O CET do banco pode diferir em centavos ou em centésimos por
+                  convenções de datas. Antes de contratar, peça a planilha de
+                  cálculo do CET: a instituição é obrigada a apresentá-la.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              O custo efetivo total é a taxa que reúne juros, tributos, tarifas,
+              seguros e outras despesas da operação. A
+              <a href="https://www.bcb.gov.br/content/estabilidadefinanceira/especialnor/Resolu%C3%A7%C3%A3o4881.pdf" target="_blank" rel="noopener noreferrer">Resolução CMN 4.881/2020</a>, que substituiu a
+              Resolução 3.517/2007, manda calculá-lo pela taxa anual que zera
+              Σ FC<sub>j</sub> ÷ (1 + CET)<sup>(d<sub>j</sub> − d<sub>0</sub>) ÷
+              365</sup> − FC<sub>0</sub>, em que FC<sub>0</sub> é o crédito
+              menos o que se paga antecipadamente e FC<sub>j</sub> são as
+              cobranças, contadas em dias corridos.
+            </p>
+            <p>
+              Esta página considera cada mês com 365 ÷ 12 dias. Assim, a parcela
+              do mês k tem expoente k ÷ 12, o CET ao mês é (1 + CET)<sup>1/12</sup>
+              − 1 e, sem nenhum custo extra, o CET é a própria taxa de juros. O
+              banco usa as datas reais de vencimento, e por isso o número dele
+              pode diferir um pouco.
+            </p>
+            <p>
+              A parcela segue a Tabela Price. A taxa ao ano é tratada como
+              efetiva: a mensal é (1 + anual)<sup>1/12</sup> − 1. O seguro
+              mensal é um valor fixo somado à parcela. Taxas flutuantes e
+              índices de preços ficam fora do CET, como manda o art. 5º da
+              resolução.
+            </p>
+            <h2>IOF</h2>
+            <p>
+              Pelo <a href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/decreto/d6306.htm" target="_blank" rel="noopener noreferrer">Decreto 6.306/2007, art. 7º</a>, a pessoa física
+              paga 0,0082% ao dia sobre o principal de cada parcela, contados no
+              máximo 365 dias (§ 1º), mais um adicional de 0,38% sobre o valor
+              do crédito (§ 15). O texto foi conferido em 04/12/2026. Os
+              decretos de 2025 que mexeram no artigo elevaram a cobrança de
+              empresas; as alíquotas da pessoa física continuam essas.
+            </p>
+            <p>
+              Quando o IOF é financiado, ele também paga IOF: o principal é
+              (valor + tarifas + seguro único) ÷ (1 − fator do IOF). Quando é
+              descontado, incide sobre o valor solicitado e reduz o que você
+              recebe. O crédito para fins habitacionais é isento (art. 9º, I):
+              nesse caso, informe zero como IOF do contrato.
+            </p>
+            <h2>Como comparar propostas</h2>
+            <p>
+              Compare pelo CET, para o mesmo valor e, de preferência, o mesmo
+              prazo. Uma taxa de juros menor pode sair mais cara por causa de
+              tarifa e seguro. Com prazos diferentes, a de menor CET ainda pode
+              somar um total pago maior, porque o dinheiro fica emprestado por
+              mais tempo.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e não são proposta de
+          crédito. Para decidir, compare o CET informado por cada instituição.
+        </p>
+        <ul class="site-footer__links">
+          <li><a href="https://github.com/pedrosatin/simulacoes" target="_blank" rel="noopener noreferrer">Código no GitHub</a></li>
+          <li>Feito por <a href="https://github.com/pedrosatin" target="_blank" rel="noopener noreferrer">@pedrosatin</a></li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/financeiro.js"></script>
+    <script src="../js/cet.js"></script>
+    <script src="cet-emprestimo.js"></script>
+  </body>
+</html>

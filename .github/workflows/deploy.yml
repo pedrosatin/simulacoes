@@ -77,10 +77,10 @@ jobs:
 
           # Recursos compartilhados entre as páginas
           cp assets/tokens.css assets/global.css _site/assets/
-          cp js/utils.js js/ui.js js/financeiro.js js/folha.js js/dividas.js js/seguro-desemprego.js js/irpf.js js/fgts.js _site/js/
+          cp js/utils.js js/ui.js js/financeiro.js js/folha.js js/dividas.js js/seguro-desemprego.js js/irpf.js js/fgts.js js/cet.js _site/js/
 
           # Cada simulador: index.html + CSS + JS de produção
-          for dir in a-vista-vs-parcelado correcao-inflacao decimo-terceiro ferias fgts financiamento irpf juros-compostos quitar-dividas regra-de-tres renda-fixa rescisao-trabalhista salario-liquido seguro-desemprego; do
+          for dir in a-vista-vs-parcelado cet-emprestimo correcao-inflacao decimo-terceiro ferias fgts financiamento irpf juros-compostos quitar-dividas regra-de-tres renda-fixa rescisao-trabalhista salario-liquido seguro-desemprego; do
             mkdir -p "_site/$dir"
             cp "$dir/index.html" "_site/$dir/"
             cp "$dir/$dir.css" "_site/$dir/"
