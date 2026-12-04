@@ -25,6 +25,7 @@ const {
   buildTaxTables,
   renderTaxTables,
   formatDeduction,
+  diasDeFeriasPorFaltas,
 } = folha
 
 const normalize = (text) => text.replace(/ /g, ' ')
@@ -267,5 +268,36 @@ describe('calculateWithholding com rendimento do IRRF diferente do INSS', () => 
     const a = calculateWithholding(6000, 1)
     const b = calculateWithholding(6000, 1, { irrfIncome: 6000 })
     expect(a).toEqual(b)
+  })
+})
+
+describe('diasDeFeriasPorFaltas (CLT, art. 130)', () => {
+  it.each([
+    [0, 30],
+    [5, 30],
+    [6, 24],
+    [14, 24],
+    [15, 18],
+    [23, 18],
+    [24, 12],
+    [32, 12],
+    [33, 0],
+  ])('%i faltas dão %i dias', (faltas, dias) => {
+    expect(diasDeFeriasPorFaltas(faltas)).toBe(dias)
+  })
+
+  it.each([-1, -40, NaN, undefined, null, '', 'abc'])(
+    'conta a entrada inválida %p como zero falta',
+    (faltas) => {
+      expect(diasDeFeriasPorFaltas(faltas)).toBe(30)
+    },
+  )
+
+  it.each([
+    [5.9, 30],
+    [6.5, 24],
+    [32.9, 12],
+  ])('descarta a fração de %d faltas: %i dias', (faltas, dias) => {
+    expect(diasDeFeriasPorFaltas(faltas)).toBe(dias)
   })
 })
