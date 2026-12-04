@@ -191,3 +191,47 @@ describe('stitch', () => {
     )
   })
 })
+
+describe('CSS do menu sem suporte a popover', () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, '..', 'assets', 'global.css'),
+    'utf8',
+  )
+
+  // Corpo de um bloco @ a partir da chave de abertura, com chaves aninhadas.
+  function blockAfter(source, marker) {
+    const start = source.indexOf('{', source.indexOf(marker))
+    let depth = 0
+    for (let i = start; i < source.length; i++) {
+      if (source[i] === '{') depth++
+      if (source[i] === '}' && --depth === 0) return source.slice(start + 1, i)
+    }
+    throw new Error(`bloco não fechado: ${marker}`)
+  }
+
+  const supports = blockAfter(css, '@supports selector(:popover-open)')
+  const outside = css.replace(supports, '')
+  const rule = (source, selector) => {
+    const match = source.match(
+      new RegExp(`(^|\\n)\\s*${selector.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`),
+    )
+    return match ? match[2] : ''
+  }
+
+  it('só posiciona o painel flutuante dentro de @supports', () => {
+    expect(rule(supports, '.site-menu')).toMatch(/position: fixed/)
+    expect(outside).not.toMatch(/position: fixed/)
+  })
+
+  it('esconde botão e painel e mostra os links em linha sem suporte', () => {
+    expect(rule(outside, '.site-menu')).toMatch(/display: none/)
+    expect(rule(outside, '.site-menu__toggle')).toMatch(/display: none/)
+    expect(rule(outside, '.site-nav__inline')).toMatch(/display: flex/)
+    expect(rule(outside, '.site-nav__inline')).toMatch(/overflow-x: auto/)
+  })
+
+  it('troca os links em linha pelo botão quando há suporte', () => {
+    expect(rule(supports, '.site-nav__inline')).toMatch(/display: none/)
+    expect(rule(supports, '.site-menu__toggle')).toMatch(/display: inline-flex/)
+  })
+})

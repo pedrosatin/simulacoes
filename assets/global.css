@@ -214,7 +214,9 @@ a {
 /* Navegação: os links por grupo aparecem em linha quando cabem (telas a
    partir de 1200px) e, abaixo disso, no menu "Calculadoras". O HTML traz
    as duas formas (scripts/build-nav.js); o CSS mostra uma só. Ao passar
-   de 7 calculadoras, confira se a linha ainda cabe em 1200px. */
+   de 7 calculadoras, confira se a linha ainda cabe em 1200px.
+   Sem suporte a popover, o menu nunca aparece: os links ficam em linha,
+   com rolagem horizontal no header, em qualquer largura. */
 .site-nav {
   display: flex;
   align-items: center;
@@ -223,7 +225,11 @@ a {
 }
 
 .site-nav__inline {
-  display: none;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .site-nav__list {
@@ -279,9 +285,11 @@ a {
        <ul class="site-menu__list"><li><a class="site-menu__link">…
    Popover nativo: abre e fecha pelo botão, fecha com Esc e com toque
    fora. Abaixo do header, na largura da tela no celular e alinhado à
-   direita do container a partir de 560px. */
+   direita do container a partir de 560px. O botão e o painel só aparecem
+   com suporte a popover (@supports abaixo); sem ele, um painel fixo não
+   fecharia e cobriria a página. */
 .site-menu__toggle {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control-height);
@@ -319,37 +327,54 @@ a {
 }
 
 .site-menu {
-  position: fixed;
-  inset: var(--header-height) 0 auto 0;
-  width: auto;
-  max-height: calc(100dvh - var(--header-height));
-  margin: 0;
-  padding: var(--space-4) var(--gutter) var(--space-6);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 0;
-  border-bottom: var(--border-1) solid var(--color-rule-strong);
+  display: none;
 }
 
-.site-menu:popover-open {
-  display: grid;
-  gap: var(--space-4);
-}
+@supports selector(:popover-open) {
+  .site-nav__inline {
+    display: none;
+  }
 
-@media (min-width: 560px) {
+  .site-menu__toggle {
+    display: inline-flex;
+  }
+
+  /* O popover fechado some pelo estilo do navegador ([popover]); aberto,
+     vira grid. */
   .site-menu {
-    inset-inline: auto
-      calc(
-        max(0px, (100vw - var(--container) - 2 * var(--gutter)) / 2) +
-          var(--gutter)
-      );
-    width: 22rem;
-    padding: var(--space-4) var(--space-5) var(--space-5);
-    border: var(--border-1) solid var(--color-rule-strong);
-    border-top: 0;
-    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    display: revert;
+    position: fixed;
+    inset: var(--header-height) 0 auto 0;
+    width: auto;
+    max-height: calc(100dvh - var(--header-height));
+    margin: 0;
+    padding: var(--space-4) var(--gutter) var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 0;
+    border-bottom: var(--border-1) solid var(--color-rule-strong);
+  }
+
+  .site-menu:popover-open {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 560px) {
+    .site-menu {
+      inset-inline: auto
+        calc(
+          max(0px, (100vw - var(--container) - 2 * var(--gutter)) / 2) +
+            var(--gutter)
+        );
+      width: 22rem;
+      padding: var(--space-4) var(--space-5) var(--space-5);
+      border: var(--border-1) solid var(--color-rule-strong);
+      border-top: 0;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+    }
   }
 }
 
