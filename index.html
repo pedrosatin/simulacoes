@@ -7,7 +7,7 @@
     <title>Simulações Online - Calculadoras Gratuitas</title>
     <meta
       name="description"
-      content="Suite completa de calculadoras online gratuitas: À Vista vs Parcelado, Salário Líquido, Rescisão Trabalhista e Regra de Três. Ferramentas educativas para decisões inteligentes."
+      content="Cinco calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, rescisão trabalhista, juros compostos, à vista ou parcelado e regra de três. O cálculo roda no seu navegador."
     />
     <meta
       name="keywords"
@@ -26,7 +26,7 @@
     />
     <meta
       property="og:description"
-      content="Suite completa de calculadoras online gratuitas: À Vista vs Parcelado, Salário Líquido, Rescisão Trabalhista e Regra de Três."
+      content="Cinco calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, rescisão, juros compostos, à vista ou parcelado e regra de três."
     />
     <meta
       property="og:image"
@@ -47,7 +47,7 @@
     />
     <meta
       property="twitter:description"
-      content="Suite completa de calculadoras online gratuitas: À Vista vs Parcelado, Salário Líquido, Rescisão Trabalhista e Regra de Três."
+      content="Cinco calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, rescisão, juros compostos, à vista ou parcelado e regra de três."
     />
     <meta
       property="twitter:image"
@@ -59,9 +59,20 @@
 
     <!-- PWA -->
     <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#0f0f0f" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+    <meta name="color-scheme" content="light dark" />
 
     <!-- CSS -->
+    <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/global.css" />
 
     <!-- JSON-LD Structured Data -->
@@ -112,153 +123,153 @@
     </script>
   </head>
   <body>
-    <div class="container">
-      <!-- Header Principal -->
-      <header>
-        <h1>Simulações Online</h1>
-        <p class="subtitle">
-          Calculadoras online gratuitas para decisões inteligentes
-        </p>
-      </header>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="./" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <ul class="site-nav__list">
+            <li><a href="./salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+            <li><a href="./rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            <li><a href="./juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+            <li><a href="./a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+            <li><a href="./regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
 
-      <!-- Calculadoras Disponíveis -->
-      <main>
-        <section class="calculators-grid">
-          <!-- À Vista vs Parcelado -->
-          <a href="a-vista-vs-parcelado/" class="calculator-card">
-            <div class="card-icon">💰</div>
-            <h2>À Vista vs Parcelado</h2>
-            <p>
-              Compare qual opção é mais vantajosa financeiramente considerando a
-              taxa Selic atual do Banco Central.
-            </p>
-            <ul class="features-list">
-              <li>Taxa Selic em tempo real</li>
-              <li>Cálculo de valor presente</li>
-              <li>Recomendação inteligente</li>
-              <li>Simulação detalhada</li>
-            </ul>
-          </a>
-
-          <!-- Salário Líquido -->
-          <a href="salario-liquido/" class="calculator-card">
-            <div class="card-icon">💸</div>
-            <h2>Salário Líquido</h2>
-            <p>
-              Calcule seu salário líquido com todos os descontos obrigatórios:
-              INSS, IRRF e contribuições opcionais.
-            </p>
-            <ul class="features-list">
-              <li>Cálculo preciso de INSS</li>
-              <li>Imposto de Renda detalhado</li>
-              <li>Descontos opcionais</li>
-              <li>Tabelas atualizadas</li>
-            </ul>
-          </a>
-
-          <!-- Rescisão Trabalhista -->
-          <a href="rescisao-trabalhista/" class="calculator-card">
-            <div class="card-icon">📋</div>
-            <h2>Rescisão Trabalhista</h2>
-            <p>
-              Calcule o valor total da rescisão considerando todos os tipos de
-              demissão e verbas trabalhistas.
-            </p>
-            <ul class="features-list">
-              <li>Todos os tipos de demissão</li>
-              <li>Aviso prévio completo</li>
-              <li>13º e férias proporcionais</li>
-              <li>FGTS e multa rescisória</li>
-            </ul>
-          </a>
-
-          <!-- Regra de Três e Porcentagens -->
-          <a href="regra-de-tres/" class="calculator-card">
-            <div class="card-icon">🔢</div>
-            <h2>Regra de Três e Porcentagens</h2>
-            <p>
-              Resolva problemas de regra de três simples e calcule porcentagens,
-              aumentos, descontos e proporções.
-            </p>
-            <ul class="features-list">
-              <li>Regra de três visual</li>
-              <li>Cálculos de porcentagem</li>
-              <li>Aumentos e descontos</li>
-              <li>Que % um valor representa</li>
-            </ul>
-          </a>
-
-          <!-- Juros Compostos e Investimentos -->
-          <a href="juros-compostos/" class="calculator-card">
-            <div class="card-icon">📈</div>
-            <h2>Juros Compostos</h2>
-            <p>
-              Simule o crescimento do seu dinheiro com aportes mensais e
-              planeje investimentos, renda passiva e aposentadoria.
-            </p>
-            <ul class="features-list">
-              <li>Juros compostos com aportes</li>
-              <li>Quanto para viver de renda</li>
-              <li>Comparador de investimentos</li>
-              <li>Projeção de aposentadoria</li>
-            </ul>
-          </a>
-        </section>
-
-        <!-- Informações Gerais -->
-        <section class="info-section">
-          <div class="info-card">
-            <h3>🎯 Sobre as Calculadoras</h3>
-            <p>
-              Todas as nossas calculadoras são ferramentas educativas
-              desenvolvidas para auxiliar em decisões inteligentes. Os cálculos
-              financeiros são baseados em legislação vigente e dados oficiais do
-              governo brasileiro, enquanto as ferramentas matemáticas seguem
-              princípios acadêmicos estabelecidos.
-            </p>
-          </div>
-
-          <div class="info-card">
-            <h3>📊 Dados Atualizados</h3>
-            <p>
-              Utilizamos informações sempre atualizadas do Banco Central,
-              Receita Federal e Ministério do Trabalho para garantir a precisão
-              dos cálculos financeiros, além de algoritmos precisos para
-              cálculos matemáticos.
-            </p>
-          </div>
-
-          <div class="info-card">
-            <h3>🔒 Privacidade</h3>
-            <p>
-              Nenhum dado pessoal é armazenado. Todos os cálculos são realizados
-              localmente no seu dispositivo, garantindo total privacidade das
-              suas informações.
-            </p>
-          </div>
-        </section>
-      </main>
-
-      <!-- Footer -->
-      <footer>
-        <div class="footer-content">
-          <p>
-            <strong>Simulações Online</strong> - Ferramentas educativas para
-            decisões inteligentes
+    <main class="page">
+      <div class="container home-grid">
+        <div class="home-intro">
+          <h1 class="page-title">Contas do dia a dia, sem planilha.</h1>
+          <p class="lede">
+            Cinco calculadoras gratuitas com as regras brasileiras de 2026. O
+            cálculo roda no seu navegador e nada é enviado.
           </p>
-          <p class="disclaimer">
-            ⚠️ <strong>Aviso Legal:</strong> Estas são ferramentas educativas
-            para auxiliar em decisões financeiras e cálculos matemáticos. Os
-            resultados são baseados em cálculos matemáticos e legislação
-            vigente. Para decisões importantes, consulte sempre um profissional
-            qualificado.
-          </p>
-          <p class="footer-credito">
-            Criado por
-            <a href="https://github.com/pedrosatin" target="_blank" rel="noopener noreferrer">@pedrosatin</a>
+          <p class="meta">
+            Tabelas de INSS e IRRF de 2026 · Selic consultada no Banco Central
           </p>
         </div>
-      </footer>
-    </div>
+
+        <ol class="index" aria-label="Calculadoras">
+          <li class="index__item">
+            <a href="./salario-liquido/" class="index__link">
+              <span class="index__n" aria-hidden="true">01</span>
+              <span class="index__title">Salário líquido</span>
+              <span class="index__desc"
+                >Quanto sobra do bruto depois de INSS, IRRF e descontos da
+                folha.</span
+              >
+              <span class="index__tag">INSS · IRRF 2026</span>
+              <span class="index__go" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li class="index__item">
+            <a href="./rescisao-trabalhista/" class="index__link">
+              <span class="index__n" aria-hidden="true">02</span>
+              <span class="index__title">Rescisão trabalhista</span>
+              <span class="index__desc"
+                >Saldo, aviso prévio, férias, 13º e FGTS para cada tipo de
+                desligamento.</span
+              >
+              <span class="index__tag">CLT</span>
+              <span class="index__go" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li class="index__item">
+            <a href="./juros-compostos/" class="index__link">
+              <span class="index__n" aria-hidden="true">03</span>
+              <span class="index__title">Juros compostos</span>
+              <span class="index__desc"
+                >Quanto um valor rende com aportes mensais e quanto falta para
+                viver de renda.</span
+              >
+              <span class="index__tag">Investimentos</span>
+              <span class="index__go" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li class="index__item">
+            <a href="./a-vista-vs-parcelado/" class="index__link">
+              <span class="index__n" aria-hidden="true">04</span>
+              <span class="index__title">À vista ou parcelado</span>
+              <span class="index__desc"
+                >Se o desconto à vista compensa frente a deixar o dinheiro
+                rendendo a Selic.</span
+              >
+              <span class="index__tag">Selic BCB</span>
+              <span class="index__go" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li class="index__item">
+            <a href="./regra-de-tres/" class="index__link">
+              <span class="index__n" aria-hidden="true">05</span>
+              <span class="index__title">Regra de três e porcentagem</span>
+              <span class="index__desc"
+                >Proporção simples, aumento, desconto e variação
+                percentual.</span
+              >
+              <span class="index__tag">Matemática</span>
+              <span class="index__go" aria-hidden="true">→</span>
+            </a>
+          </li>
+        </ol>
+      </div>
+
+      <div class="container">
+        <section class="principles" aria-label="Princípios">
+          <div class="principle">
+            <h2 class="principle__title">Tabelas vigentes</h2>
+            <p class="principle__text">
+              INSS, IRRF e o redutor da Lei 15.270/2025 válidos em 2026, e a
+              Selic consultada direto na API do Banco Central.
+            </p>
+          </div>
+          <div class="principle">
+            <h2 class="principle__title">Cálculo no seu navegador</h2>
+            <p class="principle__text">
+              Nenhum valor sai do seu aparelho. Não há cadastro, cookie de
+              rastreamento nem servidor guardando dados.
+            </p>
+          </div>
+          <div class="principle">
+            <h2 class="principle__title">Caráter educativo</h2>
+            <p class="principle__text">
+              Os resultados são estimativas. Para decisões, confirme com o RH,
+              a Receita Federal, o INSS ou um profissional.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e podem variar
+          conforme convenção coletiva e situação individual.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
   </body>
 </html>
