@@ -796,6 +796,33 @@ describe('SimulationController', () => {
     })
   })
 
+  describe('validateInput', () => {
+    it('should clear the form message once the fields become valid', () => {
+      elements.productValue.value = '100'
+      elements.cashValue.value = '110'
+      elements.installments.value = '10'
+      expect(SimulationController.validateForm()).toBe(false)
+
+      elements.cashValue.value = '90'
+      SimulationController.validateInput({ target: elements.cashValue })
+
+      expect(document.querySelector('.form-error')).toBeNull()
+    })
+
+    it('should keep the form message while the form is still invalid', () => {
+      elements.productValue.value = '100'
+      elements.cashValue.value = '110'
+      elements.installments.value = '10'
+      expect(SimulationController.validateForm()).toBe(false)
+
+      elements.cashValue.value = '105'
+      SimulationController.validateInput({ target: elements.cashValue })
+
+      expect(document.querySelector('.form-error')).not.toBeNull()
+      elements.cashValue.classList.remove('error')
+    })
+  })
+
   describe('handleProductValueChange', () => {
     it('should suggest 5% discount when cashValue is empty', () => {
       elements.productValue.value = '1.000,00'

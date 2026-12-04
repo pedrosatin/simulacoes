@@ -440,6 +440,12 @@ const SimulationController = {
         input.classList.add('error')
       }
     }
+
+    // A mensagem do último envio sai assim que o formulário fica válido;
+    // enquanto houver problema, ela continua até o próximo envio.
+    if (document.querySelector('.form-error') && !this.getValidationError()) {
+      Utils.clearError()
+    }
   },
 
   // Tratar envio do formulário
@@ -456,21 +462,26 @@ const SimulationController = {
 
   // Validar formulário completo
   validateForm() {
+    const message = this.getValidationError()
+    if (message) {
+      Utils.showError(message)
+      return false
+    }
+    return true
+  },
+
+  // Mensagem do primeiro problema do formulário, ou null se estiver válido
+  getValidationError() {
     const productValue = Utils.getNumericValue(elements.productValue)
     const cashValue = Utils.getNumericValue(elements.cashValue)
     const installments = parseInt(elements.installments.value)
 
-    // Validações básicas
     if (!Utils.isValidPositiveNumber(productValue)) {
-      Utils.showError('Por favor, insira um valor válido para o produto.')
-      return false
+      return 'Por favor, insira um valor válido para o produto.'
     }
 
     if (!Utils.isValidPositiveNumber(cashValue)) {
-      Utils.showError(
-        'Por favor, insira um valor válido para pagamento à vista.',
-      )
-      return false
+      return 'Por favor, insira um valor válido para pagamento à vista.'
     }
 
     if (
@@ -478,29 +489,20 @@ const SimulationController = {
       installments < 1 ||
       installments > CONFIG.MAX_INSTALLMENTS
     ) {
-      Utils.showError(
-        `Por favor, insira um número válido de parcelas (1-${CONFIG.MAX_INSTALLMENTS}).`,
-      )
-      return false
+      return `Por favor, insira um número válido de parcelas (1-${CONFIG.MAX_INSTALLMENTS}).`
     }
 
-    // Validar se valor à vista não é maior que o produto
+    // Valor à vista não pode ser maior que o produto
     if (cashValue > productValue) {
-      Utils.showError(
-        'O valor à vista não pode ser maior que o valor do produto.',
-      )
-      return false
+      return 'O valor à vista não pode ser maior que o valor do produto.'
     }
 
-    // Validar se há diferença suficiente para investimento
+    // Sem diferença entre à vista e parcelado não há o que investir
     if (cashValue === productValue) {
-      Utils.showError(
-        'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.',
-      )
-      return false
+      return 'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.'
     }
 
-    return true
+    return null
   },
 
   // Realizar simulação
