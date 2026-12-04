@@ -65,3 +65,6 @@ global.diffInCalendarDays = utils.diffInCalendarDays
 // js/financeiro.js tambem e carregado via <script> e fica global no browser.
 const financeiro = require('./js/financeiro.js')
 Object.assign(global, financeiro)
+
+// js/folha.js (tabelas de INSS e IRRF) tambem e carregado via <script>.
+Object.assign(global, require('./js/folha.js'))

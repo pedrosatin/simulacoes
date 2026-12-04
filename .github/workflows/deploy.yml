@@ -77,7 +77,7 @@ jobs:
 
           # Recursos compartilhados entre as páginas
           cp assets/tokens.css assets/global.css _site/assets/
-          cp js/utils.js js/ui.js js/financeiro.js _site/js/
+          cp js/utils.js js/ui.js js/financeiro.js js/folha.js _site/js/
 
           # Cada simulador: index.html + CSS + JS de produção
           for dir in a-vista-vs-parcelado juros-compostos regra-de-tres rescisao-trabalhista salario-liquido; do
