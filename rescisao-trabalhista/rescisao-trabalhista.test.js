@@ -984,15 +984,27 @@ describe('aviso prévio indenizado projeta o contrato (CLT, art. 487, § 1º)', 
 
   it('should project half of the notice on acordo (art. 484-A)', () => {
     const dados = { ...base, tipoRescisao: 'acordo' }
-    // Metade de 39 = 19,5 dias pagos; a projeção leva os 19 dias inteiros
-    expect(diasProjecaoAviso(dados, 3)).toBe(19)
-    expect(projectedExitDate(dados)).toEqual(d('2023-04-17'))
+    // Metade de 39 = 19,5 dias pagos; meio dia arredonda para cima -> 20
+    expect(diasProjecaoAviso(dados, 3)).toBe(20)
+    expect(projectedExitDate(dados)).toEqual(d('2023-04-18'))
     const verbas = calcular(dados)
     expect(verbas.avisoPrevio).toBe(1950)
     // 13º: jan a mar e 17 dias de abril -> 4/12
     expect(verbas.decimoTerceiro).toBe(1000)
-    // Férias: 10/03 a 17/04 -> 1 mês e 8 dias -> 1/12
+    // Férias: 10/03 a 18/04 -> 1 mês e 9 dias -> 1/12
     expect(verbas.feriasProporcionais).toBeCloseTo(333.33, 2)
+  })
+
+  it('should round the half day up on acordo when it closes a 13º avo', () => {
+    // Acordo em 26/03/2023: 19,5 dias pagos. Com 20 dias a projeção vai a
+    // 15/04 e abril fecha 15 dias (4/12); truncando iria a 14/04 (3/12).
+    const dados = {
+      ...base,
+      tipoRescisao: 'acordo',
+      dataRescisao: d('2023-03-26'),
+    }
+    expect(projectedExitDate(dados)).toEqual(d('2023-04-15'))
+    expect(calcular(dados).decimoTerceiro).toBe(1000)
   })
 
   it.each([

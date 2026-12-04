@@ -457,11 +457,13 @@ const TIPOS_AVISO_PROJETADO = ['demissao-sem-justa-causa', 'acordo']
  * Dias que o aviso indenizado soma ao tempo de serviço (CLT, art. 487, § 1º):
  * só na demissão sem justa causa e no acordo. No acordo, a projeção acompanha
  * a metade paga, porque o § 1º integra ao tempo de serviço o período cujos
- * salários são pagos; meio dia não fecha um dia e fica de fora.
+ * salários são pagos. A lei não diz o que fazer com meio dia: a calculadora
+ * arredonda para cima, como fazem sistemas de folha, para não tirar um avo.
+ * Há quem projete o aviso inteiro no acordo; aqui fica a metade.
  */
 function diasProjecaoAviso(dados, anosCompletos) {
   if (!TIPOS_AVISO_PROJETADO.includes(dados.tipoRescisao)) return 0
-  return Math.floor(diasAvisoIndenizado(dados, anosCompletos))
+  return Math.ceil(diasAvisoIndenizado(dados, anosCompletos))
 }
 
 /**
