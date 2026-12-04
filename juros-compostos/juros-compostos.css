@@ -26,9 +26,11 @@
   transition: all 0.3s ease;
 }
 
-.tab-button:hover {
-  color: #ffffff;
-  border-color: #667eea;
+@media (hover: hover) and (pointer: fine) {
+  .tab-button:hover {
+    color: #ffffff;
+    border-color: #667eea;
+  }
 }
 
 .tab-button.active {

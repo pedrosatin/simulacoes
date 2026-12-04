@@ -30,9 +30,11 @@
   white-space: nowrap;
 }
 
-.tab-button:hover {
-  background: rgba(102, 126, 234, 0.1);
-  color: #ffffff;
+@media (hover: hover) and (pointer: fine) {
+  .tab-button:hover {
+    background: rgba(102, 126, 234, 0.1);
+    color: #ffffff;
+  }
 }
 
 .tab-button.active {
@@ -243,9 +245,11 @@
   font-weight: 500;
 }
 
-.toggle-btn:hover {
-  border-color: #667eea;
-  color: #ffffff;
+@media (hover: hover) and (pointer: fine) {
+  .toggle-btn:hover {
+    border-color: #667eea;
+    color: #ffffff;
+  }
 }
 
 .toggle-btn.active {

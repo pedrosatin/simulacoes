@@ -9,6 +9,31 @@
   box-sizing: border-box;
 }
 
+/* Comportamento nativo no celular: sem o flash cinza do toque e sem
+   inflar a fonte ao girar a tela. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Controles respondem ao toque sem o atraso do duplo toque, e o
+   pressionar longo não seleciona o rótulo de botões e links do menu. */
+a,
+button,
+select,
+label,
+input[type='checkbox'] {
+  touch-action: manipulation;
+}
+
+button,
+.nav-home,
+.nav-link {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 body {
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu,
@@ -17,6 +42,7 @@ body {
   color: #e1e1e1;
   line-height: 1.6;
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 .container {
@@ -24,6 +50,7 @@ body {
   margin: 0 auto;
   padding: 20px;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
@@ -59,9 +86,11 @@ body {
   font-size: 0.95rem;
 }
 
-.nav-home:hover {
-  color: #ffffff;
-  background: rgba(102, 126, 234, 0.2);
+@media (hover: hover) and (pointer: fine) {
+  .nav-home:hover {
+    color: #ffffff;
+    background: rgba(102, 126, 234, 0.2);
+  }
 }
 
 .nav-title {
@@ -89,9 +118,11 @@ body {
   white-space: nowrap;
 }
 
-.nav-link:hover {
-  color: #ffffff;
-  background: rgba(102, 126, 234, 0.2);
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover {
+    color: #ffffff;
+    background: rgba(102, 126, 234, 0.2);
+  }
 }
 
 .nav-link.active {
@@ -111,8 +142,10 @@ body {
   transition: color 0.3s ease;
 }
 
-.nav-breadcrumb a:hover {
-  color: #667eea;
+@media (hover: hover) and (pointer: fine) {
+  .nav-breadcrumb a:hover {
+    color: #667eea;
+  }
 }
 
 /* ===== HEADER ===== */
@@ -328,8 +361,10 @@ select {
   padding-right: 40px;
 }
 
-select:hover {
-  border-color: #4a5bc4;
+@media (hover: hover) and (pointer: fine) {
+  select:hover {
+    border-color: #4a5bc4;
+  }
 }
 
 select option {
@@ -368,9 +403,11 @@ small {
   gap: 10px;
 }
 
-.calculate-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .calculate-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+  }
 }
 
 .calculate-btn:active {
@@ -599,12 +636,14 @@ header h1 {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
-.calculator-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 12px 40px rgba(102, 126, 234, 0.2);
-  border-color: #667eea;
-  text-decoration: none;
-  color: inherit;
+@media (hover: hover) and (pointer: fine) {
+  .calculator-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 40px rgba(102, 126, 234, 0.2);
+    border-color: #667eea;
+    text-decoration: none;
+    color: inherit;
+  }
 }
 
 .calculator-card:visited {
@@ -719,8 +758,10 @@ footer {
   transition: color 0.3s ease;
 }
 
-.footer-links a:hover {
-  color: #5a6fd8;
+@media (hover: hover) and (pointer: fine) {
+  .footer-links a:hover {
+    color: #5a6fd8;
+  }
 }
 
 /* Responsividade da página inicial */
