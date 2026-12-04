@@ -395,13 +395,13 @@ function calculateRescisionBenefits(dados, periodo) {
   verbas.avisoPrevio = calculatePriorNotice(dados, periodo)
 
   // Calcula 13º salário
-  verbas.decimoTerceiro = calculateThirteenthSalary(dados, periodo)
+  verbas.decimoTerceiro = calculateThirteenthSalary(dados)
 
   // Calcula férias vencidas
   verbas.feriasVencidas = calculateVacationDue(dados)
 
   // Calcula férias proporcionais
-  verbas.feriasProporcionais = calculateProportionalVacation(dados, periodo)
+  verbas.feriasProporcionais = calculateProportionalVacation(dados)
 
   // Calcula multa do FGTS
   verbas.multaFGTS = calculateFGTSPenalty(dados)
@@ -453,37 +453,113 @@ function calculatePriorNotice(dados, periodo) {
   return (dados.salario / CONSTANTS.DIAS_MES) * diasAviso
 }
 
+/** Data à meia-noite local; mês e dia fora do intervalo "rolam", como em Date */
+function localDate(year, month, day) {
+  const date = new Date(2000, 0, 1)
+  date.setFullYear(year, month, day)
+  return date
+}
+
+/** Verdadeiro para um período com datas válidas e em ordem */
+function isValidRange(admissao, rescisao) {
+  return (
+    admissao instanceof Date &&
+    !isNaN(admissao.getTime()) &&
+    rescisao instanceof Date &&
+    !isNaN(rescisao.getTime()) &&
+    diffInCalendarDays(admissao, rescisao) >= 0
+  )
+}
+
+/**
+ * Avos do 13º proporcional: 1 por mês do ano civil da rescisão com 15 dias ou
+ * mais de contrato, contando as duas pontas, inclusive no mês de admissão
+ * (Lei 4.090/1962, art. 1º, § 2º; Decreto 10.854/2021, art. 76, § 2º).
+ */
+function avosDecimoTerceiro(admissao, rescisao) {
+  if (!isValidRange(admissao, rescisao)) return 0
+
+  const ano = rescisao.getFullYear()
+  let avos = 0
+  for (let mes = 0; mes <= rescisao.getMonth(); mes++) {
+    const primeiroDia = localDate(ano, mes, 1)
+    const ultimoDia = localDate(ano, mes + 1, 0)
+    const inicio =
+      diffInCalendarDays(primeiroDia, admissao) > 0 ? admissao : primeiroDia
+    const fim =
+      diffInCalendarDays(rescisao, ultimoDia) > 0 ? rescisao : ultimoDia
+
+    // Meses anteriores à admissão ficam com contagem zero ou negativa
+    if (diffInCalendarDays(inicio, fim) + 1 >= 15) avos++
+  }
+  return avos
+}
+
+/**
+ * Dia em que começa o mês de serviço de número `meses` (0 é a admissão). Sem o
+ * mesmo dia no mês de destino, vale o dia imediato (Código Civil, art. 132,
+ * § 3º). A conta parte sempre da admissão, para o dia não se deslocar depois de
+ * um mês curto.
+ */
+function monthlyAnniversary(admissao, meses) {
+  const ano = admissao.getFullYear()
+  const mes = admissao.getMonth() + meses
+  const date = localDate(ano, mes, admissao.getDate())
+  return date.getDate() === admissao.getDate()
+    ? date
+    : localDate(ano, mes + 1, 1)
+}
+
+/** Meses de serviço já fechados quando chega o dia `data` */
+function completedServiceMonths(admissao, data) {
+  const meses =
+    (data.getFullYear() - admissao.getFullYear()) * 12 +
+    data.getMonth() -
+    admissao.getMonth()
+  return diffInCalendarDays(monthlyAnniversary(admissao, meses), data) >= 0
+    ? meses
+    : meses - 1
+}
+
+/**
+ * Avos das férias proporcionais no período aquisitivo em curso, que começa no
+ * último aniversário da admissão: 1 por mês de serviço ou fração superior a 14
+ * dias, com o dia da rescisão trabalhado (CLT, art. 146, parágrafo único).
+ */
+function avosFeriasProporcionais(admissao, rescisao) {
+  if (!isValidRange(admissao, rescisao)) return 0
+
+  const inicioPeriodo =
+    Math.floor(completedServiceMonths(admissao, rescisao) / 12) * 12
+  // O contrato vai até o fim do dia da rescisão
+  const fim = localDate(
+    rescisao.getFullYear(),
+    rescisao.getMonth(),
+    rescisao.getDate() + 1,
+  )
+  const mesesFechados = completedServiceMonths(admissao, fim)
+  const diasResiduais = diffInCalendarDays(
+    monthlyAnniversary(admissao, mesesFechados),
+    fim,
+  )
+
+  return Math.min(
+    12,
+    mesesFechados - inicioPeriodo + (diasResiduais > 14 ? 1 : 0),
+  )
+}
+
 /**
  * Calcula 13º salário proporcional
  */
-function calculateThirteenthSalary(dados, _periodo) {
+function calculateThirteenthSalary(dados) {
   // Justa causa não tem direito ao 13º proporcional
   if (dados.tipoRescisao === 'demissao-justa-causa') {
     return 0
   }
 
-  // Calcula meses trabalhados no ano da rescisão
-  const anoRescisao = dados.dataRescisao.getFullYear()
-  const mesRescisao = dados.dataRescisao.getMonth() + 1 // Janeiro = 1
-
-  // Se foi admitido no mesmo ano, conta apenas os meses trabalhados neste ano
-  let mesesTrabalhados
-  if (dados.dataAdmissao.getFullYear() === anoRescisao) {
-    const mesAdmissao = dados.dataAdmissao.getMonth() + 1
-    mesesTrabalhados = mesRescisao - mesAdmissao + 1
-  } else {
-    mesesTrabalhados = mesRescisao
-  }
-
-  // Considera 15 dias ou mais como mês completo
-  const diaRescisao = dados.dataRescisao.getDate()
-  if (diaRescisao >= 15) {
-    // Já contado no cálculo de meses acima
-  } else {
-    mesesTrabalhados = Math.max(0, mesesTrabalhados - 1)
-  }
-
-  return (dados.salario / 12) * mesesTrabalhados
+  const avos = avosDecimoTerceiro(dados.dataAdmissao, dados.dataRescisao)
+  return (dados.salario / 12) * avos
 }
 
 /**
@@ -506,22 +582,14 @@ function calculateVacationDue(dados) {
 /**
  * Calcula férias proporcionais
  */
-function calculateProportionalVacation(dados, periodo) {
+function calculateProportionalVacation(dados) {
   // Justa causa não tem direito a férias proporcionais
   if (dados.tipoRescisao === 'demissao-justa-causa') {
     return 0
   }
 
-  const p =
-    periodo && typeof periodo.meses === 'number'
-      ? periodo
-      : calculateWorkPeriod(dados.dataAdmissao, dados.dataRescisao)
-
-  const dias = typeof p.dias === 'number' ? p.dias : 0
-  const mesesAjustados = Math.min(12, p.meses + (dias > 14 ? 1 : 0))
-
-  const valorFerias = (dados.salario / 12) * mesesAjustados
-  return applyVacationBonus(valorFerias)
+  const avos = avosFeriasProporcionais(dados.dataAdmissao, dados.dataRescisao)
+  return applyVacationBonus((dados.salario / 12) * avos)
 }
 
 /**
@@ -740,6 +808,8 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateProportionalVacation,
     calculateVacationDue,
     calculateThirteenthSalary,
+    avosDecimoTerceiro,
+    avosFeriasProporcionais,
     calculateWorkPeriod,
     calculateCompleteYears,
     calculateCompleteMonths,

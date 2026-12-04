@@ -9,6 +9,8 @@ const {
   calculateProportionalVacation,
   calculateVacationDue,
   calculateThirteenthSalary,
+  avosDecimoTerceiro,
+  avosFeriasProporcionais,
   calculateRescisionBenefits,
   validateDates,
   collectFormData,
@@ -911,6 +913,22 @@ describe('datas vindas de <input type="date"> (fuso horário)', () => {
     })
   })
 
+  it.each([
+    // [admissão, rescisão, 13º, férias proporcionais + 1/3]
+    ['2026-11-20', '2026-11-30', 0, 0],
+    ['2023-02-15', '2023-02-28', 0, 0],
+    ['2024-02-16', '2024-02-29', 0, 0],
+    ['2026-11-01', '2026-11-15', 375, 500],
+    ['2026-01-17', '2026-01-31', 375, 500],
+  ])(
+    'should pay the avos from %s to %s',
+    (admissao, rescisao, decimoTerceiro, ferias) => {
+      const { verbas } = calcular(admissao, rescisao)
+      expect(verbas.decimoTerceiro).toBe(decimoTerceiro)
+      expect(verbas.feriasProporcionais).toBeCloseTo(ferias, 2)
+    },
+  )
+
   describe('datas padrão', () => {
     beforeEach(() => {
       // 23h30 locais: no Brasil já é o dia seguinte em UTC
@@ -933,5 +951,109 @@ describe('datas vindas de <input type="date"> (fuso horário)', () => {
         expect(document.getElementById('dataAdmissao').value).toBe('2025-11-20')
       },
     )
+  })
+})
+
+describe('avosDecimoTerceiro', () => {
+  it.each([
+    // [caso, admissão, rescisão, avos]
+    ['11 dias no mês de admissão', '2026-11-20', '2026-11-30', 0],
+    ['14 dias em fevereiro de 28', '2023-02-15', '2023-02-28', 0],
+    ['14 dias em fevereiro de 29', '2024-02-16', '2024-02-29', 0],
+    ['15 dias em fevereiro de 28', '2023-02-14', '2023-02-28', 1],
+    ['15 dias em fevereiro de 29', '2024-02-15', '2024-02-29', 1],
+    ['14 dias em mês de 31', '2026-01-18', '2026-01-31', 0],
+    ['15 dias em mês de 31', '2026-01-17', '2026-01-31', 1],
+    ['14 dias no meio do mês', '2026-11-05', '2026-11-18', 0],
+    ['15 dias no meio do mês', '2026-11-05', '2026-11-19', 1],
+    [
+      'mês de admissão curto e rescisão no dia 15',
+      '2026-10-18',
+      '2026-11-15',
+      1,
+    ],
+    ['mês de admissão com 15 dias', '2026-10-17', '2026-11-14', 1],
+    ['os dois meses de ponta com 15 dias', '2026-10-17', '2026-11-15', 2],
+    ['rescisão no último dia do ano', '2026-01-01', '2026-12-31', 12],
+    ['admissão em ano anterior', '2025-12-01', '2026-01-14', 0],
+    ['admissão em ano anterior, dia 15', '2025-12-20', '2026-01-15', 1],
+    ['começo do horário de verão', '2018-10-21', '2018-11-04', 0],
+    ['admissão e rescisão no mesmo dia', '2026-11-20', '2026-11-20', 0],
+    ['rescisão antes da admissão', '2026-11-20', '2026-11-19', 0],
+  ])('%s: %s a %s', (_caso, admissao, rescisao, avos) => {
+    expect(avosDecimoTerceiro(d(admissao), d(rescisao))).toBe(avos)
+  })
+
+  it('should ignore the time of day', () => {
+    expect(
+      avosDecimoTerceiro(
+        new Date(2026, 10, 16, 23, 59),
+        new Date(2026, 10, 30, 0, 0),
+      ),
+    ).toBe(1)
+  })
+
+  it('should return 0 for invalid dates', () => {
+    expect(avosDecimoTerceiro(new Date(NaN), d('2026-11-30'))).toBe(0)
+    expect(avosDecimoTerceiro(d('2026-11-01'), null)).toBe(0)
+  })
+})
+
+describe('avosFeriasProporcionais', () => {
+  it.each([
+    // [caso, admissão, rescisão, avos]
+    ['15 dias no começo do mês', '2026-11-01', '2026-11-15', 1],
+    ['15 dias no fim do mês de 31', '2026-01-17', '2026-01-31', 1],
+    ['14 dias no começo do mês', '2026-11-01', '2026-11-14', 0],
+    ['14 dias no fim do mês de 31', '2026-01-18', '2026-01-31', 0],
+    ['14 dias em fevereiro de 28', '2023-02-15', '2023-02-28', 0],
+    ['15 dias em fevereiro de 28', '2023-02-14', '2023-02-28', 1],
+    ['14 dias em fevereiro de 29', '2024-02-16', '2024-02-29', 0],
+    ['15 dias em fevereiro de 29', '2024-02-15', '2024-02-29', 1],
+    ['um mês fechado', '2026-11-01', '2026-11-30', 1],
+    ['um mês e 14 dias', '2026-01-01', '2026-02-14', 1],
+    ['um mês e 15 dias', '2026-01-01', '2026-02-15', 2],
+    ['fração de 14 dias atravessando o mês', '2026-11-20', '2026-12-03', 0],
+    ['fração de 15 dias atravessando o mês', '2026-11-20', '2026-12-04', 1],
+    ['período que atravessa o ano, 3 meses', '2025-11-10', '2026-02-09', 3],
+    ['período que atravessa o ano, 14 dias', '2025-11-10', '2026-02-23', 3],
+    ['período que atravessa o ano, 15 dias', '2025-11-10', '2026-02-24', 4],
+    ['11 meses e 14 dias', '2025-03-10', '2026-02-23', 11],
+    ['11 meses e 15 dias', '2025-03-10', '2026-02-24', 12],
+    ['último dia do período aquisitivo', '2025-03-10', '2026-03-09', 12],
+    ['aniversário abre um novo período', '2025-03-10', '2026-03-10', 0],
+    ['15 dias no segundo período', '2025-03-10', '2026-03-24', 1],
+    ['14 dias no segundo período', '2025-03-10', '2026-03-23', 0],
+    ['admissão no dia 31, depois de fevereiro', '2026-01-31', '2026-04-13', 2],
+    ['admissão no dia 31, sem deslocar o dia', '2026-01-31', '2026-04-14', 3],
+    ['admissão em 29/02, fim do período', '2024-02-29', '2025-02-28', 12],
+    ['admissão em 29/02, novo período', '2024-02-29', '2025-03-15', 1],
+    ['começo do horário de verão', '2018-10-21', '2018-11-04', 1],
+    ['admissão e rescisão no mesmo dia', '2026-11-20', '2026-11-20', 0],
+    ['rescisão antes da admissão', '2026-11-20', '2026-11-19', 0],
+  ])('%s: %s a %s', (_caso, admissao, rescisao, avos) => {
+    expect(avosFeriasProporcionais(d(admissao), d(rescisao))).toBe(avos)
+  })
+
+  it('should ignore the time of day', () => {
+    expect(
+      avosFeriasProporcionais(
+        new Date(2026, 10, 1, 23, 59),
+        new Date(2026, 10, 15, 0, 0),
+      ),
+    ).toBe(1)
+  })
+
+  it('should not mutate its arguments', () => {
+    const admissao = d('2025-01-31')
+    const rescisao = d('2026-04-14')
+    avosFeriasProporcionais(admissao, rescisao)
+    expect(admissao).toEqual(d('2025-01-31'))
+    expect(rescisao).toEqual(d('2026-04-14'))
+  })
+
+  it('should return 0 for invalid dates', () => {
+    expect(avosFeriasProporcionais(new Date(NaN), d('2026-11-30'))).toBe(0)
+    expect(avosFeriasProporcionais(d('2026-11-01'), undefined)).toBe(0)
   })
 })
