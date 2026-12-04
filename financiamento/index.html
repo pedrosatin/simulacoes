@@ -602,7 +602,7 @@
               são i × [P − (k − 1) × A], então a parcela A + juros cai todo mês.
             </p>
             <p>
-              Na Tabela Price, a parcela é constante: PMT = P × i ÷ [1 − (1 +
+              Na Tabela Price, com TR zero, a parcela é constante: PMT = P × i ÷ [1 − (1 +
               i)<sup>−n</sup>]. A amortização é PMT menos os juros e cresce a
               cada mês. Como o saldo cai mais devagar que no SAC, os juros
               somados são maiores, em troca de uma primeira parcela menor. Sem
@@ -626,8 +626,9 @@
               O CET aproximado é a taxa mensal r que iguala o valor liberado à
               soma das parcelas, com os custos, trazidas a hoje: P = Σ
               parcela<sub>k</sub> ÷ (1 + r)<sup>k</sup>. Ao ano, é
-              (1 + r)<sup>12</sup> − 1. Sem custos, ele é a própria taxa de
-              juros. O CET do banco também inclui IOF, tarifas e seguros que
+              (1 + r)<sup>12</sup> − 1. Sem custos adicionais e com TR zero, ele
+              é a própria taxa de juros; com TR, ele inclui a correção do
+              saldo. O CET do banco também inclui IOF, tarifas e seguros que
               variam com o saldo e a idade, e conta os dias corridos de cada
               parcela: peça a planilha dele antes de contratar.
             </p>
