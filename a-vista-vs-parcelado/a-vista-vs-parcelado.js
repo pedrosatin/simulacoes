@@ -1,44 +1,68 @@
 // Configurações e constantes
 const CONFIG = {
-  API_SELIC_URL:
-    'https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json', // Meta Selic COPOM
-  FALLBACK_SELIC_RATE: 15.0, // Taxa de fallback caso a API falhe (atual)
-  CACHE_DURATION: 60 * 60 * 1000, // 1 hora em milliseconds
-  FETCH_TIMEOUT: 5000, // 5 segundos de timeout para a API
+  // CDI de referência (% a.a.) quando a API do Banco Central falha
+  FALLBACK_CDI_RATE: 13.65,
   MAX_INSTALLMENTS: 60, // Número máximo de parcelas
+  // Rentabilidade padrão de cada tipo de aplicação, em % do CDI
+  DEFAULT_CDI_PERCENT: { cdi: 100, isento: 90 },
+  MAX_CDI_PERCENT: 200,
 }
 
-// Cache para a taxa Selic
-let selicCache = {
-  rate: null,
-  date: null,
-  timestamp: null,
+// Opções escolhidas nos botões .choice do formulário
+const state = {
+  investment: 'cdi', // 'cdi' (com IR) ou 'isento' (LCI, LCA)
+  firstInstallment: '30', // '30' (em 30 dias) ou '0' (no ato)
 }
+
+const byId = (id) => document.getElementById(id)
 
 // Elementos DOM
 const elements = {
-  form: document.getElementById('simulationForm'),
-  productValue: document.getElementById('productValue'),
-  cashValue: document.getElementById('cashValue'),
-  installments: document.getElementById('installments'),
-  results: document.getElementById('results'),
-  resultsEmpty: document.getElementById('resultsEmpty'),
-  selicRate: document.getElementById('selicRate'),
-  selicDate: document.getElementById('selicDate'),
+  form: byId('simulationForm'),
+  productValue: byId('productValue'),
+  cashValue: byId('cashValue'),
+  installments: byId('installments'),
+  cdiPercent: byId('cdiPercent'),
+  anticipation: byId('anticipation'),
+  anticipateCount: byId('anticipateCount'),
+  anticipateMonth: byId('anticipateMonth'),
+  anticipateOffer: byId('anticipateOffer'),
+  results: byId('results'),
+  resultsEmpty: byId('resultsEmpty'),
+  cdiRate: byId('cdiRate'),
+  cdiDate: byId('cdiDate'),
   // Resultados
-  cashPayment: document.getElementById('cashPayment'),
-  cashTotalCost: document.getElementById('cashTotalCost'),
-  installmentValue: document.getElementById('installmentValue'),
-  installmentTotal: document.getElementById('installmentTotal'),
-  installmentTotalCost: document.getElementById('installmentTotalCost'),
-  recommendationTitle: document.getElementById('recommendationTitle'),
-  recommendationText: document.getElementById('recommendationText'),
-  savingsLabel: document.getElementById('savingsLabel'),
-  savingsValue: document.getElementById('savingsValue'),
-  savingsPercent: document.getElementById('savingsPercent'),
-  monthlySelicRate: document.getElementById('monthlySelicRate'),
-  investmentPeriod: document.getElementById('investmentPeriod'),
-  grossReturn: document.getElementById('grossReturn'),
+  cashPayment: byId('cashPayment'),
+  cashTotalCost: byId('cashTotalCost'),
+  installmentValue: byId('installmentValue'),
+  installmentCount: byId('installmentCount'),
+  installmentTotal: byId('installmentTotal'),
+  installmentTotalCost: byId('installmentTotalCost'),
+  installmentGrossCost: byId('installmentGrossCost'),
+  grossCostRow: byId('grossCostRow'),
+  netReturn: byId('netReturn'),
+  irPaid: byId('irPaid'),
+  costNote: byId('costNote'),
+  recommendationTitle: byId('recommendationTitle'),
+  recommendationText: byId('recommendationText'),
+  savingsLabel: byId('savingsLabel'),
+  savingsValue: byId('savingsValue'),
+  savingsPercent: byId('savingsPercent'),
+  applicationRate: byId('applicationRate'),
+  monthlyRate: byId('monthlyRate'),
+  investmentPeriod: byId('investmentPeriod'),
+  // Antecipação
+  anticipationResult: byId('anticipationResult'),
+  anticipationCaption: byId('anticipationCaption'),
+  anticipationOffer: byId('anticipationOffer'),
+  anticipationOfferNote: byId('anticipationOfferNote'),
+  anticipationNeeded: byId('anticipationNeeded'),
+  anticipationNeededNote: byId('anticipationNeededNote'),
+  anticipationRate: byId('anticipationRate'),
+  anticipationYield: byId('anticipationYield'),
+  planCost: byId('planCost'),
+  planNote: byId('planNote'),
+  anticipationVerdict: byId('anticipationVerdict'),
 }
 
 // Utilitários
@@ -139,11 +163,13 @@ const Utils = {
   },
 }
 
-// Calculadora financeira
+// Calculadora financeira. A matemática vem de js/financeiro.js (funções
+// globais no browser, globais no Jest via jest.setup.js); aqui ela é
+// aplicada ao parcelamento. Taxas anuais entram em %, como na tela.
 const FinancialCalculator = {
-  // Converter taxa anual para mensal (taxa composta)
+  // Converter taxa anual (%) para mensal (fração), composta
   annualToMonthlyRate(annualRate) {
-    return Math.pow(1 + annualRate / 100, 1 / 12) - 1
+    return taxaMensalDeAnual(annualRate / 100)
   },
 
   // Calcular rendimento com juros compostos
@@ -151,40 +177,103 @@ const FinancialCalculator = {
     return principal * Math.pow(1 + monthlyRate, months)
   },
 
-  // Calcular custo total do pagamento à vista considerando rendimento Selic
-  calculateCashCost(cashValue, productValue, selicRate, _installments) {
-    const monthlyRate = this.annualToMonthlyRate(selicRate)
+  // Taxa anual (%) da aplicação: CDI × percentual do CDI
+  applicationAnnualRate(cdiRate, cdiPercent) {
+    return (cdiRate * cdiPercent) / 100
+  },
 
+  // Custo do pagamento à vista: o valor pago hoje
+  calculateCashCost(cashValue, productValue, annualRate, _installments) {
     return {
       cashPayment: cashValue,
-      effectiveCost: cashValue, // Custo à vista é simplesmente o valor pago
-      monthlyRate: monthlyRate,
+      effectiveCost: cashValue,
+      monthlyRate: this.annualToMonthlyRate(annualRate),
     }
   },
 
-  // Calcular custo do parcelamento considerando oportunidade de investimento
-  calculateInstallmentCost(productValue, cashValue, selicRate, installments) {
+  // Custo hoje do parcelamento: quanto aplicar hoje, à taxa anual (%) da
+  // aplicação, para resgatar cada parcela no vencimento já sem o IR.
+  // effectiveCostGross é a mesma conta sem IR, para mostrar o efeito dele.
+  calculateInstallmentCost(
+    productValue,
+    cashValue,
+    annualRate,
+    installments,
+    { isento = false, noAto = false } = {},
+  ) {
     const installmentValue = productValue / installments
-    const monthlyRate = this.annualToMonthlyRate(selicRate)
+    const monthlyRate = this.annualToMonthlyRate(annualRate)
+    const flows = fluxosDoParcelamento(installments, installmentValue, {
+      noAto,
+    })
 
-    // Calcular o valor presente das parcelas descontado pela Selic
-    // Cada parcela é paga em um mês diferente, então temos que descontar cada uma
-    let presentValueOfInstallments = 0
-    const discountMultiplier = 1 + monthlyRate
-    let currentDiscountFactor = discountMultiplier
-    for (let month = 1; month <= installments; month++) {
-      presentValueOfInstallments += installmentValue / currentDiscountFactor
-      currentDiscountFactor *= discountMultiplier
-    }
-
-    // O custo efetivo do parcelamento é o valor presente das parcelas
-    const effectiveCost = presentValueOfInstallments
+    const net = detalharAplicacao(flows, monthlyRate, { isento })
+    const effectiveCostGross = valorPresenteLiquido(flows, monthlyRate, {
+      isento: true,
+    })
 
     return {
-      installmentValue: installmentValue,
+      installmentValue,
       totalCost: productValue,
-      effectiveCost: effectiveCost,
-      presentValueOfInstallments: presentValueOfInstallments,
+      effectiveCost: net.aplicar,
+      effectiveCostGross,
+      presentValueOfInstallments: net.aplicar,
+      netReturn: net.rendimentoLiquido,
+      incomeTax: net.ir,
+      monthlyRate,
+      flows,
+    }
+  },
+
+  // Antecipação das últimas `count` parcelas no mês `month` pelo valor
+  // `offer`. Compara a oferta com o quanto precisaria estar aplicado naquele
+  // mês para pagar essas parcelas no vencimento, e monta o plano completo:
+  // as parcelas mantidas mais a oferta, tudo trazido para hoje.
+  calculateAnticipation({
+    productValue,
+    installments,
+    annualRate,
+    count,
+    month,
+    offer,
+    isento = false,
+    noAto = false,
+  }) {
+    const monthlyRate = this.annualToMonthlyRate(annualRate)
+    const flows = fluxosDoParcelamento(
+      installments,
+      productValue / installments,
+      { noAto },
+    )
+    const kept = flows.slice(0, installments - count)
+    const anticipated = flows.slice(installments - count)
+
+    const needed = valorPresenteLiquido(anticipated, monthlyRate, {
+      isento,
+      mesBase: month,
+    })
+    // Fluxos medidos a partir do mês da antecipação
+    const fromMonth = anticipated.map((f) => ({
+      valor: f.valor,
+      mes: f.mes - month,
+    }))
+    const impliedRate = taxaImplicita(fromMonth, offer)
+    const netYieldRate = taxaImplicita(fromMonth, needed)
+
+    const planCost =
+      valorPresenteLiquido(kept, monthlyRate, { isento }) +
+      valorAplicarHoje(offer, monthlyRate, month, { isento })
+
+    return {
+      firstNumber: installments - count + 1,
+      lastNumber: installments,
+      offer,
+      needed,
+      worthIt: offer < needed,
+      savings: Math.abs(needed - offer),
+      impliedRate,
+      netYieldRate,
+      planCost,
     }
   },
 
@@ -214,142 +303,54 @@ const FinancialCalculator = {
 
   // Gerar texto de recomendação
   generateRecommendation(isCashBetter, savings, savingsPercent, installments) {
+    const value = Utils.formatCurrency(savings)
     if (isCashBetter) {
       if (savingsPercent > 10) {
-        return `Comprar à vista é muito mais vantajoso! Você economizará ${Utils.formatCurrency(
-          savings,
-        )} investindo a diferença na Selic durante ${pluralize(installments, 'mês', 'meses')}.`
+        return `Comprar à vista é muito mais vantajoso! Você economizará ${value} em relação a parcelar com o dinheiro aplicado durante ${pluralize(installments, 'mês', 'meses')}.`
       } else if (savingsPercent > 5) {
-        return `Comprar à vista é mais vantajoso. A economia de ${Utils.formatCurrency(
-          savings,
-        )} compensa o investimento na Selic.`
+        return `Comprar à vista é mais vantajoso. A economia de ${value} supera o rendimento líquido da aplicação.`
       } else {
-        return `Comprar à vista é ligeiramente melhor, mas a diferença é pequena (${Utils.formatCurrency(
-          savings,
-        )}). Considere sua disponibilidade de caixa.`
+        return `Comprar à vista é ligeiramente melhor, mas a diferença é pequena (${value}). Considere sua disponibilidade de caixa.`
       }
     } else {
       if (savingsPercent > 10) {
-        return `Parcelar é muito mais vantajoso! Você terá ${Utils.formatCurrency(
-          savings,
-        )} a mais investindo na Selic ao invés de pagar à vista.`
+        return `Parcelar é muito mais vantajoso! Você terá ${value} a mais mantendo o dinheiro aplicado, já descontado o IR, ao invés de pagar à vista.`
       } else if (savingsPercent > 5) {
-        return `Parcelar é mais vantajoso. Você ganha ${Utils.formatCurrency(
-          savings,
-        )} a mais mantendo o dinheiro investido.`
+        return `Parcelar é mais vantajoso. Você ganha ${value} a mais mantendo o dinheiro aplicado, já descontado o IR.`
       } else {
-        return `Parcelar é ligeiramente melhor, mas a diferença é pequena (${Utils.formatCurrency(
-          savings,
-        )}). Avalie sua preferência pessoal.`
+        return `Parcelar é ligeiramente melhor, mas a diferença é pequena (${value}). Avalie sua preferência pessoal.`
       }
     }
   },
 }
 
-// Gerenciamento da API Selic
-const SelicAPI = {
-  // Verificar se o cache é válido
-  isCacheValid() {
-    if (!selicCache.timestamp) return false
-    return Date.now() - selicCache.timestamp < CONFIG.CACHE_DURATION
+// CDI do Banco Central, com o fallback e o cache de js/financeiro.js
+const CdiAPI = {
+  // CDI anual em %: { rate, date } ou { rate, date, fallback: true }
+  async getCdiRate() {
+    const { valor, data, fallback } = await fetchSerieBCB(SERIES_BCB.CDI, {
+      fallback: CONFIG.FALLBACK_CDI_RATE,
+    })
+    return { rate: valor, date: data, ...(fallback && { fallback: true }) }
   },
 
-  // Buscar taxa Selic do cache ou API
-  async getSelicRate() {
-    if (this.isCacheValid()) {
-      return {
-        rate: selicCache.rate,
-        date: selicCache.date,
-        // Taxa de referência guardada depois de uma falha da API
-        ...(selicCache.fallback && { fallback: true }),
-      }
-    }
-
-    // Support for AbortController in older Node.js versions if needed for testing,
-    // though native in modern browsers
-    const controller =
-      typeof AbortController !== 'undefined'
-        ? new AbortController()
-        : { abort: () => {}, signal: undefined }
-    const timeoutId = setTimeout(() => controller.abort(), CONFIG.FETCH_TIMEOUT)
-
+  // Atualizar a linha de meta: "CDI 13,65% a.a. · Banco Central, 03/12/2026".
+  // Sem resposta da API, a taxa é a de referência, sem data.
+  async updateRateDisplay() {
     try {
-      const response = await fetch(CONFIG.API_SELIC_URL, {
-        signal: controller.signal,
-      })
+      elements.cdiRate.textContent = 'Carregando...'
+      elements.cdiDate.textContent = ''
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
+      const { rate, date, fallback } = await this.getCdiRate()
 
-      const data = await response.json()
-
-      if (!data || !Array.isArray(data) || data.length === 0) {
-        throw new Error('Dados inválidos recebidos da API')
-      }
-
-      const latestData = data[0]
-      const rate = parseFloat(latestData.valor)
-      const date = latestData.data
-
-      if (isNaN(rate)) {
-        throw new Error('Taxa Selic inválida recebida da API')
-      }
-
-      // Atualizar cache
-      selicCache = {
-        rate: rate,
-        date: date,
-        timestamp: Date.now(),
-      }
-
-      return { rate, date }
-    } catch (error) {
-      console.warn('Erro ao buscar taxa Selic:', error.message)
-
-      // Usar taxa de fallback com data atual formatada corretamente
-      const today = new Date()
-      const fallbackDate = `${today.getDate().toString().padStart(2, '0')}/${(
-        today.getMonth() + 1
-      )
-        .toString()
-        .padStart(2, '0')}/${today.getFullYear()}`
-
-      selicCache = {
-        rate: CONFIG.FALLBACK_SELIC_RATE,
-        date: fallbackDate,
-        timestamp: Date.now(),
-        fallback: true,
-      }
-
-      return {
-        rate: CONFIG.FALLBACK_SELIC_RATE,
-        date: fallbackDate,
-        fallback: true,
-      }
-    } finally {
-      clearTimeout(timeoutId)
-    }
-  },
-
-  // Atualizar display da taxa Selic
-  async updateSelicDisplay() {
-    try {
-      elements.selicRate.textContent = 'Carregando...'
-      elements.selicDate.textContent = ''
-
-      const { rate, date, fallback } = await this.getSelicRate()
-
-      elements.selicRate.textContent = `${Utils.formatPercent(rate)} a.a.`
-      // Linha de meta: "Selic 15,00% a.a. · Banco Central, 03/12/2026".
-      // Sem resposta da API, a taxa é a de referência, sem data.
-      elements.selicDate.textContent = fallback
+      elements.cdiRate.textContent = `${Utils.formatPercent(rate)} a.a.`
+      elements.cdiDate.textContent = fallback
         ? 'Taxa de referência'
         : `Banco Central, ${date}`
     } catch (error) {
-      console.error('Erro ao atualizar display da Selic:', error)
-      elements.selicRate.textContent = `${Utils.formatPercent(CONFIG.FALLBACK_SELIC_RATE)} a.a.`
-      elements.selicDate.textContent = 'Taxa de referência'
+      console.error('Erro ao atualizar display do CDI:', error)
+      elements.cdiRate.textContent = `${Utils.formatPercent(CONFIG.FALLBACK_CDI_RATE)} a.a.`
+      elements.cdiDate.textContent = 'Taxa de referência'
     }
   },
 }
@@ -358,9 +359,9 @@ const SelicAPI = {
 const SimulationController = {
   // Inicializar aplicação
   async init() {
-    await SelicAPI.updateSelicDisplay()
     this.bindEvents()
     this.setupFormValidation()
+    await CdiAPI.updateRateDisplay()
   },
 
   // Configurar eventos
@@ -379,49 +380,92 @@ const SimulationController = {
         input.addEventListener('input', this.validateInput.bind(this))
       },
     )
+
+    elements.form
+      .querySelectorAll('.choice button')
+      .forEach((button) =>
+        button.addEventListener('click', () => this.selectChoice(button)),
+      )
+  },
+
+  // Marcar um botão de um grupo .choice e guardar a opção no estado
+  selectChoice(button) {
+    button.parentElement.querySelectorAll('button').forEach((other) => {
+      other.setAttribute('aria-pressed', String(other === button))
+    })
+
+    if (button.dataset.investment) {
+      const previous = state.investment
+      state.investment = button.dataset.investment
+      // Troca o percentual só se ele ainda for o padrão da opção anterior
+      const current = parseLocaleNumber(elements.cdiPercent.value)
+      if (
+        previous !== state.investment &&
+        (!current || current === CONFIG.DEFAULT_CDI_PERCENT[previous])
+      ) {
+        elements.cdiPercent.value = String(
+          CONFIG.DEFAULT_CDI_PERCENT[state.investment],
+        )
+      }
+    }
+    if (button.dataset.first) {
+      state.firstInstallment = button.dataset.first
+    }
+
+    // Com um resultado na tela, refaz a conta com a nova opção
+    if (
+      elements.results.style.display === 'block' &&
+      !this.getValidationError()
+    ) {
+      this.performSimulation({ scroll: false })
+    }
   },
 
   // Configurar validação do formulário
   setupFormValidation() {
     // Aplicar máscara monetária nos campos de valor
-    ;[elements.productValue, elements.cashValue].forEach((input) => {
-      // Formatar valor inicial se houver
-      if (input.value) {
-        Utils.applyCurrencyMask(input)
-      }
-
-      // Aplicar máscara durante digitação
-      input.addEventListener('input', (e) => {
-        Utils.applyCurrencyMask(e.target)
-      })
-
-      // Remover formatação ao focar para facilitar edição
-      input.addEventListener('focus', (e) => {
-        const numericValue = Utils.getNumericValue(e.target)
-        if (numericValue > 0) {
-          e.target.value = numericValue.toFixed(2).replace('.', ',')
+    ;[elements.productValue, elements.cashValue, elements.anticipateOffer]
+      .filter(Boolean)
+      .forEach((input) => {
+        // Formatar valor inicial se houver
+        if (input.value) {
+          Utils.applyCurrencyMask(input)
         }
+
+        // Aplicar máscara durante digitação
+        input.addEventListener('input', (e) => {
+          Utils.applyCurrencyMask(e.target)
+        })
+
+        // Remover formatação ao focar para facilitar edição
+        input.addEventListener('focus', (e) => {
+          const numericValue = Utils.getNumericValue(e.target)
+          if (numericValue > 0) {
+            e.target.value = numericValue.toFixed(2).replace('.', ',')
+          }
+        })
+
+        // Reaplicar formatação ao sair do foco
+        input.addEventListener('blur', (e) => {
+          const numericValue = Utils.parseCurrencyInput(e.target.value)
+          if (numericValue > 0) {
+            e.target.value = Utils.formatAmountInput(numericValue)
+          }
+        })
       })
 
-      // Reaplicar formatação ao sair do foco
-      input.addEventListener('blur', (e) => {
-        const numericValue = Utils.parseCurrencyInput(e.target.value)
-        if (numericValue > 0) {
-          e.target.value = Utils.formatAmountInput(numericValue)
-        }
+    // Campos inteiros: só dígitos, até o máximo de parcelas
+    ;[elements.installments, elements.anticipateCount, elements.anticipateMonth]
+      .filter(Boolean)
+      .forEach((input) => {
+        input.addEventListener('input', (e) => {
+          let value = parseInt(e.target.value.replace(/\D/g, ''))
+          if (isNaN(value)) value = ''
+          else if (value > CONFIG.MAX_INSTALLMENTS)
+            value = CONFIG.MAX_INSTALLMENTS
+          e.target.value = value
+        })
       })
-    })
-
-    // Limitar parcelas
-    elements.installments.addEventListener('input', (e) => {
-      let value = e.target.value.replace(/\D/g, '') // Apenas números
-      value = parseInt(value) || ''
-
-      if (value > CONFIG.MAX_INSTALLMENTS) value = CONFIG.MAX_INSTALLMENTS
-      if (value < 0) value = ''
-
-      e.target.value = value
-    })
   },
 
   // Tratar mudança no valor do produto
@@ -486,6 +530,29 @@ const SimulationController = {
     return true
   },
 
+  // Opções lidas do formulário: aplicação, primeira parcela e antecipação.
+  // anticipation fica null quando os campos dela estão vazios.
+  readOptions() {
+    const isento = state.investment === 'isento'
+    const noAto = state.firstInstallment === '0'
+    const cdiPercent = elements.cdiPercent
+      ? parseLocaleNumber(elements.cdiPercent.value)
+      : CONFIG.DEFAULT_CDI_PERCENT[state.investment]
+
+    const countText = elements.anticipateCount?.value ?? ''
+    const offerText = elements.anticipateOffer?.value ?? ''
+    const anticipation =
+      countText === '' && offerText === ''
+        ? null
+        : {
+            count: parseInt(countText),
+            month: parseInt(elements.anticipateMonth?.value) || 0,
+            offer: Utils.parseCurrencyInput(offerText),
+          }
+
+    return { isento, noAto, cdiPercent, anticipation }
+  },
+
   // Mensagem do primeiro problema do formulário, ou null se estiver válido
   getValidationError() {
     const productValue = Utils.getNumericValue(elements.productValue)
@@ -518,11 +585,33 @@ const SimulationController = {
       return 'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.'
     }
 
+    const { noAto, cdiPercent, anticipation } = this.readOptions()
+
+    if (!(cdiPercent > 0) || cdiPercent > CONFIG.MAX_CDI_PERCENT) {
+      return `Informe a rentabilidade da aplicação entre 1% e ${CONFIG.MAX_CDI_PERCENT}% do CDI.`
+    }
+
+    if (anticipation) {
+      const { count, month, offer } = anticipation
+      if (!count || count < 1 || count > installments) {
+        return `Para antecipar, informe de 1 a ${installments} parcelas.`
+      }
+      // Mês da primeira parcela antecipada: as parcelas vencem nos meses
+      // 1..n (ou 0..n−1 no ato), e as antecipadas são as últimas.
+      const firstMonth = installments - count + (noAto ? 0 : 1)
+      if (month >= firstMonth) {
+        return 'Só dá para antecipar parcelas que vencem depois do mês da antecipação.'
+      }
+      if (!Utils.isValidPositiveNumber(offer)) {
+        return 'Informe o valor com desconto que o app ofereceu para antecipar.'
+      }
+    }
+
     return null
   },
 
   // Realizar simulação
-  async performSimulation() {
+  async performSimulation({ scroll = true } = {}) {
     try {
       // Mostrar loading
       elements.form.classList.add('loading')
@@ -531,23 +620,29 @@ const SimulationController = {
       const productValue = Utils.getNumericValue(elements.productValue)
       const cashValue = Utils.getNumericValue(elements.cashValue)
       const installments = parseInt(elements.installments.value)
+      const options = this.readOptions()
 
-      // Obter taxa Selic atual
-      const { rate: selicRate } = await SelicAPI.getSelicRate()
+      // CDI atual e taxa da aplicação
+      const { rate: cdiRate } = await CdiAPI.getCdiRate()
+      const annualRate = FinancialCalculator.applicationAnnualRate(
+        cdiRate,
+        options.cdiPercent,
+      )
 
       // Calcular cenários
       const cashResult = FinancialCalculator.calculateCashCost(
         cashValue,
         productValue,
-        selicRate,
+        annualRate,
         installments,
       )
 
       const installmentResult = FinancialCalculator.calculateInstallmentCost(
         productValue,
         cashValue,
-        selicRate,
+        annualRate,
         installments,
+        options,
       )
 
       // Comparar opções
@@ -558,14 +653,26 @@ const SimulationController = {
         installments,
       )
 
+      const anticipationResult = options.anticipation
+        ? FinancialCalculator.calculateAnticipation({
+            productValue,
+            installments,
+            annualRate,
+            ...options.anticipation,
+            isento: options.isento,
+            noAto: options.noAto,
+          })
+        : null
+
       // Exibir resultados
-      this.displayResults(
-        cashResult,
-        installmentResult,
-        comparison,
-        selicRate,
+      this.displayResults(cashResult, installmentResult, comparison, {
+        ...options,
+        cdiRate,
         installments,
-      )
+        anticipation: anticipationResult,
+        anticipationMonth: options.anticipation?.month ?? 0,
+        scroll,
+      })
     } catch (error) {
       Utils.showError('Erro ao realizar simulação. Tente novamente.')
       console.error('Erro na simulação:', error)
@@ -575,31 +682,47 @@ const SimulationController = {
   },
 
   // Exibir resultados da simulação
-  displayResults(
-    cashResult,
-    installmentResult,
-    comparison,
-    selicRate,
-    installments,
-  ) {
-    // Preencher valores do pagamento à vista
-    elements.cashPayment.textContent = Utils.formatCurrency(
-      cashResult.cashPayment,
-    )
-    elements.cashTotalCost.textContent = Utils.formatCurrency(
-      cashResult.effectiveCost,
-    )
+  displayResults(cashResult, installmentResult, comparison, context) {
+    const { cdiRate, installments, isento, noAto, cdiPercent } = context
+    const money = Utils.formatCurrency
 
-    // Preencher valores do parcelamento
-    elements.installmentValue.textContent = Utils.formatCurrency(
+    // Comparativo
+    elements.cashPayment.textContent = money(cashResult.cashPayment)
+    elements.cashTotalCost.textContent = money(cashResult.effectiveCost)
+    elements.installmentValue.textContent = money(
       installmentResult.installmentValue,
     )
-    elements.installmentTotal.textContent = Utils.formatCurrency(
-      installmentResult.totalCost,
-    )
-    elements.installmentTotalCost.textContent = Utils.formatCurrency(
+    if (elements.installmentCount) {
+      elements.installmentCount.textContent = pluralize(
+        installments,
+        'vez',
+        'vezes',
+      )
+    }
+    elements.installmentTotal.textContent = money(installmentResult.totalCost)
+    elements.installmentTotalCost.textContent = money(
       installmentResult.effectiveCost,
     )
+    if (elements.installmentGrossCost) {
+      elements.installmentGrossCost.textContent = money(
+        installmentResult.effectiveCostGross,
+      )
+    }
+    // Numa aplicação isenta, o custo sem IR é o próprio custo: a linha sai
+    if (elements.grossCostRow) elements.grossCostRow.hidden = isento
+    if (elements.netReturn) {
+      elements.netReturn.textContent = money(installmentResult.netReturn)
+    }
+    if (elements.irPaid) {
+      elements.irPaid.textContent = isento
+        ? 'aplicação isenta'
+        : `IR de ${money(installmentResult.incomeTax)}`
+    }
+    if (elements.costNote) {
+      elements.costNote.textContent = noAto
+        ? '1ª parcela no ato'
+        : '1ª parcela em 30 dias'
+    }
 
     // Preencher recomendação
     elements.recommendationTitle.textContent = comparison.isCashBetter
@@ -608,27 +731,34 @@ const SimulationController = {
 
     elements.recommendationText.textContent = comparison.recommendation
 
-    // Preencher economia/diferença
     // Manchete: a diferença em R$ a favor da opção vencedora
     elements.savingsLabel.textContent = comparison.isCashBetter
-      ? 'Economia sobre o parcelado em valor presente:'
-      : 'Vantagem do parcelamento em valor presente:'
-    setFitText(elements.savingsValue, Utils.formatCurrency(comparison.savings))
+      ? 'Economia sobre o custo hoje do parcelado:'
+      : 'Vantagem do parcelado sobre o preço à vista:'
+    setFitText(elements.savingsValue, money(comparison.savings))
     elements.savingsPercent.textContent = Utils.formatPercent(
       comparison.savingsPercent,
     )
 
-    // Preencher detalhes
-    elements.monthlySelicRate.textContent = Utils.formatPercent(
+    // Base do cálculo
+    if (elements.applicationRate) {
+      const annual = FinancialCalculator.applicationAnnualRate(
+        cdiRate,
+        cdiPercent,
+      )
+      elements.applicationRate.textContent = `${formatNumber(cdiPercent, cdiPercent % 1 ? 2 : 0)}% do CDI de ${Utils.formatPercent(cdiRate)} a.a. ${isento ? 'isento de IR' : 'com IR regressivo'}: ${Utils.formatPercent(annual)} a.a.`
+    }
+    elements.monthlyRate.textContent = Utils.formatPercent(
       cashResult.monthlyRate * 100,
       4,
     )
     elements.investmentPeriod.textContent = pluralize(
-      installments,
+      noAto ? installments - 1 : installments,
       'mês',
       'meses',
     )
-    elements.grossReturn.textContent = 'Parcelas descontadas pela Selic'
+
+    this.displayAnticipation(context.anticipation, cashResult, context)
 
     // Marca a opção vencedora. classList preserva as outras classes do
     // elemento (.result__head), que o className sobrescrevia.
@@ -652,7 +782,7 @@ const SimulationController = {
     // animação para quem pediu menos movimento. Em duas colunas ele já está
     // à vista, ao lado do formulário.
     const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-    if (singleColumn !== false) {
+    if (context.scroll !== false && singleColumn !== false) {
       const reduceMotion = window.matchMedia?.(
         '(prefers-reduced-motion: reduce)',
       ).matches
@@ -662,6 +792,44 @@ const SimulationController = {
       })
     }
   },
+
+  // Bloco da antecipação: oferta, valor que paga no vencimento, taxas e
+  // o plano completo contra o à vista. Some quando não há antecipação.
+  displayAnticipation(result, cashResult, { anticipationMonth }) {
+    if (!elements.anticipationResult) return
+    elements.anticipationResult.hidden = !result
+    if (!result) return
+
+    const money = Utils.formatCurrency
+    const rate = (r) => `${Utils.formatPercent(r * 100)} a.m.`
+    const range =
+      result.firstNumber === result.lastNumber
+        ? `parcela ${result.lastNumber}`
+        : `parcelas ${result.firstNumber} a ${result.lastNumber}`
+    const when =
+      anticipationMonth === 0
+        ? 'hoje'
+        : `daqui a ${pluralize(anticipationMonth, 'mês', 'meses')}`
+
+    elements.anticipationCaption.textContent = `Antecipação, ${range}`
+    elements.anticipationOffer.textContent = money(result.offer)
+    elements.anticipationOfferNote.textContent = `pago ${when}`
+    elements.anticipationNeeded.textContent = money(result.needed)
+    elements.anticipationNeededNote.textContent = `aplicado ${when}`
+    elements.anticipationRate.textContent = rate(result.impliedRate)
+    elements.anticipationYield.textContent = rate(result.netYieldRate)
+    elements.planCost.textContent = money(result.planCost)
+
+    const planDiff = result.planCost - cashResult.effectiveCost
+    elements.planNote.textContent =
+      Math.abs(planDiff) < 0.005
+        ? 'igual ao à vista'
+        : `${money(Math.abs(planDiff))} ${planDiff > 0 ? 'acima' : 'abaixo'} do à vista`
+
+    elements.anticipationVerdict.textContent = result.worthIt
+      ? `Antecipar vale a pena: o desconto equivale a ${rate(result.impliedRate)}, mais que os ${rate(result.netYieldRate)} líquidos da aplicação. A oferta custa ${money(result.savings)} a menos que deixar o dinheiro aplicado.`
+      : `Melhor manter as parcelas: o desconto equivale a ${rate(result.impliedRate)}, menos que os ${rate(result.netYieldRate)} líquidos da aplicação. Aplicado, ${money(result.needed)} pagam essas parcelas, ${money(result.savings)} a menos que a oferta.`
+  },
 }
 
 // Event listeners para quando o DOM estiver carregado
@@ -669,10 +837,10 @@ document.addEventListener('DOMContentLoaded', () => {
   SimulationController.init()
 })
 
-// Atualizar taxa Selic periodicamente (a cada 30 minutos)
+// Atualizar o CDI periodicamente (a cada 30 minutos)
 setInterval(
   () => {
-    SelicAPI.updateSelicDisplay()
+    CdiAPI.updateRateDisplay()
   },
   30 * 60 * 1000,
 )
@@ -681,7 +849,7 @@ setInterval(
 if (typeof window !== 'undefined') {
   window.SimulacaoFinanceira = {
     FinancialCalculator,
-    SelicAPI,
+    CdiAPI,
     Utils,
   }
 }
@@ -690,10 +858,11 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     FinancialCalculator,
-    SelicAPI,
+    CdiAPI,
     Utils,
     SimulationController,
     CONFIG,
+    state,
     elements,
   }
 }
