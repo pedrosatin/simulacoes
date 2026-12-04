@@ -136,9 +136,9 @@ const Format = {
     const years = Math.floor(rounded / 12)
     const rest = rounded % 12
     const parts = []
-    if (years > 0) parts.push(`${years} ${years === 1 ? 'ano' : 'anos'}`)
-    if (rest > 0) parts.push(`${rest} ${rest === 1 ? 'mês' : 'meses'}`)
-    return parts.length ? parts.join(' e ') : '0 meses'
+    if (years > 0) parts.push(pluralize(years, 'ano', 'anos'))
+    if (rest > 0) parts.push(pluralize(rest, 'mês', 'meses'))
+    return parts.length ? parts.join(' e ') : pluralize(0, 'mês', 'meses')
   },
 }
 
@@ -418,7 +418,7 @@ class JurosCompostosCalculadora {
     this.setText('aposRendaGerada', Format.currency(rendaGerada))
     this.setText(
       'aposResumo',
-      `Em ${anos} ${anos === 1 ? 'ano' : 'anos'} você acumula ` +
+      `Em ${pluralize(anos, 'ano', 'anos')} você acumula ` +
         `${Format.currency(patrimonio)}, gerando ` +
         `${Format.currency(rendaGerada)}/mês de renda passiva.`,
     )

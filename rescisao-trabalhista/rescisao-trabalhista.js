@@ -572,8 +572,8 @@ function displayResults(verbas, periodo, dados) {
   )
 
   // Atualiza período trabalhado
-  const periodoTexto = `${periodo.anos} ano(s), ${periodo.meses} mês(es) e ${periodo.dias} dia(s)`
-  document.getElementById('periodoTrabalhado').textContent = periodoTexto
+  document.getElementById('periodoTrabalhado').textContent =
+    formatWorkPeriod(periodo)
 
   // Atualiza observações específicas do tipo de rescisão
   updateObservations(dados)
@@ -641,10 +641,28 @@ function updateObservations(dados) {
 
   // Observação sobre férias vencidas
   if (dados.feriasVencidas > 0) {
-    addObservation(
-      `Consideradas ${dados.feriasVencidas.toFixed(1)} período(s) de férias vencidas`,
-    )
+    addObservation(formatVacationDueNote(dados.feriasVencidas))
   }
+}
+
+/**
+ * Período trabalhado por extenso, com singular e plural certos:
+ * "1 ano, 0 meses e 1 dia".
+ */
+function formatWorkPeriod(periodo) {
+  return `${pluralize(periodo.anos, 'ano', 'anos')}, ${pluralize(
+    periodo.meses,
+    'mês',
+    'meses',
+  )} e ${pluralize(periodo.dias, 'dia', 'dias')}`
+}
+
+/** Observação das férias vencidas: "Considerados 1,5 períodos de férias vencidas". */
+function formatVacationDueNote(periodos) {
+  const quantidade = formatNumber(periodos, Number.isInteger(periodos) ? 0 : 1)
+  return periodos === 1
+    ? `Considerado ${quantidade} período de férias vencidas`
+    : `Considerados ${quantidade} períodos de férias vencidas`
 }
 
 /**
@@ -705,6 +723,8 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateRemainingDays,
     calculateRescisionBenefits,
     validateDates,
+    formatWorkPeriod,
+    formatVacationDueNote,
     CONSTANTS,
   }
 }

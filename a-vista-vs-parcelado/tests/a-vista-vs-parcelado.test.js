@@ -142,6 +142,12 @@ describe('FinancialCalculator', () => {
       expect(generateRecommendation(true, savings, 11, 12)).toBe(expectedText)
     })
 
+    it('should use the singular for a single installment', () => {
+      expect(generateRecommendation(true, 500, 11, 1)).toContain(
+        'durante 1 mês.',
+      )
+    })
+
     it('should return correct recommendation when cash is better and 5% < savings <= 10%', () => {
       const savings = 300
       const expectedText = `Comprar à vista é mais vantajoso. A economia de ${Utils.formatCurrency(savings)} compensa o investimento na Selic.`
@@ -650,7 +656,7 @@ describe('SelicAPI', () => {
       await updatePromise
 
       expect(document.getElementById('selicRate').textContent).toBe(
-        '10.50% a.a.',
+        '10,50% a.a.',
       )
       // updateSelicDisplay does not set selicDate on success
       expect(document.getElementById('selicDate').textContent).toBe('')
@@ -677,7 +683,7 @@ describe('SelicAPI', () => {
       )
 
       expect(document.getElementById('selicRate').textContent).toBe(
-        '15.00% a.a.',
+        '15,00% a.a.',
       )
       expect(document.getElementById('selicDate').textContent).toBe(
         'Taxa de referência',

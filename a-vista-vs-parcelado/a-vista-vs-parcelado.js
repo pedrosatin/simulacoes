@@ -70,7 +70,7 @@ const Utils = {
 
   // Formatar porcentagem
   formatPercent(value, decimals = 2) {
-    return `${value.toFixed(decimals)}%`
+    return formatPercent(value, decimals)
   },
 
   // Formatar data
@@ -208,7 +208,7 @@ const FinancialCalculator = {
       if (savingsPercent > 10) {
         return `Comprar à vista é muito mais vantajoso! Você economizará ${Utils.formatCurrency(
           savings,
-        )} investindo a diferença na Selic durante ${installments} meses.`
+        )} investindo a diferença na Selic durante ${pluralize(installments, 'mês', 'meses')}.`
       } else if (savingsPercent > 5) {
         return `Comprar à vista é mais vantajoso. A economia de ${Utils.formatCurrency(
           savings,
@@ -326,10 +326,10 @@ const SelicAPI = {
 
       const { rate } = await this.getSelicRate()
 
-      elements.selicRate.textContent = `${rate.toFixed(2)}% a.a.`
+      elements.selicRate.textContent = `${Utils.formatPercent(rate)} a.a.`
     } catch (error) {
       console.error('Erro ao atualizar display da Selic:', error)
-      elements.selicRate.textContent = `${CONFIG.FALLBACK_SELIC_RATE.toFixed(2)}% a.a.`
+      elements.selicRate.textContent = `${Utils.formatPercent(CONFIG.FALLBACK_SELIC_RATE)} a.a.`
       elements.selicDate.textContent = 'Taxa de referência'
     }
   },
@@ -598,7 +598,11 @@ const SimulationController = {
       cashResult.monthlyRate * 100,
       4,
     )
-    elements.investmentPeriod.textContent = `${installments} meses`
+    elements.investmentPeriod.textContent = pluralize(
+      installments,
+      'mês',
+      'meses',
+    )
     elements.grossReturn.textContent = 'Desconto das parcelas pela taxa Selic'
 
     // Aplicar classes CSS para estilo

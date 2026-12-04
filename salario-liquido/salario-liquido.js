@@ -254,14 +254,14 @@ document.addEventListener('DOMContentLoaded', function () {
       results.inss.value,
     )
     document.getElementById('inssRate').textContent =
-      `(${(results.inss.rate * 100).toFixed(1)}%)`
+      `(${formatPercent(results.inss.rate * 100, 1)})`
 
     document.getElementById('irrfDeduction').textContent = formatCurrency(
       results.irrf.value,
     )
     document.getElementById('irrfRate').textContent =
       results.irrf.rate > 0
-        ? `(${(results.irrf.rate * 100).toFixed(1)}%)`
+        ? `(${formatPercent(results.irrf.rate * 100, 1)})`
         : '(isento)'
 
     // Descontos opcionais
