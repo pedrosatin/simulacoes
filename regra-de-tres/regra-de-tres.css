@@ -1,558 +1,125 @@
-/* Estilos específicos para Calculadora de Regra de Três e Porcentagens */
+/* Regra de três: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. Os blocos .c-* são genéricos e
+   candidatos a subir para o global.css. */
 
-/* ==========================================================================
-   Navegação por Abas
-   ========================================================================== */
-
-.tabs-container {
-  display: flex;
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
-  border: 1px solid #333;
-  border-radius: 12px;
-  padding: 6px;
-  margin-bottom: 30px;
-  overflow-x: auto;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+/* Abas logo abaixo do cabeçalho; no celular o controle rola na horizontal
+   (overflow-x do .segmented) em vez de quebrar. */
+.c-tabs {
+  max-width: 40rem;
+  margin-top: var(--space-8);
 }
 
-.tab-button {
-  flex: 1;
-  min-width: 140px;
-  padding: 12px 16px;
-  background: transparent;
-  color: #a0a0a0;
-  border: none;
-  border-radius: 8px;
-  font-weight: 500;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition:
-    color var(--duration-state) ease,
-    background-color var(--duration-state) ease,
-    box-shadow var(--duration-state) ease,
-    transform var(--duration-press) var(--ease-out);
-  white-space: nowrap;
+.c-intro {
+  margin-bottom: var(--space-5);
+  color: var(--color-text-muted);
 }
 
-.tab-button:active {
-  transform: scale(var(--press-scale));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tab-button:hover {
-    background: rgba(102, 126, 234, 0.1);
-    color: #ffffff;
-  }
-}
-
-.tab-button.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-}
-
-.tab-content {
-  display: none;
-}
-
-.tab-content.active {
-  display: block;
-}
-
-/* ==========================================================================
-   Seção da Calculadora
-   ========================================================================== */
-
-.calculator-section {
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
-  border: 1px solid #333;
-  border-radius: 12px;
-  padding: 30px;
-  margin-bottom: 30px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-}
-
-.calculator-section h2 {
-  color: #667eea;
-  margin-bottom: 15px;
-  font-size: 1.5rem;
-  text-align: center;
-}
-
-.section-description {
-  color: #a0a0a0;
-  text-align: center;
-  margin-bottom: 30px;
-  font-size: 1.1rem;
-  line-height: 1.6;
-}
-
-/* ==========================================================================
-   Regra de Três Visual
-   ========================================================================== */
-
-.regra-tres-visual {
-  background: rgba(102, 126, 234, 0.05);
-  border: 1px solid rgba(102, 126, 234, 0.2);
-  border-radius: 12px;
-  padding: 30px;
-  margin: 30px 0;
-}
-
-/* minmax(0, 1fr): sem isso a largura mínima dos inputs vence a coluna e o
-   bloco vaza do card em telas de 320px. */
-.proporcao {
+/* --- Proporção: A está para B / assim como / C está para X -----------
+   Três colunas por linha (campo, "está para", campo) que cabem a 320px:
+   os campos dividem o espaço e o conectivo fica com a largura do texto. */
+.c-proportion__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 30px;
-  align-items: center;
+  gap: var(--space-3);
+  align-items: end;
 }
 
-.proporcao-lado {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
+.c-proportion__op,
+.c-proportion__as {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
-.proporcao-lado label {
-  font-weight: 600;
-  color: #667eea;
-  font-size: 1.1rem;
-  margin-bottom: 5px;
-}
-
-.proporcao-lado input {
-  padding: 15px;
-  border-radius: 8px;
-  border: 1px solid #333;
-  background: #1a1a1a;
-  color: #ffffff;
-  font-size: 1.1rem;
-  text-align: center;
-  transition:
-    border-color var(--duration-state) ease,
-    box-shadow var(--duration-state) ease;
-}
-
-.proporcao-lado input:focus {
-  outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-}
-
-.proporcao-lado input.resultado {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-color: #667eea;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.proporcao-lado input.resultado::placeholder {
-  color: #ffffff;
-  opacity: 0.8;
-}
-
-.proporcao-separator {
-  font-size: 0.9rem;
-  color: #a0a0a0;
-  text-align: center;
-  font-style: italic;
-  margin: 5px 0;
-}
-
-.proporcao-centro {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.equals {
-  font-size: 2rem;
-  font-weight: bold;
-  color: #667eea;
-  background: rgba(102, 126, 234, 0.1);
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
+.c-proportion__op {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border: 2px solid rgba(102, 126, 234, 0.3);
+  height: var(--control-height);
 }
 
-/* ==========================================================================
-   Cálculos de Porcentagem
-   ========================================================================== */
-
-.porcentagem-opcoes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 30px;
-  margin: 30px 0;
+.c-proportion__as {
+  margin-block: var(--space-4);
 }
 
-.opcao-card {
-  padding: 30px;
+.c-proportion + .field__hint {
+  margin-top: var(--space-5);
 }
 
-.opcao-card h3 {
-  color: #667eea;
-  margin-bottom: 20px;
-  font-size: 1.3rem;
-  text-align: center;
+/* Campo só de leitura que mostra um resultado (X). */
+.c-input--output {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-rule);
 }
 
-.input-group {
-  margin-bottom: 20px;
+.c-input--output input {
+  font-weight: var(--weight-semibold);
 }
 
-.input-group label {
-  display: block;
-  margin-bottom: 8px;
-  font-weight: 600;
-  color: #ffffff;
-  font-size: 1rem;
+/* --- Duas calculadoras na mesma aba, cada uma com título ------------- */
+.c-calc-title {
+  margin-top: var(--space-8);
+  font-size: var(--text-md);
 }
 
-.input-group input {
-  width: 100%;
-  padding: 15px;
-  border-radius: 8px;
-  border: 1px solid #333;
-  background: #1a1a1a;
-  color: #ffffff;
-  font-size: 1.1rem;
-  transition:
-    border-color var(--duration-state) ease,
-    box-shadow var(--duration-state) ease;
+.c-calc-title--next {
+  margin-top: var(--space-12);
+  padding-top: var(--space-8);
+  border-top: var(--border-1) solid var(--color-rule);
 }
 
-.input-group input:focus {
-  outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+.c-calc--tight {
+  margin-top: var(--space-5);
 }
 
-.input-with-toggle {
-  display: flex;
-  gap: 15px;
-  align-items: flex-end;
+/* --- Escolha entre duas opções (botões com aria-pressed) ------------
+   <div class="c-choice" role="group">
+     <button type="button" class="toggle-btn active" aria-pressed="true">…
+   Mesma aparência do .segmented, para botões que não são abas. */
+.c-choice {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface-sunken);
+  border: var(--border-1) solid var(--color-rule);
+  border-radius: var(--radius-md);
 }
 
-.input-with-toggle input {
-  flex: 1;
-}
-
-.toggle-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.toggle-btn {
-  padding: 15px 20px;
-  border: 1px solid #333;
-  background: #1a1a1a;
-  color: #a0a0a0;
-  border-radius: 8px;
+.c-choice button {
+  min-height: 2.75rem;
+  padding-inline: var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition:
-    color var(--duration-state) ease,
-    border-color var(--duration-state) ease,
-    transform var(--duration-press) var(--ease-out);
-  font-size: 0.9rem;
-  font-weight: 500;
 }
 
-.toggle-btn:active {
-  transform: scale(var(--press-scale));
+.c-choice button[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-rule);
+}
+
+.c-choice button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .toggle-btn:hover {
-    border-color: #667eea;
-    color: #ffffff;
+  .c-choice button:hover {
+    color: var(--color-text);
   }
 }
 
-.toggle-btn.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-color: #667eea;
-  color: #ffffff;
+.c-examples {
+  margin-top: var(--space-12);
 }
 
-.resultado-card {
-  container-type: inline-size;
-  background: rgba(102, 126, 234, 0.1);
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  border-radius: 12px;
-  padding: 25px;
-  text-align: center;
-  margin-top: 20px;
+.c-examples ul {
+  margin-top: var(--space-3);
 }
 
-.resultado-label {
-  display: block;
-  font-size: 0.9rem;
-  color: #a0a0a0;
-  margin-bottom: 10px;
-}
-
-.resultado-valor {
-  --fit-max: 2rem;
-  font-weight: bold;
-  color: #667eea;
-}
-
-.resultado-detalhado {
-  background: rgba(102, 126, 234, 0.1);
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  border-radius: 12px;
-  padding: 25px;
-  margin-top: 20px;
-}
-
-.resultado-linha {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.resultado-linha:last-child {
-  border-bottom: none;
-}
-
-.resultado-linha.total {
-  font-weight: bold;
-  font-size: 1.2rem;
-  color: #667eea;
-  border-top: 2px solid rgba(102, 126, 234, 0.3);
-  margin-top: 10px;
-  padding-top: 15px;
-}
-
-/* ==========================================================================
-   Que % é de
-   ========================================================================== */
-
-.input-group-horizontal {
-  display: flex;
-  align-items: flex-end;
-  gap: 20px;
-  background: rgba(102, 126, 234, 0.05);
-  border: 1px solid rgba(102, 126, 234, 0.2);
-  border-radius: 12px;
-  padding: 30px;
-  margin-bottom: 30px;
-}
-
-.input-group-horizontal .input-group {
-  margin-bottom: 0;
-  flex: 1;
-}
-
-.operador {
-  color: #667eea;
-  font-weight: bold;
-  font-size: 1.1rem;
-  white-space: nowrap;
-  background: rgba(102, 126, 234, 0.1);
-  padding: 15px 20px;
-  border-radius: 8px;
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  margin-bottom: 0;
-  align-self: flex-end;
-  height: fit-content;
-}
-
-.resultado-proporcao {
-  text-align: center;
-  margin: 30px 0;
-}
-
-.resultado-principal {
-  container-type: inline-size;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16px;
-  padding: 40px;
-  margin-bottom: 20px;
-  box-shadow: 0 8px 30px rgba(102, 126, 234, 0.3);
-}
-
-/* Filho direto: o seletor descendente pegava também o <span> da explicação,
-   que herdava os 3.5rem do número. */
-.resultado-principal > span {
-  --fit-max: 3.5rem;
-  font-weight: bold;
-  color: #ffffff;
-  display: block;
-}
-
-.resultado-explicacao {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 1.2rem;
-  margin-top: 15px;
-  font-style: italic;
-}
-
-.exemplos-praticos {
-  background: rgba(102, 126, 234, 0.05);
-  border: 1px solid rgba(102, 126, 234, 0.2);
-  border-radius: 12px;
-  padding: 25px;
-  margin-top: 30px;
-}
-
-.exemplos-praticos h3 {
-  color: #667eea;
-  margin-bottom: 20px;
-  font-size: 1.3rem;
-}
-
-.exemplos-praticos ul {
-  list-style: none;
-  padding: 0;
-}
-
-.exemplos-praticos li {
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e0e0e0;
-  line-height: 1.6;
-}
-
-.exemplos-praticos li:last-child {
-  border-bottom: none;
-}
-
-.exemplos-praticos strong {
-  color: #667eea;
-}
-
-/* ==========================================================================
-   Seção de Informações
-   ========================================================================== */
-
-.calculation-info {
-  background: rgba(102, 126, 234, 0.05);
-  border: 1px solid rgba(102, 126, 234, 0.2);
-  border-radius: 12px;
-  padding: 25px;
-  margin-top: 30px;
-}
-
-.calculation-info h3 {
-  color: #667eea;
-  margin-bottom: 15px;
-  font-size: 1.3rem;
-}
-
-.calculation-info p {
-  color: #e0e0e0;
-  margin-bottom: 15px;
-  line-height: 1.6;
-}
-
-.formula {
-  background: #1a1a1a;
-  border: 1px solid #333;
-  border-radius: 8px;
-  padding: 20px;
-  font-family: 'Courier New', monospace;
-  border-left: 4px solid #667eea;
-  margin-top: 15px;
-}
-
-.formula strong {
-  color: #667eea;
-}
-
-/* ==========================================================================
-   Responsividade
-   ========================================================================== */
-
-@media (max-width: 768px) {
-  /* Sangra até a borda da tela: a margem negativa é igual ao padding do
-     .container (global.css). Com -1rem ela passava do padding e as abas
-     vazavam para fora da viewport. */
-  .tabs-container {
-    margin: 0 -15px 30px;
-    border-radius: 0;
-  }
-
-  .calculator-section {
-    padding: 20px;
-  }
-
-  .proporcao {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    text-align: center;
-  }
-
-  .proporcao-centro {
-    order: 2;
-  }
-
-  .equals {
-    transform: rotate(90deg);
-  }
-
-  .input-group-horizontal {
-    flex-direction: column;
-    gap: 15px;
-    padding: 20px;
-  }
-
-  .input-with-toggle {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .toggle-buttons {
-    justify-content: center;
-  }
-
-  .resultado-principal > span {
-    --fit-max: 2.5rem;
-  }
-
-  /* A explicação é recalculada a cada tecla e passa de uma para duas linhas
-     conforme os números crescem; reservar as duas linhas evita que os
-     exemplos abaixo pulem enquanto se digita. */
-  .resultado-explicacao {
-    min-height: 2lh;
-  }
-
-  .operador {
-    order: 2;
-    margin: 15px 0;
-  }
-}
-
-@media (max-width: 480px) {
-  .tabs-container {
-    margin: 0 -10px 30px;
-  }
-
-  .regra-tres-visual,
-  .opcao-card,
-  .input-group-horizontal {
-    padding: 20px;
-  }
-
-  .tab-button {
-    min-width: 120px;
-    padding: 10px 12px;
-    font-size: 0.9rem;
-  }
-
-  .resultado-principal {
-    padding: 30px;
-  }
-
-  .resultado-principal > span {
-    --fit-max: 2rem;
-  }
+.c-examples li + li {
+  margin-top: var(--space-2);
 }

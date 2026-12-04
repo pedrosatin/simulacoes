@@ -20,6 +20,8 @@ describe('RegraDeTresCalculadora', () => {
       <input type="text" id="valorB" class="input-number">
       <input type="text" id="valorC" class="input-number">
       <input type="text" id="valorX" class="input-number">
+      <span id="resultadoX"></span>
+      <span id="explicacaoX"></span>
 
       <!-- Porcentagem 1 -->
       <input type="text" id="percentual1" class="input-number">
@@ -105,11 +107,20 @@ describe('RegraDeTresCalculadora', () => {
 
       input.value = '123,45'
       calculadora.validarNumero({ target: input })
-      expect(input.style.borderColor).toBe('')
+      expect(input.classList.contains('error')).toBe(false)
+      expect(input.hasAttribute('aria-invalid')).toBe(false)
 
       input.value = '123,456' // invalid format according to regex
       calculadora.validarNumero({ target: input })
-      expect(input.style.borderColor).toBe('rgb(255, 71, 87)') // #ff4757 em rgb
+      expect(input.classList.contains('error')).toBe(true)
+      expect(input.getAttribute('aria-invalid')).toBe('true')
+      // A cor vem do CSS, não de estilo inline
+      expect(input.style.borderColor).toBe('')
+
+      input.value = '123,4'
+      calculadora.validarNumero({ target: input })
+      expect(input.classList.contains('error')).toBe(false)
+      expect(input.hasAttribute('aria-invalid')).toBe(false)
     })
   })
 
@@ -122,6 +133,10 @@ describe('RegraDeTresCalculadora', () => {
       calculadora.calcularRegraDeTres()
 
       expect(document.getElementById('valorX').value).toBe('10,00')
+      expect(document.getElementById('resultadoX').textContent).toBe('10,00')
+      expect(document.getElementById('explicacaoX').textContent).toBe(
+        '(20,00 × 5,00) ÷ 10,00',
+      )
     })
 
     it('clears X if A is 0 or empty', () => {
@@ -133,6 +148,20 @@ describe('RegraDeTresCalculadora', () => {
       calculadora.calcularRegraDeTres()
 
       expect(document.getElementById('valorX').value).toBe('')
+      expect(document.getElementById('resultadoX').textContent).toBe('—')
+      expect(document.getElementById('explicacaoX').textContent).toBe(
+        'A precisa ser diferente de zero.',
+      )
+    })
+
+    it('asks for the values while A is empty', () => {
+      document.getElementById('valorA').value = ''
+
+      calculadora.calcularRegraDeTres()
+
+      expect(document.getElementById('explicacaoX').textContent).toBe(
+        'Preencha A, B e C.',
+      )
     })
   })
 
@@ -157,14 +186,13 @@ describe('RegraDeTresCalculadora', () => {
       expect(document.getElementById('valorOriginal').textContent).toBe(
         '100,00',
       )
-      expect(document.getElementById('tipoMudanca').textContent).toBe(
-        'Aumento:',
+      expect(document.getElementById('tipoMudanca').textContent).toBe('Aumento')
+      expect(document.getElementById('valorMudanca').textContent).toBe(
+        '+ 10,00',
       )
-      expect(document.getElementById('valorMudanca').textContent).toBe('10,00')
       expect(document.getElementById('valorFinal').textContent).toBe('110,00')
-      expect(document.getElementById('valorFinal').style.color).toBe(
-        'rgb(46, 213, 115)',
-      ) // #2ed573
+      // Sem cor decorativa no resultado
+      expect(document.getElementById('valorFinal').style.color).toBe('')
     })
 
     it('calculates desconto correctly', () => {
@@ -178,13 +206,19 @@ describe('RegraDeTresCalculadora', () => {
       calculadora.calcularAumentoDesconto()
 
       expect(document.getElementById('tipoMudanca').textContent).toBe(
-        'Desconto:',
+        'Desconto',
       )
-      expect(document.getElementById('valorMudanca').textContent).toBe('10,00')
+      expect(document.getElementById('valorMudanca').textContent).toBe(
+        '− 10,00',
+      )
       expect(document.getElementById('valorFinal').textContent).toBe('90,00')
-      expect(document.getElementById('valorFinal').style.color).toBe(
-        'rgb(255, 71, 87)',
-      ) // #ff4757
+      expect(document.getElementById('valorFinal').style.color).toBe('')
+      expect(descontoBtn.getAttribute('aria-pressed')).toBe('true')
+      expect(
+        document
+          .querySelector('button[data-type="aumento"]')
+          .getAttribute('aria-pressed'),
+      ).toBe('false')
     })
   })
 
