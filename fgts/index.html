@@ -419,7 +419,9 @@
                     </div>
                     <span id="distribuicao-help" class="field__hint"
                       >Percentual do saldo de 31/12 creditado em agosto. Muda
-                      todo ano; em branco, fica fora.</span
+                      todo ano; em branco, fica fora. Se o primeiro agosto da
+                      projeção vier antes de um dezembro projetado, a conta usa
+                      o saldo de hoje no lugar do de 31/12.</span
                     >
                   </div>
                 </div>
@@ -609,7 +611,10 @@
               <li>entra o depósito do mês;</li>
               <li>
                 em agosto, se você informar, entra a distribuição de lucro
-                sobre o saldo de 31 de dezembro (art. 13, § 5º).
+                sobre o saldo de 31 de dezembro (art. 13, § 5º). A calculadora
+                não sabe o saldo do último dezembro: se a projeção começa
+                entre janeiro e julho, o primeiro agosto usa o saldo de hoje
+                como aproximação.
               </li>
             </ul>
             <p>
