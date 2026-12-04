@@ -217,7 +217,7 @@ class RegraDeTresCalculadora {
     const resultado = (percentual / 100) * valor
 
     if (this.elements.resultado1) {
-      this.elements.resultado1.textContent = this.formatNumber(resultado, 2)
+      setFitText(this.elements.resultado1, this.formatNumber(resultado, 2))
     }
   }
 
@@ -281,7 +281,7 @@ class RegraDeTresCalculadora {
 
     if (valorTotal === 0) {
       if (this.elements.resultadoPorcentagem) {
-        this.elements.resultadoPorcentagem.textContent = '0%'
+        setFitText(this.elements.resultadoPorcentagem, '0%')
       }
       if (this.elements.explicacaoCalculo) {
         this.elements.explicacaoCalculo.textContent = 'Informe o valor total'
@@ -293,8 +293,10 @@ class RegraDeTresCalculadora {
 
     // Atualizar resultado
     if (this.elements.resultadoPorcentagem) {
-      this.elements.resultadoPorcentagem.textContent =
-        this.formatNumber(porcentagem, 1) + '%'
+      setFitText(
+        this.elements.resultadoPorcentagem,
+        this.formatNumber(porcentagem, 1) + '%',
+      )
     }
 
     // Atualizar explicação
