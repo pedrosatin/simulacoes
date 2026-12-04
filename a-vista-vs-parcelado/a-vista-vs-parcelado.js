@@ -22,6 +22,7 @@ const elements = {
   cashValue: document.getElementById('cashValue'),
   installments: document.getElementById('installments'),
   results: document.getElementById('results'),
+  resultsEmpty: document.getElementById('resultsEmpty'),
   selicRate: document.getElementById('selicRate'),
   selicDate: document.getElementById('selicDate'),
   // Resultados
@@ -63,9 +64,15 @@ const Utils = {
     return parseLocaleNumber(value)
   },
 
-  // Aplicar máscara monetária em tempo real
+  // Valor para o campo, sem o "R$" (ele fica fora do input): "1.234,56"
+  formatAmountInput(value) {
+    const numericValue = this.parseCurrencyInput(value)
+    return numericValue > 0 ? formatNumber(numericValue, 2) : ''
+  },
+
+  // Aplicar máscara monetária em tempo real, só com o número
   applyCurrencyMask(input) {
-    return applyMoneyMask(input)
+    return applyMoneyMask(input, { symbol: false })
   },
 
   // Formatar porcentagem
@@ -253,6 +260,8 @@ const SelicAPI = {
       return {
         rate: selicCache.rate,
         date: selicCache.date,
+        // Taxa de referência guardada depois de uma falha da API
+        ...(selicCache.fallback && { fallback: true }),
       }
     }
 
@@ -310,11 +319,13 @@ const SelicAPI = {
         rate: CONFIG.FALLBACK_SELIC_RATE,
         date: fallbackDate,
         timestamp: Date.now(),
+        fallback: true,
       }
 
       return {
         rate: CONFIG.FALLBACK_SELIC_RATE,
         date: fallbackDate,
+        fallback: true,
       }
     } finally {
       clearTimeout(timeoutId)
@@ -327,9 +338,14 @@ const SelicAPI = {
       elements.selicRate.textContent = 'Carregando...'
       elements.selicDate.textContent = ''
 
-      const { rate } = await this.getSelicRate()
+      const { rate, date, fallback } = await this.getSelicRate()
 
       elements.selicRate.textContent = `${Utils.formatPercent(rate)} a.a.`
+      // Linha de meta: "Selic 15,00% a.a. · Banco Central, 03/12/2026".
+      // Sem resposta da API, a taxa é a de referência, sem data.
+      elements.selicDate.textContent = fallback
+        ? 'Taxa de referência'
+        : `Banco Central, ${date}`
     } catch (error) {
       console.error('Erro ao atualizar display da Selic:', error)
       elements.selicRate.textContent = `${Utils.formatPercent(CONFIG.FALLBACK_SELIC_RATE)} a.a.`
@@ -391,7 +407,7 @@ const SimulationController = {
       input.addEventListener('blur', (e) => {
         const numericValue = Utils.parseCurrencyInput(e.target.value)
         if (numericValue > 0) {
-          e.target.value = Utils.formatCurrencyInput(numericValue)
+          e.target.value = Utils.formatAmountInput(numericValue)
         }
       })
     })
@@ -417,7 +433,7 @@ const SimulationController = {
     ) {
       // Sugerir 5% de desconto à vista
       const suggestedCashValue = productValue * 0.95
-      elements.cashValue.value = Utils.formatCurrencyInput(suggestedCashValue)
+      elements.cashValue.value = Utils.formatAmountInput(suggestedCashValue)
     }
   },
 
@@ -587,17 +603,20 @@ const SimulationController = {
 
     // Preencher recomendação
     elements.recommendationTitle.textContent = comparison.isCashBetter
-      ? '🏆 Melhor: Pagamento à Vista'
-      : '🏆 Melhor: Pagamento Parcelado'
+      ? 'Melhor opção: à vista'
+      : 'Melhor opção: parcelado'
 
     elements.recommendationText.textContent = comparison.recommendation
 
     // Preencher economia/diferença
+    // Manchete: a diferença em R$ a favor da opção vencedora
     elements.savingsLabel.textContent = comparison.isCashBetter
-      ? 'Economia total:'
-      : 'Vantagem do parcelamento:'
-    elements.savingsValue.textContent = Utils.formatCurrency(comparison.savings)
-    elements.savingsPercent.textContent = `(${Utils.formatPercent(comparison.savingsPercent)})`
+      ? 'Economia sobre o parcelado em valor presente:'
+      : 'Vantagem do parcelamento em valor presente:'
+    setFitText(elements.savingsValue, Utils.formatCurrency(comparison.savings))
+    elements.savingsPercent.textContent = Utils.formatPercent(
+      comparison.savingsPercent,
+    )
 
     // Preencher detalhes
     elements.monthlySelicRate.textContent = Utils.formatPercent(
@@ -609,26 +628,39 @@ const SimulationController = {
       'mês',
       'meses',
     )
-    elements.grossReturn.textContent = 'Desconto das parcelas pela taxa Selic'
+    elements.grossReturn.textContent = 'Parcelas descontadas pela Selic'
 
-    // Aplicar classes CSS para estilo
+    // Marca a opção vencedora. classList preserva as outras classes do
+    // elemento (.result__head), que o className sobrescrevia.
     const recommendationCard = document.querySelector('.recommendation-card')
     if (recommendationCard) {
-      recommendationCard.className =
-        'recommendation-card ' +
-        (comparison.isCashBetter ? 'better-cash' : 'better-installment')
+      recommendationCard.classList.toggle(
+        'better-cash',
+        comparison.isCashBetter,
+      )
+      recommendationCard.classList.toggle(
+        'better-installment',
+        !comparison.isCashBetter,
+      )
     }
 
     // Mostrar resultados
+    if (elements.resultsEmpty) elements.resultsEmpty.hidden = true
     elements.results.style.display = 'block'
-    // Sem rolagem animada para quem pediu menos movimento
-    const reduceMotion = window.matchMedia?.(
-      '(prefers-reduced-motion: reduce)',
-    ).matches
-    elements.results.scrollIntoView({
-      behavior: reduceMotion ? 'auto' : 'smooth',
-      block: 'start',
-    })
+
+    // Em uma coluna o resultado fica abaixo do botão: rola até ele, sem
+    // animação para quem pediu menos movimento. Em duas colunas ele já está
+    // à vista, ao lado do formulário.
+    const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
+    if (singleColumn !== false) {
+      const reduceMotion = window.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches
+      elements.results.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    }
   },
 }
 

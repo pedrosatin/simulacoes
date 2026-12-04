@@ -1,41 +1,79 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- SEO Meta Tags -->
-    <title>Calculadora Financeira: À Vista vs Parcelado com Taxa Selic - Simulação Gratuita</title>
-    <meta name="description" content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual. Descubra qual opção é mais vantajosa financeiramente." />
-    <meta name="keywords" content="calculadora financeira, à vista vs parcelado, taxa selic, simulação financeira, investimento, valor presente, economia, finanças pessoais, calculadora selic" />
+    <title>
+      Calculadora Financeira: À Vista vs Parcelado com Taxa Selic - Simulação
+      Gratuita
+    </title>
+    <meta
+      name="description"
+      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual. Descubra qual opção é mais vantajosa financeiramente."
+    />
+    <meta
+      name="keywords"
+      content="calculadora financeira, à vista vs parcelado, taxa selic, simulação financeira, investimento, valor presente, economia, finanças pessoais, calculadora selic"
+    />
     <meta name="author" content="satinP" />
     <meta name="robots" content="index, follow" />
     <meta name="language" content="Portuguese" />
-    
+
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://pedrosatin.github.io/simulacoes/" />
-    <meta property="og:title" content="Calculadora Financeira: À Vista vs Parcelado com Taxa Selic" />
-    <meta property="og:description" content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual. Descubra qual opção é mais vantajosa financeiramente." />
-    <meta property="og:image" content="https://pedrosatin.github.io/simulacoes/favicon.svg" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/"
+    />
+    <meta
+      property="og:title"
+      content="Calculadora Financeira: À Vista vs Parcelado com Taxa Selic"
+    />
+    <meta
+      property="og:description"
+      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual. Descubra qual opção é mais vantajosa financeiramente."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
     <meta property="og:site_name" content="Simulações Financeiras" />
     <meta property="og:locale" content="pt_BR" />
-    
+
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://pedrosatin.github.io/simulacoes/" />
-    <meta property="twitter:title" content="Calculadora Financeira: À Vista vs Parcelado com Taxa Selic" />
-    <meta property="twitter:description" content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual." />
-    <meta property="twitter:image" content="https://pedrosatin.github.io/simulacoes/favicon.svg" />
-    
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/"
+    />
+    <meta
+      property="twitter:title"
+      content="Calculadora Financeira: À Vista vs Parcelado com Taxa Selic"
+    />
+    <meta
+      property="twitter:description"
+      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
     <!-- Favicons -->
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxYTFhMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTYyMTNlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJpY29uR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBkNGFhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzdjM2FlZCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgCiAgPCEtLSBCYWNrZ3JvdW5kIGNpcmNsZSAtLT4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OCIgZmlsbD0idXJsKCNiZ0dyYWRpZW50KSIgc3Ryb2tlPSIjMDBkNGFhIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8IS0tIENhbGN1bGF0b3IgaWNvbiAtLT4KICA8cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9InVybCgjaWNvbkdyYWRpZW50KSIgb3BhY2l0eT0iMC45Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjI1IiB3aWR0aD0iNDQiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjMWExYTJlIi8+CiAgPCEtLSBEb2xsYXIgc2lnbiAtLT4KICA8dGV4dCB4PSI1MCIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwZDRhYSI+UiQ8L3RleHQ+CiAgPCEtLSBDYWxjdWxhdG9yIGJ1dHRvbnMgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjQ1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTkiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjY4IiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNDEiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1OSIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNjgiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI2NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI2OCIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+Cjwvc3ZnPg==" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxYTFhMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTYyMTNlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJpY29uR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBkNGFhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzdjM2FlZCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgCiAgPCEtLSBCYWNrZ3JvdW5kIGNpcmNsZSAtLT4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OCIgZmlsbD0idXJsKCNiZ0dyYWRpZW50KSIgc3Ryb2tlPSIjMDBkNGFhIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8IS0tIENhbGN1bGF0b3IgaWNvbiAtLT4KICA8cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9InVybCgjaWNvbkdyYWRpZW50KSIgb3BhY2l0eT0iMC45Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjI1IiB3aWR0aD0iNDQiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjMWExYTJlIi8+CiAgPCEtLSBEb2xsYXIgc2lnbiAtLT4KICA8dGV4dCB4PSI1MCIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwZDRhYSI+UiQ8L3RleHQ+CiAgPCEtLSBDYWxjdWxhdG9yIGJ1dHRvbnMgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjQ1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTkiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjY4IiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNDEiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1OSIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNjgiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI2NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI2OCIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+Cjwvc3ZnPg=="
+    />
     <link rel="apple-touch-icon" href="../favicon.svg" />
-    
+
     <!-- Canonical URL -->
     <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/" />
-    
+
     <!-- Additional SEO -->
     <meta
       name="theme-color"
@@ -48,219 +86,286 @@
       content="#111214"
     />
     <meta name="msapplication-TileColor" content="#1a1a2e" />
-    
+
     <!-- PWA Manifest -->
     <link rel="manifest" href="../manifest.json" />
-    
+
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "Calculadora Financeira: À Vista vs Parcelado",
-      "description": "Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual",
-      "url": "https://pedrosatin.github.io/simulacoes/",
-      "applicationCategory": "FinanceApplication",
-      "operatingSystem": "Web",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "BRL"
-      },
-      "author": {
-        "@type": "Person",
-        "name": "satinP"
-      },
-      "inLanguage": "pt-BR",
-      "isAccessibleForFree": true
-    }
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Calculadora Financeira: À Vista vs Parcelado",
+        "description": "Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando a taxa Selic atual",
+        "url": "https://pedrosatin.github.io/simulacoes/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
     </script>
-    
-        <link rel="stylesheet" href="../assets/tokens.css" />
-        <link rel="stylesheet" href="../assets/global.css" />
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
     <link rel="stylesheet" href="a-vista-vs-parcelado.css" />
   </head>
   <body>
-    <div class="container">
-      <!-- nav:start (gerado por scripts/build-nav.js) -->
-      <header class="site-header">
-        <div class="container site-header__inner">
-          <a href="../" class="wordmark">Simulações</a>
-          <nav class="site-nav" aria-label="Calculadoras">
-            <ul class="site-nav__list">
-              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
-              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
-              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
-              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link" aria-current="page">À vista ou parcelado</a></li>
-              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
-            </ul>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <ul class="site-nav__list">
+            <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+            <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+            <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+            <li><a href="../a-vista-vs-parcelado/" class="site-nav__link" aria-current="page">À vista ou parcelado</a></li>
+            <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">À vista ou parcelado</li>
+            </ol>
           </nav>
-        </div>
-      </header>
-      <!-- nav:end -->
-      
-      <header>
-        <h1>À Vista vs Parcelado</h1>
-        <p class="subtitle">Compare opções de pagamento considerando a Taxa Selic atual</p>
-        <p class="description">
-          Descubra qual forma de pagamento é mais vantajosa: pagar à vista ou parcelar suas compras. 
-          Nossa calculadora utiliza a taxa Selic em tempo real para calcular o valor presente das parcelas 
-          e determinar qual opção oferece maior economia financeira.
-        </p>
-      </header>
+          <h1 class="page-title">À vista ou parcelado</h1>
+          <p class="lede">
+            Compare o desconto à vista com o parcelamento sem juros. As parcelas
+            são trazidas a valor presente pela Selic, que é quanto o dinheiro
+            renderia enquanto você paga.
+          </p>
+          <p class="meta">
+            Selic <span id="selicRate" class="num">Carregando...</span>
+            <span id="selicDate" class="c-meta-sep"></span>
+          </p>
+        </header>
 
-      <main>
-        <section class="selic-info">
-          <div class="selic-card">
-            <span class="selic-label">Taxa Selic Atual:</span>
-            <span id="selicRate" class="selic-value">Carregando...</span>
-            <span id="selicDate" class="selic-date"></span>
-          </div>
-        </section>
+        <div class="calc">
+          <form id="simulationForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Dados da compra</legend>
 
-        <section class="calculator-section">
-          <form id="simulationForm" class="form-container">
-            <div class="input-group">
-              <label for="productValue">Valor do Produto (R$)</label>
-              <input
-                type="text"
-                inputmode="decimal"
-                id="productValue"
-                placeholder="R$ 1.000,00"
-                required
-                aria-describedby="productValue-help"
-              />
-              <small id="productValue-help" class="input-help">Valor total do produto sem desconto</small>
+              <div class="field">
+                <label class="field__label" for="productValue"
+                  >Preço parcelado</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="productValue"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="productValue-help"
+                  />
+                </div>
+                <span id="productValue-help" class="field__hint"
+                  >Valor total do produto, sem desconto.</span
+                >
+              </div>
+
+              <div class="field field-row">
+                <div class="field">
+                  <label class="field__label" for="cashValue"
+                    >Preço à vista</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="cashValue"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      required
+                      aria-describedby="cashValue-help"
+                    />
+                  </div>
+                  <span id="cashValue-help" class="field__hint"
+                    >Com o desconto. Sugerimos 5% se ficar vazio.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="installments"
+                    >Parcelas</label
+                  >
+                  <div class="input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="installments"
+                      placeholder="12"
+                      min="1"
+                      max="60"
+                      required
+                      aria-describedby="installments-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >vezes</span
+                    >
+                  </div>
+                  <span id="installments-help" class="field__hint"
+                    >Sem juros, de 1 a 60.</span
+                  >
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
             </div>
-
-            <div class="input-group">
-              <label for="cashValue">Valor à Vista (R$)</label>
-              <input 
-                type="text"
-                inputmode="decimal"
-                id="cashValue" 
-                placeholder="R$ 950,00" 
-                required 
-                aria-describedby="cashValue-help"
-              />
-              <small id="cashValue-help" class="input-help">Valor com desconto para pagamento à vista</small>
-            </div>
-
-            <div class="input-group">
-              <label for="installments">Número de Parcelas</label>
-              <input
-                type="number"
-                id="installments"
-                placeholder="Ex: 12"
-                min="1"
-                max="60"
-                required
-                aria-describedby="installments-help"
-              />
-              <small id="installments-help" class="input-help">Quantidade de parcelas (máximo 60)</small>
-            </div>
-
-            <button type="submit" class="calculate-btn">
-              <span>Calcular Simulação</span>
-              <span class="btn-icon" aria-hidden="true">📊</span>
-            </button>
           </form>
-        </section>
 
-        <section id="results" class="results-container" style="display: none" aria-live="polite">
-        <h2>📊 Resultado da Simulação Financeira</h2>
+          <section
+            class="calc__result"
+            aria-labelledby="recommendationTitle"
+            aria-live="polite"
+          >
+            <p id="resultsEmpty" class="result-empty">
+              Preencha os dois preços e as parcelas e compare para ver qual
+              opção sai mais barata hoje e por quanto.
+            </p>
 
-        <div class="comparison-cards">
-          <div class="option-card cash-option">
-            <h3>💰 Pagamento à Vista</h3>
-            <div class="value-display">
-              <span class="value-label">Valor pago:</span>
-              <span id="cashPayment" class="value-amount"></span>
-            </div>
-            <div class="value-display total">
-              <span class="value-label">Custo total:</span>
-              <span id="cashTotalCost" class="value-amount"></span>
-            </div>
-          </div>
+            <article id="results" class="result" style="display: none">
+              <div class="result__head recommendation-card">
+                <h2 id="recommendationTitle" class="result__label">
+                  Recomendação
+                </h2>
+                <p id="savingsValue" class="result__figure num fit-text"></p>
+                <p class="result__context">
+                  <span id="savingsLabel"></span>
+                  <strong id="savingsPercent" class="num"></strong>
+                </p>
+                <p id="recommendationText" class="c-verdict"></p>
+              </div>
 
-          <div class="option-card installment-option">
-            <h3>📅 Pagamento Parcelado</h3>
-            <div class="value-display">
-              <span class="value-label">Valor da parcela:</span>
-              <span id="installmentValue" class="value-amount"></span>
-            </div>
-            <div class="value-display">
-              <span class="value-label">Total nominal:</span>
-              <span id="installmentTotal" class="value-amount"></span>
-            </div>
-            <div class="value-display total">
-              <span class="value-label">Custo efetivo (valor presente):</span>
-              <span id="installmentTotalCost" class="value-amount"></span>
-            </div>
-          </div>
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Comparativo
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Item</span>
+                    </th>
+                    <th scope="col">À vista</th>
+                    <th scope="col">Parcelado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Valor da parcela</th>
+                    <td class="muted">—</td>
+                    <td id="installmentValue"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Total pago</th>
+                    <td id="cashPayment"></td>
+                    <td id="installmentTotal"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">
+                      Custo hoje
+                      <span id="grossReturn" class="ledger__note"></span>
+                    </th>
+                    <td id="cashTotalCost"></td>
+                    <td id="installmentTotalCost"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <p class="note">
+                <span class="note__tag">Base</span>
+                <span
+                  >Selic mensal de
+                  <span id="monthlySelicRate" class="num"></span> ao longo de
+                  <span id="investmentPeriod" class="num"></span>, sem imposto
+                  sobre o rendimento.</span
+                >
+              </p>
+            </article>
+          </section>
         </div>
 
-        <div class="recommendation-card">
-          <h3 id="recommendationTitle">Recomendação</h3>
-          <p id="recommendationText"></p>
-          <div class="savings-display">
-            <span id="savingsLabel" class="savings-label"></span>
-            <span id="savingsValue" class="savings-value"></span>
-            <span id="savingsPercent" class="savings-percent"></span>
-          </div>
-        </div>
-
-        <div class="details-section">
-          <h3>📋 Metodologia e Detalhes do Cálculo</h3>
-          <div class="detail-item">
-            <span>Taxa Selic mensal utilizada:</span>
-            <span id="monthlySelicRate"></span>
-          </div>
-          <div class="detail-item">
-            <span>Período de análise:</span>
-            <span id="investmentPeriod"></span>
-          </div>
-          <div class="detail-item">
-            <span>Conceito: Valor presente das parcelas vs pagamento à vista</span>
-            <span id="grossReturn"></span>
-          </div>
-        </div>
-      </section>
-      </main>
-
-      <footer>
-        <section class="info-section">
-          <div class="info-card">
-            <h3>💡 Como Funciona</h3>
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
             <p>
-              Utilizamos os conceitos de valor presente e custo de oportunidade 
-              para comparar as opções de pagamento considerando a taxa Selic.
+              Pagar parcelado deixa o dinheiro aplicado por mais tempo. Para
+              comparar as duas opções na mesma data, cada parcela é descontada
+              pela Selic do mês em que vence: o resultado é o valor presente do
+              parcelamento, quanto ele custa em dinheiro de hoje.
+            </p>
+            <p>
+              A Selic anual vem da API do Banco Central (série 432, meta
+              definida pelo Copom) e é convertida em taxa mensal composta. Se a
+              consulta falhar, a página usa 15% ao ano como referência e avisa
+              na linha da Selic.
+            </p>
+            <p>
+              Quando o valor presente das parcelas fica abaixo do preço à vista,
+              parcelar sai mais barato; quando fica acima, o desconto à vista
+              compensa. A conta não considera imposto de renda sobre o
+              rendimento nem juros embutidos no parcelamento.
             </p>
           </div>
-          
-          <div class="info-card">
-            <h3>🎯 Benefícios</h3>
-            <p>
-              Taxa Selic em tempo real, cálculo preciso, decisões inteligentes 
-              e acesso gratuito para suas análises financeiras.
-            </p>
-          </div>
         </section>
-        
-        <div class="footer-disclaimer">
-          <p>Simulação baseada na taxa Selic atual do Banco Central do Brasil</p>
-          <p class="disclaimer">
-            Esta é uma ferramenta educativa para auxiliar em decisões financeiras. 
-            Os resultados são baseados em cálculos matemáticos e na taxa Selic vigente. 
-            Para decisões financeiras importantes, consulte um consultor financeiro qualificado.
-          </p>
-          <p class="footer-credito">
-            Criado por
-            <a href="https://github.com/pedrosatin" target="_blank" rel="noopener noreferrer">@pedrosatin</a>
-          </p>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os resultados dependem da Selic vigente e não
+          são recomendação de investimento. Para decisões importantes, consulte
+          um profissional qualificado.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
 
     <script src="../js/utils.js"></script>
     <script src="a-vista-vs-parcelado.js"></script>
