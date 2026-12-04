@@ -1,71 +1,22 @@
 /* Juros compostos: o layout e os componentes vêm de assets/global.css.
-   Aqui fica só o que é desta página. Os blocos .c-* são genéricos e
-   candidatos a subir para o global.css. */
-
-/* Abas logo abaixo do cabeçalho; no celular o controle rola na horizontal
-   (overflow-x do .segmented) em vez de quebrar. */
-.c-tabs {
-  max-width: 40rem;
-  margin-top: var(--space-8);
-}
-
-/* Segunda linha de campos dentro do mesmo fieldset. */
-.c-field-gap {
-  margin-top: var(--space-5);
-}
-
-/* --- Tabela com rolagem própria ---------------------------------------
-   <div class="c-table-scroll" role="region" tabindex="0">
-     <table class="ref-table">…</table>
-   </div>
-   O cabeçalho fica fixo enquanto o corpo rola. */
-.c-table-scroll {
-  max-height: 20rem;
-  margin-top: var(--space-3);
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--radius-sm);
-}
-
-.c-table-scroll:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus);
-}
-
-.c-table-scroll thead th {
-  position: sticky;
-  top: 0;
-  background: var(--color-surface);
-}
-
-.c-table-scroll td {
-  white-space: nowrap;
-}
-
-/* --- Veredito em texto (manchete sem número) ------------------------- */
-.c-verdict {
-  margin-top: var(--space-1);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-tight);
-}
+   Aqui fica só o que é desta página. */
 
 /* --- Duas colunas lado a lado (A e B) --------------------------------
-   <div class="c-compare">
-     <section class="c-compare__col [winner]">
-       <h3 class="c-compare__name">…</h3>
-       <p class="c-compare__figure num fit-text">R$ …</p>
-       <p class="c-compare__tag">Rende mais</p>
+   <div class="compare">
+     <section class="compare__col [winner]">
+       <h3 class="compare__name">…</h3>
+       <p class="compare__figure num fit-text">R$ …</p>
+       <p class="compare__tag">Rende mais</p>
      </section>
    </div>
    O JS marca a vencedora com .winner; só ela mostra o rótulo. */
-.c-compare {
+.compare {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border-top: var(--border-1) solid var(--color-rule);
 }
 
-.c-compare__col {
+.compare__col {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -73,18 +24,18 @@
   container-type: inline-size;
 }
 
-.c-compare__col + .c-compare__col {
+.compare__col + .compare__col {
   border-left: var(--border-1) solid var(--color-rule);
 }
 
-.c-compare__name {
+.compare__name {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
 }
 
 /* Reserva o espaço mesmo escondido: o resultado não pula ao trocar. */
-.c-compare__tag {
+.compare__tag {
   margin-top: var(--space-1);
   align-self: flex-start;
   padding: 0 var(--space-2);
@@ -97,25 +48,18 @@
   visibility: hidden;
 }
 
-.winner .c-compare__tag {
+.winner .compare__tag {
   visibility: visible;
 }
 
-.c-compare__figure {
+.compare__figure {
   --fit-max: var(--text-lg);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
 }
 
 @media (max-width: 400px) {
-  .c-compare__col {
+  .compare__col {
     padding-inline: var(--space-4);
   }
-}
-
-/* Linha informativa depois do total: sem o peso do total. */
-.ledger tfoot .c-ledger-after > * {
-  padding-block: var(--space-3);
-  font-weight: var(--weight-regular);
-  border-top: var(--border-1) solid var(--color-rule);
 }

@@ -276,11 +276,6 @@ a {
   white-space: nowrap;
 }
 
-.mono {
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-}
-
 /* Rótulo de seção: 12px, caixa alta, tracking. */
 .eyebrow {
   font-size: var(--text-xs);
@@ -325,6 +320,29 @@ a {
 .meta {
   margin-top: var(--space-4);
   font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* Item de .meta preenchido pelo JS: o " · " só aparece quando há texto.
+   <p class="meta">Selic 10,50% <span class="meta__sep"></span></p> */
+.meta__sep:not(:empty)::before {
+  content: '· ';
+}
+
+/* --- Lista simples com marcador ------------------------------------
+   <ul class="list"><li>…</li></ul>: observações dentro do resultado. */
+.list {
+  margin-top: var(--space-3);
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+  list-style: disc;
+}
+
+.list li + li {
+  margin-top: var(--space-2);
+}
+
+.list li::marker {
   color: var(--color-text-muted);
 }
 
@@ -391,6 +409,14 @@ a {
 
 .field-row .field + .field {
   margin-top: 0;
+}
+
+/* Linhas de campos seguidas no mesmo fieldset: o mesmo respiro de
+   .field + .field. */
+.field-row + .field-row,
+.field-row + .field,
+.field + .field-row {
+  margin-top: var(--space-5);
 }
 
 @media (min-width: 560px) {
@@ -468,6 +494,32 @@ a {
 
 .input--lg input {
   font-weight: var(--weight-semibold);
+}
+
+/* Campo só de leitura que mostra um resultado (o X da regra de três). */
+.input--output {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-rule);
+}
+
+.input--output input {
+  font-weight: var(--weight-semibold);
+}
+
+/* Campo desabilitado: fundo rebaixado e texto em muted, para não parecer
+   editável. */
+.input:has(input:disabled) {
+  background: var(--color-surface-sunken);
+}
+
+.input input:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+/* Campo de data: o seletor nativo ocupa a altura do controle. */
+.input input[type='date'] {
+  min-height: 100%;
 }
 
 /* Sem setas nativas no numérico: o stepper cumpre esse papel. */
@@ -718,12 +770,6 @@ form.loading {
   background: var(--color-primary);
 }
 
-/* Contorno no acento, para a segunda ação de peso. */
-.btn--secondary {
-  color: var(--color-accent);
-  border-color: currentColor;
-}
-
 /* "Limpar" e ações de baixo peso. */
 .btn--ghost {
   color: var(--color-text-muted);
@@ -746,23 +792,21 @@ form.loading {
 }
 
 /* --- Abas ------------------------------------------------------------
-   Duas aparências para o mesmo par .tab-button / .tab-content (o JS
-   alterna .active):
-   - .tabs: abas sublinhadas, como o nav;
-   - .segmented: controle segmentado, para 2 a 4 modos da mesma conta. */
-.tabs,
+   <div class="segmented page-tabs" role="tablist">
+     <button class="tab-button active" role="tab" aria-selected="true">…
+   </div>
+   Controle segmentado para 2 a 4 modos da mesma conta; o JS alterna
+   .active no par .tab-button / .tab-content.
+   .page-tabs posiciona as abas que trocam a calculadora da página, logo
+   abaixo do .page-header; no celular o controle rola na horizontal. */
 .segmented {
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.tabs {
-  gap: var(--space-1);
-  border-bottom: var(--border-1) solid var(--color-rule);
-}
-
-.segmented {
+.segmented,
+.choice {
   gap: var(--space-1);
   padding: var(--space-1);
   background: var(--color-surface-sunken);
@@ -770,7 +814,13 @@ form.loading {
   border-radius: var(--radius-md);
 }
 
-.tab-button {
+.page-tabs {
+  max-width: 40rem;
+  margin-top: var(--space-8);
+}
+
+.tab-button,
+.choice button {
   flex: none;
   min-height: 2.75rem;
   padding-inline: var(--space-4);
@@ -783,32 +833,45 @@ form.loading {
   cursor: pointer;
 }
 
-.tabs .tab-button.active,
-.tabs .tab-button[aria-selected='true'] {
-  color: var(--color-text);
-  box-shadow: inset 0 -2px 0 var(--color-accent);
-}
-
 .segmented .tab-button {
   flex: 1;
   border-radius: var(--radius-sm);
 }
 
 .segmented .tab-button.active,
-.segmented .tab-button[aria-selected='true'] {
+.segmented .tab-button[aria-selected='true'],
+.choice button[aria-pressed='true'] {
   color: var(--color-text);
   background: var(--color-surface);
   box-shadow: 0 0 0 1px var(--color-rule);
 }
 
-.tab-button:focus-visible {
+.tab-button:focus-visible,
+.choice button:focus-visible {
   box-shadow: inset 0 0 0 2px var(--color-focus);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tab-button:hover {
+  .tab-button:hover,
+  .choice button:hover {
     color: var(--color-text);
   }
+}
+
+/* --- Escolha entre opções -------------------------------------------
+   <div class="choice" role="group" aria-labelledby="…">
+     <button type="button" aria-pressed="true">Aumento</button>
+     <button type="button" aria-pressed="false">Desconto</button>
+   </div>
+   Mesma aparência do .segmented, para botões que trocam uma opção do
+   formulário e não um painel (aria-pressed em vez de aba). */
+.choice {
+  display: inline-flex;
+}
+
+.choice button {
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-sm);
 }
 
 .tab-content:not(.active) {
@@ -872,6 +935,31 @@ form.loading {
 .result__context strong {
   font-weight: var(--weight-semibold);
   color: var(--color-text);
+}
+
+/* Veredito: a frase de recomendação no fim de .result__head, separada do
+   contexto por um fio. Vazio, some.
+   .result__verdict--headline é o veredito como manchete, no lugar do
+   .result__figure, quando a resposta é um texto e não um número. */
+.result__verdict {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  font-size: var(--text-sm);
+  border-top: var(--border-1) solid var(--color-rule);
+}
+
+.result__verdict:empty {
+  display: none;
+}
+
+.result__verdict--headline {
+  margin-top: var(--space-1);
+  padding-top: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  border-top: 0;
 }
 
 .result__body {
@@ -1033,6 +1121,19 @@ form.loading {
   border-bottom: 0;
 }
 
+/* A nota sob o total não herda o semibold. */
+.ledger tfoot .ledger__note {
+  font-weight: var(--weight-regular);
+}
+
+/* Linha informativa depois do total (<tr class="ledger__after">): sem o
+   peso nem o fio de 2px do total. */
+.ledger tfoot .ledger__after > * {
+  padding-block: var(--space-3);
+  font-weight: var(--weight-regular);
+  border-top: var(--border-1) solid var(--color-rule);
+}
+
 /* Telas estreitas: o cartão inteiro usa 16px de respiro lateral. */
 @media (max-width: 400px) {
   .result__head,
@@ -1168,6 +1269,35 @@ form.loading {
 .ref-table th:last-child,
 .ref-table td:last-child {
   padding-right: 0;
+}
+
+/* --- Tabela com rolagem própria ---------------------------------------
+   <div class="table-scroll" role="region" aria-labelledby="…" tabindex="0">
+     <table class="ref-table">…</table>
+   </div>
+   Para tabelas longas (ano a ano). O cabeçalho fica fixo no topo da
+   própria caixa enquanto o corpo rola, então não passa sob o header do
+   site. */
+.table-scroll {
+  max-height: 20rem;
+  margin-top: var(--space-3);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-sm);
+}
+
+.table-scroll:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus);
+}
+
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+}
+
+.table-scroll td {
+  white-space: nowrap;
 }
 
 .ref__source {
