@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f0f0f" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
 
     <!-- SEO Meta Tags -->
     <title>
@@ -67,6 +76,7 @@
     />
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../assets/tokens.css" />
     <link rel="stylesheet" href="../assets/global.css" />
     <link rel="stylesheet" href="regra-de-tres.css" />
 
@@ -95,19 +105,20 @@
   <body>
     <div class="container">
       <!-- nav:start (gerado por scripts/build-nav.js) -->
-      <nav class="navigation">
-        <div class="nav-brand">
-          <a href="../" class="nav-home">🏠 Início</a>
-          <span class="nav-title">Simulações Online</span>
+      <header class="site-header">
+        <div class="container site-header__inner">
+          <a href="../" class="wordmark">Simulações</a>
+          <nav class="site-nav" aria-label="Calculadoras">
+            <ul class="site-nav__list">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../regra-de-tres/" class="site-nav__link" aria-current="page">Regra de três</a></li>
+            </ul>
+          </nav>
         </div>
-        <ul class="nav-menu">
-          <li><a href="../a-vista-vs-parcelado/" class="nav-link">À Vista vs Parcelado</a></li>
-          <li><a href="../salario-liquido/" class="nav-link">Salário Líquido</a></li>
-          <li><a href="../rescisao-trabalhista/" class="nav-link">Rescisão Trabalhista</a></li>
-          <li><a href="../regra-de-tres/" class="nav-link active">Regra de Três</a></li>
-          <li><a href="../juros-compostos/" class="nav-link">Juros Compostos</a></li>
-        </ul>
-      </nav>
+      </header>
       <!-- nav:end -->
 
       <!-- Header -->

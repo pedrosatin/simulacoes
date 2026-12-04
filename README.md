@@ -20,7 +20,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - Node.js 24 (see `.nvmrc`)
 - GitHub Actions for CI (tests, lint, format check, nav check) and deployment to GitHub Pages
 
-Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator. The navigation shared across all five pages is generated from a single source by `scripts/build-nav.js`.
+Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator; component behavior that needs JavaScript (the stepper) lives in `js/ui.js`. Design tokens (light and dark themes, type, spacing, motion) live in `assets/tokens.css`, and `assets/global.css` holds the shared components and reads only the semantic tokens. The header shared across the home and the five calculators is generated from a single source by `scripts/build-nav.js`.
 
 ## Running locally
 
