@@ -1,0 +1,628 @@
+// Calculadora CLT ou PJ
+
+// As regras e as tabelas vêm de js/clt-pj.js; INSS, IRRF e as tabelas de
+// referência, de js/folha.js; o FGTS, de js/fgts.js; a parcela do
+// seguro-desemprego, de js/seguro-desemprego.js; moeda e máscara, de
+// js/utils.js; o stepper, de js/ui.js. Todos são carregados antes deste.
+
+// Teto de cada valor mensal. Acima disso é engano de digitação, e o teto
+// mantém as contas e a busca do equilíbrio rápidas.
+const MAXIMO_MENSAL = 1000000
+// Teto da PLR anual.
+const MAXIMO_PLR = 10000000
+const MAXIMO_DEPENDENTES_CLTPJ = 20
+
+// Soma dos rendimentos do ano a partir da qual pode haver o imposto mínimo
+// das altas rendas (Lei 9.250/1995, art. 16-A), que a conta não apura.
+const LIMITE_IRPFM = 600000
+
+// Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
+const SINAL_NEGATIVO_CLTPJ = /[-−–—]/
+
+const MESES_DO_ANO = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+]
+
+const ANEXOS_ACEITOS = ['auto', 'III', 'V']
+const ATIVIDADES_MEI = ['servicos', 'comercio', 'ambos']
+
+const erroCampo = (campo, mensagem) => ({ erro: { campo, mensagem } })
+
+/**
+ * Valor em reais digitado no campo, ou o erro. Vazio vale 0 (ou null com
+ * `vazio: null`), a não ser que o campo seja obrigatório. `nome` vem com
+ * artigo: "o salário bruto".
+ */
+function lerReais(texto, campo, nome, opcoes = {}) {
+  const { obrigatorio = false, maximo = MAXIMO_MENSAL, vazio = 0 } = opcoes
+  const bruto = String(texto ?? '')
+  if (SINAL_NEGATIVO_CLTPJ.test(bruto)) {
+    return erroCampo(campo, `Confira ${nome}: o valor não pode ser negativo.`)
+  }
+  if (bruto.trim() === '' && !obrigatorio) return { valor: vazio }
+  const valor = parseLocaleNumber(bruto)
+  if (obrigatorio && !(valor > 0)) return erroCampo(campo, `Informe ${nome}.`)
+  if (valor > maximo) {
+    return erroCampo(
+      campo,
+      `Confira ${nome}: o valor passa do limite da calculadora, ${formatCurrency(maximo)}.`,
+    )
+  }
+  return { valor: Math.max(0, valor) }
+}
+
+function lerDependentesCLTPJ(texto) {
+  const limpo = String(texto ?? '').trim()
+  const valor = limpo === '' ? 0 : Number(limpo)
+  if (
+    !Number.isInteger(valor) ||
+    valor < 0 ||
+    valor > MAXIMO_DEPENDENTES_CLTPJ
+  ) {
+    return erroCampo(
+      'cltDependentes',
+      `Os dependentes vão de 0 a ${MAXIMO_DEPENDENTES_CLTPJ}, sem fração.`,
+    )
+  }
+  return { valor }
+}
+
+/**
+ * Do texto do formulário à comparação. Devolve `{ erro }` ou o resultado de
+ * compararCLTePJ() com os avisos e o que a pessoa perde como PJ.
+ */
+function simularCLTPJ(entrada) {
+  const campos = [
+    ['salario', 'cltSalario', 'o salário bruto mensal', { obrigatorio: true }],
+    ['beneficios', 'cltBeneficios', 'o vale-refeição ou alimentação'],
+    ['planoCLT', 'cltPlano', 'o plano de saúde pago pela empresa'],
+    ['plr', 'cltPlr', 'a PLR', { maximo: MAXIMO_PLR }],
+    [
+      'faturamento',
+      'pjFaturamento',
+      'o faturamento anual',
+      { obrigatorio: true, maximo: SIMPLES_NACIONAL.limite },
+    ],
+    ['proLabore', 'pjProLabore', 'o pró-labore', { vazio: null }],
+    ['contador', 'pjContador', 'o contador'],
+    ['planoPJ', 'pjPlano', 'o plano de saúde próprio'],
+    ['previdencia', 'pjPrevidencia', 'a previdência'],
+  ]
+  const v = {}
+  for (const [chave, campo, nome, opcoes] of campos) {
+    const lido = lerReais(entrada[chave], campo, nome, opcoes)
+    if (lido.erro) {
+      const acimaDoSimples =
+        chave === 'faturamento' &&
+        !SINAL_NEGATIVO_CLTPJ.test(String(entrada[chave] ?? '')) &&
+        parseLocaleNumber(entrada[chave]) > SIMPLES_NACIONAL.limite
+      if (acimaDoSimples) {
+        return erroCampo(
+          campo,
+          `O faturamento passa do limite do Simples Nacional, ${formatCurrency(SIMPLES_NACIONAL.limite)} por ano. Acima dele, a empresa vai para o Lucro Presumido ou o Real, que a calculadora não cobre.`,
+        )
+      }
+      return lido
+    }
+    v[chave] = lido.valor
+  }
+
+  const dependentes = lerDependentesCLTPJ(entrada.dependentes)
+  if (dependentes.erro) return dependentes
+
+  if (v.proLabore !== null && v.proLabore < SALARIO_MINIMO) {
+    return erroCampo(
+      'pjProLabore',
+      `O pró-labore não pode ficar abaixo do salário mínimo, ${formatCurrency(SALARIO_MINIMO)}: é o piso da contribuição ao INSS. Deixe vazio para usar a sugestão.`,
+    )
+  }
+  if (v.proLabore !== null && v.proLabore * 12 > v.faturamento) {
+    return erroCampo(
+      'pjProLabore',
+      'O pró-labore do ano passa do faturamento. Diminua o pró-labore ou deixe vazio para usar a sugestão.',
+    )
+  }
+
+  const anexo = ANEXOS_ACEITOS.includes(entrada.anexo) ? entrada.anexo : 'auto'
+  const atividade = ATIVIDADES_MEI.includes(entrada.atividade)
+    ? entrada.atividade
+    : 'servicos'
+  const mes = Number(entrada.abertura)
+  const mesAbertura =
+    Number.isInteger(mes) && mes >= 1 && mes <= 12 ? mes : null
+
+  const comparacao = compararCLTePJ({
+    clt: {
+      salario: v.salario,
+      dependentes: dependentes.valor,
+      beneficios: v.beneficios,
+      planoSaude: v.planoCLT,
+      plr: v.plr,
+    },
+    pj: {
+      faturamento: v.faturamento,
+      proLabore: v.proLabore,
+      anexo,
+      contador: v.contador,
+      planoSaude: v.planoPJ,
+      previdencia: v.previdencia,
+      atividade,
+      mesAbertura,
+    },
+    incluirFGTS: entrada.incluirFGTS !== false,
+  })
+  return {
+    ...comparacao,
+    perdas: perdasComoPJ(comparacao.clt),
+    avisos: avisosCLTPJ(comparacao),
+  }
+}
+
+/** Direitos do CLT que o PJ não tem, com o valor de um ano. */
+function perdasComoPJ(clt) {
+  const parcela = valorDaParcela(clt.salario)
+  return {
+    decimoTerceiro: clt.decimoTerceiro.totalLiquido,
+    // Férias pagas: o salário do mês de descanso mais o 1/3.
+    ferias: clt.ferias.totalLiquido,
+    fgts: clt.fgts,
+    multa: Math.round(clt.fgts * MULTA_RESCISORIA * 100) / 100,
+    seguroDesemprego: parcela ? parcela.valor : 0,
+  }
+}
+
+/** Avisos sobre o que a conta supôs, limitou ou deixou de fora. */
+function avisosCLTPJ({ pj, clt }) {
+  const avisos = []
+  if (pj.anexoPedido === 'auto' && pj.simples.anexo === 'V') {
+    avisos.push(
+      `Com esse pró-labore, o fator R fica em ${formatPercent(pj.fatorR * 100, 1)}, abaixo de 28%, e a empresa cai no Anexo V. Um pró-labore de ${formatCurrency(pj.proLaboreSugerido)} levaria ao Anexo III.`,
+    )
+  }
+  if (pj.faturamento > SIMPLES_NACIONAL.sublimite) {
+    avisos.push(
+      `Acima de ${formatCurrency(SIMPLES_NACIONAL.sublimite)} por ano, o ISS sai do DAS e é pago à parte ao município. A conta não inclui esse ISS.`,
+    )
+  }
+  if (pj.lucro < 0) {
+    avisos.push(
+      'O DAS, o pró-labore e o contador passam do faturamento: a empresa não tem lucro para distribuir e você cobriria a diferença.',
+    )
+  }
+  if (pj.retencaoDividendos > 0) {
+    avisos.push(
+      `A distribuição de ${formatCurrency(pj.distribuicaoMensal)} por mês passa de ${formatCurrency(DIVIDENDOS.limiteMensal)}: a empresa retém 10% sobre o total, ${formatCurrency(pj.retencaoDividendos)} no ano. O valor é antecipação do imposto mínimo das altas rendas e é acertado na declaração anual.`,
+    )
+  }
+  const rendimentosPJ = pj.proLaboreAno.totalBruto + Math.max(0, pj.lucro)
+  const rendimentosCLT =
+    clt.salarios.totalBruto +
+    clt.ferias.totalBruto +
+    clt.decimoTerceiro.totalBruto +
+    clt.plr.totalBruto
+  if (Math.max(rendimentosPJ, rendimentosCLT) > LIMITE_IRPFM) {
+    avisos.push(
+      `Com mais de ${formatCurrency(LIMITE_IRPFM)} de rendimentos no ano, pode haver o imposto mínimo das altas rendas (Lei 15.270/2025), que esta conta não inclui.`,
+    )
+  }
+  return avisos
+}
+
+/** Manchete: quem rende mais, quanto por ano e o contexto. */
+function mancheteCLTPJ({ melhor, diferenca, diferencaMensal, totalCLT, pj }) {
+  if (melhor === 'empate') {
+    return {
+      titulo: 'CLT e PJ empatam no ano',
+      valor: formatCurrency(0),
+      contexto: `Os dois deixam ${formatCurrency(totalCLT)} no ano.`,
+    }
+  }
+  const nome = melhor === 'pj' ? 'PJ' : 'CLT'
+  return {
+    titulo: `${nome} rende a mais por ano`,
+    valor: formatCurrency(Math.abs(diferenca)),
+    contexto: `São ${formatCurrency(Math.abs(diferencaMensal))} por mês. No ano, o CLT deixa ${formatCurrency(totalCLT)} e o PJ, ${formatCurrency(pj.liquido)}.`,
+  }
+}
+
+/** Texto do equilíbrio: por ano, por mês e a distância do informado. */
+function textoEquilibrio(equilibrio, faturamento) {
+  if (equilibrio === null) {
+    return {
+      ano: 'acima do Simples',
+      mes: '—',
+      nota: `Nem ${formatCurrency(SIMPLES_NACIONAL.limite)} por ano, o teto do Simples Nacional, igualam o CLT.`,
+    }
+  }
+  const diferenca = Math.round((faturamento - equilibrio) * 100) / 100
+  let nota = 'É o faturamento que você informou.'
+  if (diferenca > 0) {
+    nota = `Você informou ${formatCurrency(diferenca)} acima dele.`
+  } else if (diferenca < 0) {
+    nota = `Faltam ${formatCurrency(-diferenca)} no ano para chegar lá.`
+  }
+  return {
+    ano: formatCurrency(equilibrio),
+    mes: formatCurrency(Math.round((equilibrio / 12) * 100) / 100),
+    nota,
+  }
+}
+
+/** O que acontece com o MEI fora do limite. */
+function textoExcessoMEI(mei) {
+  const limite = formatCurrency(mei.limite)
+  if (mei.excesso === 'ate20') {
+    return `O faturamento passa do limite do MEI, ${limite}, em ${formatPercent(mei.percentualExcesso * 100, 1)}. Com excesso de até 20%, você paga em janeiro o DAS do Simples sobre o que excedeu e vira microempresa a partir de 1º de janeiro do ano seguinte.`
+  }
+  return `O faturamento passa do limite do MEI, ${limite}, em ${formatPercent(mei.percentualExcesso * 100, 1)}. Com excesso acima de 20% (mais de ${formatCurrency(mei.limiteTolerancia)}), o desenquadramento volta a janeiro do ano, ou à abertura, e todos os meses são recalculados pelo Simples, com juros e multa.`
+}
+
+const NOMES_ANEXO = { III: 'Anexo III', V: 'Anexo V' }
+
+/** Linhas de um anexo do Simples: [faixa de RBT12, alíquota, deduzir]. */
+function linhasDoAnexo(anexo) {
+  const faixas = SIMPLES_NACIONAL.anexos[anexo]
+  return faixas.map(({ ate, aliquota, deduzir }, i) => [
+    i === 0
+      ? `Até ${formatCurrency(ate)}`
+      : `De ${formatCurrency(faixas[i - 1].ate + 0.01)} a ${formatCurrency(ate)}`,
+    formatPercent(aliquota * 100, 2),
+    deduzir === 0 ? '—' : formatCurrency(deduzir),
+  ])
+}
+
+/** Linhas da tabela da PLR: [PLR anual, alíquota, dedução]. */
+function linhasDaPLR() {
+  return TABELA_PLR.map(({ ate, aliquota, deducao }, i) => {
+    const anterior = TABELA_PLR[i - 1]
+    let faixa = `Até ${formatCurrency(ate)}`
+    if (ate === Infinity) faixa = `Acima de ${formatCurrency(anterior.ate)}`
+    else if (anterior) {
+      faixa = `De ${formatCurrency(anterior.ate + 0.01)} a ${formatCurrency(ate)}`
+    }
+    return [
+      faixa,
+      aliquota === 0 ? 'isento' : formatPercent(aliquota * 100, 1),
+      deducao === 0 ? '—' : formatCurrency(deducao),
+    ]
+  })
+}
+
+/** Linhas do MEI: [item, valor]. */
+function linhasDoMEI() {
+  const inss = Math.round(SALARIO_MINIMO * MEI.inssPercentual * 100) / 100
+  const linhas = [
+    [`Limite em ${MEI.ano}`, `${formatCurrency(MEI.limiteAnual)} por ano`],
+    [
+      `Abertura em ${MEI.ano}`,
+      `${formatCurrency(MEI.limiteMensal)} por mês até dezembro`,
+    ],
+    ...MEI.proximos.map(({ ano, limiteAnual }) => [
+      `Limite em ${ano}`,
+      `${formatCurrency(limiteAnual)} por ano (LC 238/2026)`,
+    ]),
+    ['INSS (5% do salário mínimo)', `${formatCurrency(inss)} por mês`],
+    ['ICMS (comércio e indústria)', `${formatCurrency(MEI.icms)} por mês`],
+    ['ISS (serviços)', `${formatCurrency(MEI.iss)} por mês`],
+  ]
+  return linhas
+}
+
+// Desconto com "−" e acréscimo com "+"; zero aparece como R$ 0,00. O
+// travessão fica no HTML, para o que não se aplica ao formato.
+const signed = (valor) =>
+  valor > 0 ? `− ${formatCurrency(valor)}` : formatCurrency(0)
+const plus = (valor) =>
+  valor > 0 ? `+ ${formatCurrency(valor)}` : formatCurrency(0)
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () {
+    const byId = (id) => document.getElementById(id)
+    const form = byId('cpForm')
+    // Uma vez por formulário, mesmo que o evento chegue de novo.
+    if (!form || form.dataset.ready) return
+    form.dataset.ready = 'true'
+
+    const result = byId('cpResults')
+    const empty = byId('cpEmpty')
+    const errorBox = byId('cpError')
+
+    const setText = (id, text) => {
+      byId(id).textContent = text
+    }
+    const showRow = (id, visible) => {
+      byId(id).hidden = !visible
+    }
+
+    // Meses de abertura do MEI.
+    const abertura = byId('pjAbertura')
+    MESES_DO_ANO.forEach((nome, i) => {
+      const option = document.createElement('option')
+      option.value = String(i + 1)
+      option.textContent = `Em ${nome} de ${MEI.ano}`
+      abertura.appendChild(option)
+    })
+
+    // A sugestão de pró-labore acompanha o faturamento.
+    const faturamento = byId('pjFaturamento')
+    const proLabore = byId('pjProLabore')
+
+    // Máscara nos campos de valor; depois dela, a sugestão.
+    form.addEventListener('input', (event) => {
+      const input = event.target
+      if (input.getAttribute('inputmode') !== 'decimal') return
+      // Com sinal negativo o texto fica como está, para a validação ver.
+      if (!SINAL_NEGATIVO_CLTPJ.test(input.value)) {
+        applyMoneyMask(input, { symbol: false })
+      }
+      if (input === faturamento) syncSugestao()
+    })
+
+    function syncSugestao() {
+      const valor = parseLocaleNumber(faturamento.value)
+      proLabore.placeholder =
+        valor > 0 && valor <= SIMPLES_NACIONAL.limite
+          ? formatNumber(proLaboreSugerido(valor), 2)
+          : '28% do faturamento'
+    }
+
+    function showError(erro) {
+      errorBox.textContent = erro?.mensagem ?? ''
+      errorBox.hidden = !erro
+      for (const input of form.querySelectorAll('input, select')) {
+        const invalid = input.id === erro?.campo
+        input.classList.toggle('error', invalid)
+        if (invalid) input.setAttribute('aria-invalid', 'true')
+        else input.removeAttribute('aria-invalid')
+      }
+      if (erro) {
+        const campo = byId(erro.campo)
+        const details = campo.closest('details')
+        if (details) details.open = true
+        campo.focus()
+      }
+    }
+
+    function hideResult() {
+      result.style.display = 'none'
+      empty.hidden = false
+    }
+
+    function display(s) {
+      const { clt, pj, mei: resultadoMEI, melhor, incluirFGTS } = s
+      const destaque = mancheteCLTPJ(s)
+      setText('cpTitle', destaque.titulo)
+      setFitText(byId('cpFigure'), destaque.valor)
+      setText('cpContext', destaque.contexto)
+
+      byId('cpCltTag').hidden = melhor !== 'clt'
+      byId('cpPjTag').hidden = melhor !== 'pj'
+
+      // Comparação lado a lado.
+      const recebidoCLT =
+        clt.salarios.totalBruto +
+        clt.ferias.totalBruto +
+        clt.decimoTerceiro.totalBruto +
+        clt.plr.totalBruto
+      const inssCLT =
+        clt.salarios.inss * 11 + clt.ferias.inss + clt.decimoTerceiro.inss
+      const irrfCLT =
+        clt.salarios.irrf * 11 +
+        clt.ferias.irrf +
+        clt.decimoTerceiro.irrf +
+        clt.plr.irrf
+      setText('cpCltRecebido', formatCurrency(recebidoCLT))
+      setText('cpPjRecebido', formatCurrency(pj.faturamento))
+      setText('cpCltInss', signed(inssCLT))
+      setText('cpPjInss', signed(pj.proLaboreAno.inss * 12))
+      setText('cpCltIrrf', signed(irrfCLT))
+      setText(
+        'cpPjIrrf',
+        signed(pj.proLaboreAno.irrf * 12 + pj.retencaoDividendos),
+      )
+      setText(
+        'cpIrrfNote',
+        pj.retencaoDividendos > 0
+          ? 'no PJ, com a retenção sobre os dividendos'
+          : '',
+      )
+      setText('cpPjDas', signed(pj.simples.das))
+      setText(
+        'cpDasNote',
+        `${NOMES_ANEXO[pj.simples.anexo]}, alíquota efetiva de ${formatPercent(pj.simples.aliquotaEfetiva * 100, 2)}`,
+      )
+      setText('cpPjContador', signed(pj.contador))
+      setText('cpCltBeneficios', plus(clt.beneficios.total))
+      setText('cpPjCustos', signed(pj.custosPessoais.total))
+      showRow(
+        'cpRowCustos',
+        pj.custosPessoais.total > 0 || clt.beneficios.total > 0,
+      )
+      setText('cpCltFgts', incluirFGTS ? plus(clt.fgts) : formatCurrency(0))
+      setText(
+        'cpFgtsNote',
+        incluirFGTS
+          ? 'patrimônio, sacado em casos previstos em lei'
+          : `${formatCurrency(clt.fgts)} fora da soma`,
+      )
+      setText('cpCltTotal', formatCurrency(s.totalCLT))
+      setText('cpPjTotal', formatCurrency(pj.liquido))
+
+      // Detalhe do CLT.
+      setText('cpCltSalarios', formatCurrency(clt.salarios.totalLiquido))
+      setText(
+        'cpCltSalariosNote',
+        `11 × ${formatCurrency(clt.salarios.liquido)}; no mês das férias, o salário vira a remuneração das férias`,
+      )
+      setText('cpCltFerias', formatCurrency(clt.ferias.totalLiquido))
+      setText(
+        'cpCltFeriasNote',
+        `${formatCurrency(clt.ferias.bruto)} brutos, tributados à parte`,
+      )
+      setText('cpClt13', formatCurrency(clt.decimoTerceiro.totalLiquido))
+      setText('cpCltPlr', formatCurrency(clt.plr.totalLiquido))
+      showRow('cpRowPlr', clt.plr.bruto > 0)
+      setText('cpCltBeneficiosAno', formatCurrency(clt.beneficios.total))
+      showRow('cpRowBeneficios', clt.beneficios.total > 0)
+      setText('cpCltLiquido', formatCurrency(clt.liquido))
+
+      // Detalhe do PJ.
+      setText('cpPjProLabore', formatCurrency(pj.proLaboreAno.totalLiquido))
+      setText(
+        'cpPjProLaboreNote',
+        `12 × ${formatCurrency(pj.proLabore)} brutos${pj.usouSugerido ? ' (sugestão)' : ''}, menos INSS de 11% e IRRF`,
+      )
+      setText('cpPjFatorR', formatPercent(pj.fatorR * 100, 2))
+      setText(
+        'cpPjFatorRNote',
+        pj.anexoPedido === 'auto'
+          ? `pró-labore ÷ faturamento; leva ao ${NOMES_ANEXO[pj.simples.anexo]}`
+          : `não usado: atividade sempre no ${NOMES_ANEXO[pj.simples.anexo]}`,
+      )
+      setText('cpPjLucro', formatCurrency(pj.lucro))
+      setText(
+        'cpPjLucroNote',
+        `${formatCurrency(pj.distribuicaoMensal)} por mês, isentos até ${formatCurrency(DIVIDENDOS.limiteMensal)}`,
+      )
+      setText('cpPjRetencao', signed(pj.retencaoDividendos))
+      showRow('cpRowRetencao', pj.retencaoDividendos > 0)
+      setText('cpPjCustosAno', signed(pj.custosPessoais.total))
+      showRow('cpRowCustosPessoais', pj.custosPessoais.total > 0)
+      setText('cpPjLiquido', formatCurrency(pj.liquido))
+
+      // MEI.
+      const cabe = resultadoMEI.cabe
+      byId('cpMeiTable').hidden = !cabe
+      setText('cpMeiExcesso', cabe ? '' : textoExcessoMEI(resultadoMEI))
+      if (cabe) {
+        setText('cpMeiFaturamento', formatCurrency(resultadoMEI.faturamento))
+        setText('cpMeiDas', signed(resultadoMEI.das))
+        setText(
+          'cpMeiDasNote',
+          `${resultadoMEI.meses} × ${formatCurrency(resultadoMEI.dasMensal)}`,
+        )
+        setText('cpMeiCustos', signed(resultadoMEI.custosPessoais))
+        showRow('cpRowMeiCustos', resultadoMEI.custosPessoais > 0)
+        setText('cpMeiLiquido', formatCurrency(resultadoMEI.liquido))
+        const diferenca = resultadoMEI.liquido - s.totalCLT
+        setText(
+          'cpMeiNote',
+          diferenca >= 0
+            ? `${formatCurrency(diferenca)} a mais que o CLT`
+            : `${formatCurrency(-diferenca)} a menos que o CLT`,
+        )
+      }
+
+      // Equilíbrio.
+      const equilibrio = textoEquilibrio(s.equilibrio, pj.faturamento)
+      setText('cpEquilibrioAno', equilibrio.ano)
+      setText('cpEquilibrioMes', equilibrio.mes)
+      setText('cpEquilibrioNote', equilibrio.nota)
+
+      // O que você perde como PJ.
+      const { perdas } = s
+      setText('cpPerda13', formatCurrency(perdas.decimoTerceiro))
+      setText('cpPerdaFerias', formatCurrency(perdas.ferias))
+      setText('cpPerdaFgts', formatCurrency(perdas.fgts))
+      setText('cpPerdaMulta', formatCurrency(perdas.multa))
+      setText(
+        'cpPerdaSeguro',
+        `até 5 × ${formatCurrency(perdas.seguroDesemprego)}`,
+      )
+
+      setText('cpWarning', s.avisos.join(' '))
+
+      empty.hidden = true
+      result.style.display = 'block'
+
+      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
+      if (singleColumn !== false) {
+        const reduce = window.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        ).matches
+        result.scrollIntoView({
+          behavior: reduce ? 'auto' : 'smooth',
+          block: 'start',
+        })
+      }
+    }
+
+    form.addEventListener('reset', () => {
+      showError(null)
+      hideResult()
+      setTimeout(syncSugestao)
+    })
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const value = (id) => byId(id).value
+      const simulacao = simularCLTPJ({
+        salario: value('cltSalario'),
+        dependentes: value('cltDependentes'),
+        beneficios: value('cltBeneficios'),
+        planoCLT: value('cltPlano'),
+        plr: value('cltPlr'),
+        incluirFGTS: byId('cltFgts').checked,
+        faturamento: value('pjFaturamento'),
+        proLabore: value('pjProLabore'),
+        contador: value('pjContador'),
+        planoPJ: value('pjPlano'),
+        previdencia: value('pjPrevidencia'),
+        anexo: value('pjAnexo'),
+        atividade: value('pjAtividade'),
+        abertura: value('pjAbertura'),
+      })
+
+      showError(simulacao.erro ?? null)
+      if (simulacao.erro) hideResult()
+      else display(simulacao)
+    })
+
+    const preencherTabela = (id, linhas) => {
+      byId(id).replaceChildren(
+        ...linhas.map((cells) => {
+          const row = document.createElement('tr')
+          for (const text of cells) {
+            const cell = document.createElement('td')
+            cell.textContent = text
+            row.appendChild(cell)
+          }
+          return row
+        }),
+      )
+    }
+    preencherTabela('cpAnexoIII', linhasDoAnexo('III'))
+    preencherTabela('cpAnexoV', linhasDoAnexo('V'))
+    preencherTabela('cpPlrTable', linhasDaPLR())
+    preencherTabela('cpMeiLimits', linhasDoMEI())
+    if (typeof renderTaxTables === 'function') renderTaxTables(document)
+
+    if (typeof initSteppers === 'function') initSteppers(form)
+    syncSugestao()
+  })
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    simularCLTPJ,
+    perdasComoPJ,
+    avisosCLTPJ,
+    mancheteCLTPJ,
+    textoEquilibrio,
+    textoExcessoMEI,
+    linhasDoAnexo,
+    linhasDaPLR,
+    linhasDoMEI,
+  }
+}

@@ -32,6 +32,7 @@ const GROUPS = [
       { dir: 'rescisao-trabalhista', label: 'Rescisão' },
       { dir: 'seguro-desemprego', label: 'Seguro-desemprego' },
       { dir: 'fgts', label: 'FGTS' },
+      { dir: 'clt-ou-pj', label: 'CLT ou PJ' },
     ],
   },
   {

@@ -1,0 +1,1152 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Meta Tags -->
+    <title>Calculadora CLT ou PJ 2026: Simples Nacional, Fator R e MEI</title>
+    <meta
+      name="description"
+      content="Calculadora CLT ou PJ 2026: compare o líquido do ano como CLT, como PJ no Simples Nacional (Anexo III ou V pelo fator R) e como MEI, e veja o faturamento PJ que empata com o salário."
+    />
+    <meta
+      name="keywords"
+      content="calculadora CLT ou PJ, CLT x PJ 2026, quanto faturar como PJ, fator R, Simples Nacional anexo III anexo V, pró-labore, MEI 2026, dividendos Lei 15.270"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/clt-ou-pj/"
+    />
+    <meta property="og:title" content="Calculadora CLT ou PJ 2026" />
+    <meta
+      property="og:description"
+      content="Calculadora CLT ou PJ 2026: compare o líquido do ano como CLT, como PJ no Simples Nacional (Anexo III ou V pelo fator R) e como MEI, e veja o faturamento PJ que empata com o salário."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Financeiras" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/clt-ou-pj/"
+    />
+    <meta property="twitter:title" content="Calculadora CLT ou PJ 2026" />
+    <meta
+      property="twitter:description"
+      content="Calculadora CLT ou PJ 2026: compare o líquido do ano como CLT, como PJ no Simples Nacional (Anexo III ou V pelo fator R) e como MEI, e veja o faturamento PJ que empata com o salário."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxYTFhMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTYyMTNlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJpY29uR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBkNGFhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzdjM2FlZCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgCiAgPCEtLSBCYWNrZ3JvdW5kIGNpcmNsZSAtLT4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OCIgZmlsbD0idXJsKCNiZ0dyYWRpZW50KSIgc3Ryb2tlPSIjMDBkNGFhIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8IS0tIENhbGN1bGF0b3IgaWNvbiAtLT4KICA8cmVjdCB4PSIyNSIgeT0iMjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9InVybCgjaWNvbkdyYWRpZW50KSIgb3BhY2l0eT0iMC45Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjI1IiB3aWR0aD0iNDQiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjMWExYTJlIi8+CiAgPCEtLSBEb2xsYXIgc2lnbiAtLT4KICA8dGV4dCB4PSI1MCIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwZDRhYSI+UiQ8L3RleHQ+CiAgPCEtLSBDYWxjdWxhdG9yIGJ1dHRvbnMgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjQxIiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjQ1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTkiIGN5PSI0NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjY4IiBjeT0iNDUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNDEiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI1OSIgY3k9IjU1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNjgiIGN5PSI1NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI0MSIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI2NSIgcj0iMyIgZmlsbD0iIzAwZDRhYSIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iNjUiIHI9IjMiIGZpbGw9IiMwMGQ0YWEiLz4KICA8Y2lyY2xlIGN4PSI2OCIgY3k9IjY1IiByPSIzIiBmaWxsPSIjMDBkNGFhIi8+Cjwvc3ZnPg=="
+    />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <!-- Canonical URL -->
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/clt-ou-pj/"
+    />
+
+    <!-- Additional SEO -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="../manifest.json" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Calculadora CLT ou PJ 2026",
+        "description": "Calculadora CLT ou PJ 2026: compare o líquido do ano como CLT, como PJ no Simples Nacional (Anexo III ou V pelo fator R) e como MEI, e veja o faturamento PJ que empata com o salário.",
+        "url": "https://pedrosatin.github.io/simulacoes/clt-ou-pj/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="clt-ou-pj.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../irpf/" class="site-nav__link">Imposto de renda</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+              <li><a href="../fgts/" class="site-nav__link">FGTS</a></li>
+              <li><a href="../clt-ou-pj/" class="site-nav__link" aria-current="page">CLT ou PJ</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../irpf/" class="site-menu__link">Imposto de renda</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+                <li><a href="../seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+                <li><a href="../fgts/" class="site-menu__link">FGTS</a></li>
+                <li><a href="../clt-ou-pj/" class="site-menu__link" aria-current="page">CLT ou PJ</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main class="page">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">CLT ou PJ</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">CLT ou PJ: quanto sobra no ano</h1>
+          <p class="lede">
+            Informe o salário CLT e o faturamento como PJ. A calculadora compara
+            o que sobra no ano como empregado, como PJ no Simples Nacional e
+            como MEI, com as regras de 2026, e mostra o faturamento PJ que
+            empata com o salário.
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="cpForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">CLT</legend>
+
+              <div class="field">
+                <label class="field__label" for="cltSalario"
+                  >Salário bruto mensal</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="cltSalario"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="cltSalario-help"
+                  />
+                </div>
+                <span id="cltSalario-help" class="field__hint"
+                  >Com carteira assinada, sem horas extras nem adicionais.</span
+                >
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="cltDependentes"
+                  >Dependentes no IR</label
+                >
+                <div class="stepper" data-stepper>
+                  <button
+                    type="button"
+                    data-step="-1"
+                    aria-label="Remover dependente"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    id="cltDependentes"
+                    min="0"
+                    max="20"
+                    value="0"
+                    aria-describedby="cltDependentes-help"
+                  />
+                  <button
+                    type="button"
+                    data-step="1"
+                    aria-label="Adicionar dependente"
+                  >
+                    +
+                  </button>
+                </div>
+                <span id="cltDependentes-help" class="field__hint"
+                  >Valem também para o IRRF do pró-labore.</span
+                >
+              </div>
+
+              <label class="checkbox">
+                <input type="checkbox" id="cltFgts" checked />
+                Somar o FGTS ao CLT na comparação
+              </label>
+
+              <details class="disclosure">
+                <summary>
+                  Benefícios
+                  <span class="disclosure__summary"
+                    >VR/VA, plano de saúde, PLR</span
+                  >
+                </summary>
+                <div class="disclosure__body field-row">
+                  <div class="field">
+                    <label class="field__label" for="cltBeneficios"
+                      >VR/VA por mês</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="cltBeneficios"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="cltBeneficios-help"
+                      />
+                    </div>
+                    <span id="cltBeneficios-help" class="field__hint"
+                      >Vale-refeição ou alimentação que a empresa paga.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="cltPlano"
+                      >Plano de saúde por mês</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="cltPlano"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="cltPlano-help"
+                      />
+                    </div>
+                    <span id="cltPlano-help" class="field__hint"
+                      >A parte que a empresa paga; como PJ, você pagaria.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="cltPlr">PLR por ano</label>
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="cltPlr"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="cltPlr-help"
+                      />
+                    </div>
+                    <span id="cltPlr-help" class="field__hint"
+                      >Bruta. Tem tabela própria de IR e não tem INSS.</span
+                    >
+                  </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">PJ</legend>
+
+              <div class="field">
+                <label class="field__label" for="pjFaturamento"
+                  >Faturamento anual</label
+                >
+                <div class="input input--lg">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="pjFaturamento"
+                    placeholder="0,00"
+                    autocomplete="off"
+                    required
+                    aria-describedby="pjFaturamento-help"
+                  />
+                </div>
+                <span id="pjFaturamento-help" class="field__hint"
+                  >Receita bruta dos 12 meses (RBT12), com a mesma receita todo
+                  mês.</span
+                >
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="pjProLabore"
+                  >Pró-labore mensal</label
+                >
+                <div class="input">
+                  <span class="input__affix" aria-hidden="true">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="pjProLabore"
+                    placeholder="28% do faturamento"
+                    autocomplete="off"
+                    aria-describedby="pjProLabore-help"
+                  />
+                </div>
+                <span id="pjProLabore-help" class="field__hint"
+                  >Vazio: 28% do faturamento por mês, o mínimo para o fator R
+                  levar ao Anexo III, e nunca menos que o salário mínimo.</span
+                >
+              </div>
+
+              <details class="disclosure">
+                <summary>
+                  Custos e enquadramento
+                  <span class="disclosure__summary"
+                    >contador, saúde, previdência, anexo, MEI</span
+                  >
+                </summary>
+                <div class="disclosure__body field-row">
+                  <div class="field">
+                    <label class="field__label" for="pjContador"
+                      >Contador por mês</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="pjContador"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        value="300,00"
+                        aria-describedby="pjContador-help"
+                      />
+                    </div>
+                    <span id="pjContador-help" class="field__hint"
+                      >Pago pela empresa. Apague para não contar.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="pjPlano"
+                      >Plano de saúde por mês</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="pjPlano"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="pjPlano-help"
+                      />
+                    </div>
+                    <span id="pjPlano-help" class="field__hint"
+                      >Pago por você como PJ ou MEI.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="pjPrevidencia"
+                      >Previdência por mês</label
+                    >
+                    <div class="input">
+                      <span class="input__affix" aria-hidden="true">R$</span>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        id="pjPrevidencia"
+                        placeholder="0,00"
+                        autocomplete="off"
+                        aria-describedby="pjPrevidencia-help"
+                      />
+                    </div>
+                    <span id="pjPrevidencia-help" class="field__hint"
+                      >O que você guardaria no lugar do FGTS.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="pjAnexo"
+                      >Anexo do Simples</label
+                    >
+                    <select
+                      id="pjAnexo"
+                      class="select"
+                      aria-describedby="pjAnexo-help"
+                    >
+                      <option value="auto" selected>Pelo fator R</option>
+                      <option value="III">Sempre Anexo III</option>
+                      <option value="V">Sempre Anexo V</option>
+                    </select>
+                    <span id="pjAnexo-help" class="field__hint"
+                      >Desenvolvimento, consultoria e boa parte dos serviços
+                      intelectuais seguem o fator R.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="pjAtividade"
+                      >Atividade do MEI</label
+                    >
+                    <select
+                      id="pjAtividade"
+                      class="select"
+                      aria-describedby="pjAtividade-help"
+                    >
+                      <option value="servicos" selected>Serviços (ISS)</option>
+                      <option value="comercio">
+                        Comércio ou indústria (ICMS)
+                      </option>
+                      <option value="ambos">Comércio e serviços</option>
+                    </select>
+                    <span id="pjAtividade-help" class="field__hint"
+                      >Define o ICMS e o ISS do DAS do MEI.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="pjAbertura"
+                      >Abertura do MEI</label
+                    >
+                    <select
+                      id="pjAbertura"
+                      class="select"
+                      aria-describedby="pjAbertura-help"
+                    >
+                      <option value="" selected>Antes de 2026</option>
+                    </select>
+                    <span id="pjAbertura-help" class="field__hint"
+                      >Quem abre no ano tem limite proporcional aos meses.</span
+                    >
+                  </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <p id="cpError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="cpTitle"
+            aria-live="polite"
+          >
+            <p id="cpEmpty" class="result-empty">
+              Preencha o salário CLT e o faturamento PJ para ver qual deixa mais
+              dinheiro no ano e quanto você precisa faturar para empatar.
+            </p>
+
+            <article id="cpResults" class="result" style="display: none">
+              <div class="result__head">
+                <h2 id="cpTitle" class="result__label">CLT ou PJ</h2>
+                <p id="cpFigure" class="result__figure num fit-text">R$ 0,00</p>
+                <p id="cpContext" class="result__context"></p>
+              </div>
+
+              <table class="ledger comparison">
+                <caption class="eyebrow">
+                  O ano lado a lado
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Item</span>
+                    </th>
+                    <th scope="col">
+                      CLT
+                      <span id="cpCltTag" class="ledger__note" hidden
+                        >melhor</span
+                      >
+                    </th>
+                    <th scope="col">
+                      PJ
+                      <span id="cpPjTag" class="ledger__note" hidden
+                        >melhor</span
+                      >
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Recebido no ano</th>
+                    <td id="cpCltRecebido"></td>
+                    <td id="cpPjRecebido"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">INSS</th>
+                    <td id="cpCltInss"></td>
+                    <td id="cpPjInss"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Imposto de renda
+                      <span id="cpIrrfNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpCltIrrf"></td>
+                    <td id="cpPjIrrf"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Simples Nacional (DAS)
+                      <span id="cpDasNote" class="ledger__note"></span>
+                    </th>
+                    <td>—</td>
+                    <td id="cpPjDas"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Contador</th>
+                    <td>—</td>
+                    <td id="cpPjContador"></td>
+                  </tr>
+                  <tr id="cpRowCustos">
+                    <th scope="row">
+                      Benefícios e custos<span class="ledger__note"
+                        >VR/VA e plano no CLT; saúde e previdência no PJ</span
+                      >
+                    </th>
+                    <td id="cpCltBeneficios"></td>
+                    <td id="cpPjCustos"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      FGTS
+                      <span id="cpFgtsNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpCltFgts"></td>
+                    <td>—</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total do ano</th>
+                    <td id="cpCltTotal"></td>
+                    <td id="cpPjTotal"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Faturamento PJ de equilíbrio
+                </caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      Por ano
+                      <span id="cpEquilibrioNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpEquilibrioAno"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Por mês</th>
+                    <td id="cpEquilibrioMes"></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  CLT em detalhe
+                </caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      Salários líquidos
+                      <span id="cpCltSalariosNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpCltSalarios"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Férias + 1/3 líquidas
+                      <span id="cpCltFeriasNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpCltFerias"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">13º salário líquido</th>
+                    <td id="cpClt13"></td>
+                  </tr>
+                  <tr id="cpRowPlr" hidden>
+                    <th scope="row">PLR líquida</th>
+                    <td id="cpCltPlr"></td>
+                  </tr>
+                  <tr id="cpRowBeneficios" hidden>
+                    <th scope="row">Benefícios</th>
+                    <td id="cpCltBeneficiosAno"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Líquido sem FGTS</th>
+                    <td id="cpCltLiquido"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  PJ em detalhe
+                </caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      Pró-labore líquido
+                      <span id="cpPjProLaboreNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpPjProLabore"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Fator R
+                      <span id="cpPjFatorRNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpPjFatorR"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Lucro distribuído
+                      <span id="cpPjLucroNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpPjLucro"></td>
+                  </tr>
+                  <tr id="cpRowRetencao" hidden>
+                    <th scope="row">
+                      Retenção sobre dividendos<span class="ledger__note"
+                        >10% do total, Lei 15.270/2025</span
+                      >
+                    </th>
+                    <td id="cpPjRetencao"></td>
+                  </tr>
+                  <tr id="cpRowCustosPessoais" hidden>
+                    <th scope="row">Plano de saúde e previdência</th>
+                    <td id="cpPjCustosAno"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Líquido do ano</th>
+                    <td id="cpPjLiquido"></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <table id="cpMeiTable" class="ledger">
+                <caption class="eyebrow">
+                  Como MEI
+                </caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">Faturamento</th>
+                    <td id="cpMeiFaturamento"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      DAS do MEI
+                      <span id="cpMeiDasNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpMeiDas"></td>
+                  </tr>
+                  <tr id="cpRowMeiCustos" hidden>
+                    <th scope="row">Plano de saúde e previdência</th>
+                    <td id="cpMeiCustos"></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">
+                      Líquido do ano
+                      <span id="cpMeiNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cpMeiLiquido"></td>
+                  </tr>
+                </tfoot>
+              </table>
+              <p
+                id="cpMeiExcesso"
+                class="note"
+                data-label="MEI"
+                role="status"
+              ></p>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  O que você perde como PJ
+                </caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      13º salário<span class="ledger__note"
+                        >líquido, por ano</span
+                      >
+                    </th>
+                    <td id="cpPerda13"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Férias pagas + 1/3<span class="ledger__note"
+                        >30 dias de descanso remunerado</span
+                      >
+                    </th>
+                    <td id="cpPerdaFerias"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      FGTS<span class="ledger__note"
+                        >8% depositados por ano</span
+                      >
+                    </th>
+                    <td id="cpPerdaFgts"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Multa de 40% do FGTS<span class="ledger__note"
+                        >na demissão sem justa causa, por ano de casa</span
+                      >
+                    </th>
+                    <td id="cpPerdaMulta"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Seguro-desemprego<span class="ledger__note"
+                        >parcelas na demissão sem justa causa</span
+                      >
+                    </th>
+                    <td id="cpPerdaSeguro"></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <p
+                id="cpWarning"
+                class="note note--warn"
+                data-label="Aviso"
+                role="status"
+              ></p>
+
+              <p class="note">
+                <span class="note__tag">Estimativa</span>
+                <span
+                  >A conta supõe o ano inteiro trabalhado nos dois formatos, só
+                  você na empresa e a mesma receita todo mês. Não cobre CNAE com
+                  regra própria, ISS fora do DAS, Lucro Presumido nem o IRPF
+                  anual. Antes de abrir empresa, converse com um contador.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="tablesTitle">
+          <h2 id="tablesTitle" class="section__title">
+            Tabelas usadas no cálculo
+          </h2>
+          <!-- Linhas preenchidas pelo JS a partir de js/clt-pj.js e js/folha.js -->
+          <div class="ref__grid">
+            <div>
+              <table class="ref-table">
+                <caption>
+                  Simples Nacional 2026: Anexo III
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Receita em 12 meses</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Deduzir</th>
+                  </tr>
+                </thead>
+                <tbody id="cpAnexoIII"></tbody>
+              </table>
+              <p class="ref__source">
+                Com fator R de 28% ou mais, ou para atividade sempre no Anexo
+                III.
+              </p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  Simples Nacional 2026: Anexo V
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Receita em 12 meses</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Deduzir</th>
+                  </tr>
+                </thead>
+                <tbody id="cpAnexoV"></tbody>
+              </table>
+              <p class="ref__source">
+                Alíquota efetiva = (receita × alíquota − deduzir) ÷ receita.
+                Fonte:
+                <a
+                  href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >LC 123/2006, Anexos III e V</a
+                >.
+              </p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  MEI
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col">Valor</th>
+                  </tr>
+                </thead>
+                <tbody id="cpMeiLimits"></tbody>
+              </table>
+              <p class="ref__source">
+                Limites do art. 18-A da LC 123/2006 e da
+                <a
+                  href="https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp238.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >LC 238/2026</a
+                >.
+              </p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  PLR (tributação exclusiva)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">PLR no ano</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Dedução</th>
+                  </tr>
+                </thead>
+                <tbody id="cpPlrTable"></tbody>
+              </table>
+              <p class="ref__source">
+                Vigente desde maio de 2025, sem reajuste para 2026. Fonte:
+                <a
+                  href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >tabelas de 2026 da Receita Federal</a
+                >.
+              </p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  INSS 2026 (empregado)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Faixa de salário</th>
+                    <th scope="col">Alíquota</th>
+                  </tr>
+                </thead>
+                <tbody id="inssBrackets"></tbody>
+              </table>
+              <p id="inssBracketsNote" class="ref__source"></p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  IRRF 2026 (sobre a base de cálculo)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Base</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Dedução</th>
+                  </tr>
+                </thead>
+                <tbody id="irrfBrackets"></tbody>
+              </table>
+              <p id="irrfBracketsNote" class="ref__source"></p>
+            </div>
+
+            <div>
+              <table class="ref-table">
+                <caption>
+                  Redutor do IRRF (Lei 15.270/2025)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rendimento</th>
+                    <th scope="col">Redução do imposto</th>
+                  </tr>
+                </thead>
+                <tbody id="irrfReductionBrackets"></tbody>
+              </table>
+              <p id="irrfReductionBracketsNote" class="ref__source"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <h3>CLT</h3>
+            <p>
+              O ano tem 11 salários e um mês de férias: no mês de descanso, o
+              salário dá lugar às férias, pagas com 1/3 a mais e tributadas à
+              parte. Soma-se o 13º, que tem INSS próprio e imposto exclusivo na
+              fonte. INSS e IRRF seguem as tabelas mensais de 2026, com o
+              redutor da Lei 15.270/2025, que zera o imposto até R$ 5.000,00. A
+              PLR tem tabela própria e não paga INSS. VR/VA e o plano de saúde
+              pago pela empresa entram como dinheiro que você não gasta.
+            </p>
+            <p>
+              O FGTS é de 8% sobre salários, férias com 1/3 e 13º. Ele é
+              patrimônio, não dinheiro na mão: só sai em casos previstos em lei,
+              como a demissão sem justa causa, a compra da casa própria ou o
+              saque-aniversário. Por isso aparece à parte e você escolhe se ele
+              entra na comparação.
+            </p>
+            <h3>PJ no Simples Nacional</h3>
+            <p>
+              A empresa paga o DAS sobre o faturamento. A alíquota efetiva é
+              (receita de 12 meses × alíquota nominal − parcela a deduzir) ÷
+              receita de 12 meses, pela faixa do anexo. Serviços como
+              desenvolvimento e consultoria ficam no Anexo III quando a folha de
+              12 meses, com o pró-labore, chega a 28% da receita (o fator R);
+              abaixo disso, vão para o Anexo V, bem mais caro. Por isso a
+              sugestão de pró-labore é 28% do faturamento por mês, nunca abaixo
+              do salário mínimo.
+            </p>
+            <p>
+              Sobre o pró-labore, a empresa desconta 11% de INSS, até o teto de
+              R$ 8.475,55, e o IRRF pela tabela mensal, com o mesmo redutor do
+              salário. O que sobra depois do DAS, do pró-labore e do contador é
+              lucro, distribuído em 12 parcelas iguais e isento de IR. Desde
+              janeiro de 2026, quando uma mesma empresa paga mais de R$
+              50.000,00 de lucros a uma pessoa no mês, retém 10% sobre o total
+              (Lei 9.250/1995, art. 6º-A). A Receita aplica a regra também ao
+              Simples Nacional. A retenção é antecipação do imposto mínimo das
+              altas rendas e é acertada na declaração anual.
+            </p>
+            <h3>MEI</h3>
+            <p>
+              Em 2026, o MEI pode faturar até R$ 81.000,00 por ano, ou R$
+              6.750,00 por mês para quem abriu no ano. Paga um DAS fixo: R$
+              81,05 de INSS (5% do salário mínimo) mais R$ 1,00 de ICMS no
+              comércio e R$ 5,00 de ISS nos serviços. A LC 238/2026 sobe o
+              limite para R$ 110.000,00 em 2027 e R$ 140.000,00 a partir de
+              2028. Quem passa do limite em até 20% paga em janeiro o DAS do
+              Simples sobre o excesso e vira microempresa no ano seguinte; acima
+              de 20%, o desenquadramento volta a janeiro do ano do excesso, ou à
+              abertura.
+            </p>
+            <h3>Comparação</h3>
+            <p>
+              A manchete compara o total do CLT, com ou sem FGTS, ao líquido do
+              PJ no Simples. O faturamento de equilíbrio é o menor faturamento
+              anual em que o PJ, com o mesmo pró-labore (ou a sugestão) e os
+              mesmos custos, alcança o CLT: a busca anda de R$ 1.000,00 em R$
+              1.000,00 até passar do alvo e termina por bisseção, ao centavo.
+            </p>
+            <p>
+              Fontes:
+              <a
+                href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >LC 123/2006, arts. 18 e 18-A e Anexos III e V</a
+              >,
+              <a
+                href="https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp238.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >LC 238/2026</a
+              >,
+              <a
+                href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Lei 15.270/2025</a
+              >,
+              <a
+                href="https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/dirf/manual_padrao_rfb_per_tributacao_cotin_v-19-12-2025.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                >perguntas e respostas da Receita sobre altas rendas</a
+              >
+              e
+              <a
+                href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026"
+                target="_blank"
+                rel="noopener noreferrer"
+                >tabelas de 2026 da Receita Federal</a
+              >.
+            </p>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="scopeTitle">
+          <div class="prose">
+            <h2 id="scopeTitle">O que fica de fora</h2>
+            <ul class="list">
+              <li>
+                Pejotização irregular. Se há subordinação, horário, chefe e
+                pessoalidade, o vínculo é de emprego e vale a CLT, mesmo com
+                contrato de PJ. A calculadora não avalia isso.
+              </li>
+              <li>
+                CNAEs com regra própria. Algumas atividades ficam sempre no
+                Anexo III ou no V, ou em outros anexos, e várias profissões
+                intelectuais, como programador e consultor, não podem ser MEI.
+              </li>
+              <li>
+                O ISS municipal fora do DAS, acima de R$ 3.600.000,00 por ano, e
+                os regimes de Lucro Presumido e Lucro Real.
+              </li>
+              <li>
+                O IRPF anual do sócio e do empregado, inclusive o imposto mínimo
+                de quem recebe mais de R$ 600.000,00 no ano (Lei 15.270/2025).
+                Na declaração, o lucro distribuído sem escrituração contábil tem
+                isenção limitada.
+              </li>
+              <li>
+                A mudança do Simples com a CBS e o IBS, prevista na LC 214/2025
+                a partir de 2027.
+              </li>
+              <li>
+                Horas extras, adicionais, vale-transporte e outros descontos do
+                CLT; férias e faturamento perdido nos meses sem contrato como
+                PJ.
+              </li>
+            </ul>
+            <p>
+              Antes de trocar de regime ou abrir empresa, converse com um
+              contador. Ele confere o CNAE, o anexo, o ISS do seu município e a
+              forma de distribuir o lucro.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. O resultado é uma estimativa e não substitui a
+          orientação de um contador.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/folha.js"></script>
+    <script src="../js/fgts.js"></script>
+    <script src="../js/seguro-desemprego.js"></script>
+    <script src="../js/clt-pj.js"></script>
+    <script src="clt-ou-pj.js"></script>
+  </body>
+</html>

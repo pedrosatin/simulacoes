@@ -80,3 +80,7 @@ Object.assign(global, require('./js/fgts.js'))
 
 // js/irpf.js (declaração anual do IRPF) tambem vem via <script>.
 Object.assign(global, require('./js/irpf.js'))
+
+// js/clt-pj.js (CLT, Simples Nacional e MEI) tambem vem via <script>, depois
+// de js/folha.js e js/fgts.js.
+Object.assign(global, require('./js/clt-pj.js'))
