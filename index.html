@@ -7,7 +7,7 @@
     <title>Simulações Online - Calculadoras Gratuitas</title>
     <meta
       name="description"
-      content="Dez calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão trabalhista, juros compostos, à vista ou parcelado, renda fixa, financiamento, quitar dívidas e regra de três. O cálculo roda no seu navegador."
+      content="Onze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão trabalhista, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três. O cálculo roda no seu navegador."
     />
     <meta
       name="keywords"
@@ -26,7 +26,7 @@
     />
     <meta
       property="og:description"
-      content="Dez calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão, juros compostos, à vista ou parcelado, renda fixa, financiamento, quitar dívidas e regra de três."
+      content="Onze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três."
     />
     <meta
       property="og:image"
@@ -47,7 +47,7 @@
     />
     <meta
       property="twitter:description"
-      content="Dez calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão, juros compostos, à vista ou parcelado, renda fixa, financiamento, quitar dívidas e regra de três."
+      content="Onze calculadoras gratuitas com as regras brasileiras de 2026: salário líquido, férias, 13º salário, rescisão, juros compostos, à vista ou parcelado, renda fixa, financiamento, correção pela inflação, quitar dívidas e regra de três."
     />
     <meta
       property="twitter:image"
@@ -105,6 +105,12 @@
             "name": "Calculadora de Financiamento SAC × Price",
             "url": "https://pedrosatin.github.io/simulacoes/financiamento/",
             "description": "Compare SAC e Tabela Price com custo efetivo total e tabela de amortização"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Calculadora de Correção pela Inflação",
+            "url": "https://pedrosatin.github.io/simulacoes/correcao-inflacao/",
+            "description": "Corrija um valor pelo IPCA, INPC ou IGP-M e veja o ganho ou a perda real de um reajuste"
           },
           {
             "@type": "SoftwareApplication",
@@ -170,6 +176,7 @@
               <li><a href="./a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
               <li><a href="./renda-fixa/" class="site-nav__link">Renda fixa</a></li>
               <li><a href="./financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="./correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
               <li><a href="./quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
             </ul>
             <ul class="site-nav__list" aria-label="Matemática">
@@ -196,6 +203,7 @@
                 <li><a href="./a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
                 <li><a href="./renda-fixa/" class="site-menu__link">Renda fixa</a></li>
                 <li><a href="./financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="./correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
                 <li><a href="./quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
               </ul>
             </div>
@@ -216,11 +224,11 @@
         <div class="home-intro">
           <h1 class="page-title">Contas do dia a dia, sem planilha.</h1>
           <p class="lede">
-            Dez calculadoras gratuitas com as regras brasileiras de 2026. O
+            Onze calculadoras gratuitas com as regras brasileiras de 2026. O
             cálculo roda no seu navegador e nada é enviado.
           </p>
           <p class="meta">
-            Tabelas de INSS e IRRF de 2026 · CDI consultado no Banco Central
+            Tabelas de INSS e IRRF de 2026 · CDI e inflação consultados no Banco Central
           </p>
         </div>
 
@@ -330,8 +338,20 @@
                 </a>
               </li>
               <li class="index__item">
-                <a href="./quitar-dividas/" class="index__link">
+                <a href="./correcao-inflacao/" class="index__link">
                   <span class="index__n" aria-hidden="true">09</span>
+                  <span class="index__title">Correção pela inflação</span>
+                  <span class="index__desc"
+                    >Quanto um valor de antes vale hoje e se o reajuste do
+                    salário ou do aluguel teve ganho real.</span
+                  >
+                  <span class="index__tag">IPCA · INPC · IGP-M</span>
+                  <span class="index__go" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li class="index__item">
+                <a href="./quitar-dividas/" class="index__link">
+                  <span class="index__n" aria-hidden="true">10</span>
                   <span class="index__title">Quitar dívidas</span>
                   <span class="index__desc"
                     >Em quanto tempo você sai das dívidas e quanto paga de juros,
@@ -345,10 +365,10 @@
           </section>
           <section class="index-group" aria-labelledby="index-matematica">
             <h2 id="index-matematica" class="eyebrow index-group__title">Matemática</h2>
-            <ol class="index" start="10">
+            <ol class="index" start="11">
               <li class="index__item">
                 <a href="./regra-de-tres/" class="index__link">
-                  <span class="index__n" aria-hidden="true">10</span>
+                  <span class="index__n" aria-hidden="true">11</span>
                   <span class="index__title">Regra de três e porcentagem</span>
                   <span class="index__desc"
                     >Proporção simples, aumento, desconto e variação
@@ -369,7 +389,8 @@
             <h2 class="principle__title">Tabelas vigentes</h2>
             <p class="principle__text">
               INSS, IRRF e o redutor da Lei 15.270/2025 válidos em 2026, e o
-              CDI consultado direto na API do Banco Central.
+              CDI e os índices de inflação consultados direto na API do Banco
+              Central.
             </p>
           </div>
           <div class="principle">
