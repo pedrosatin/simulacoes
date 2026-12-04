@@ -1,50 +1,16 @@
 /* Rescisão Trabalhista: o layout e os componentes vêm de assets/global.css.
-   Aqui fica só o que é desta página. Classes .c-* são candidatas a subir
-   para o global. */
+   Aqui fica só o que é desta página. */
 
-/* Campo desabilitado (aviso prévio na justa causa): fundo rebaixado e
-   texto em muted, para não parecer editável. */
-.input:has(input:disabled) {
-  background: var(--color-surface-sunken);
-}
-
-.input input:disabled {
-  color: var(--color-text-muted);
-  cursor: not-allowed;
-}
-
-/* Campo de data: o seletor nativo herda as cores do tema. */
-.input input[type='date'] {
-  min-height: 100%;
-}
-
-/* --- Lista simples com marcador ------------------------------------
-   <ul class="c-list"><li>…</li></ul>: observações dentro do resultado. */
-.c-list {
-  margin-top: var(--space-3);
-  padding-left: var(--space-5);
-  font-size: var(--text-sm);
-  list-style: disc;
-}
-
-.c-list li + li {
-  margin-top: var(--space-2);
-}
-
-.c-list li::marker {
-  color: var(--color-text-muted);
-}
-
-/* --- Matriz de referência ------------------------------------------
+/* --- Matriz de verbas -----------------------------------------------
    .ref-table com cabeçalho de linha (th scope="row") em peso normal,
    para a coluna de verbas ler como texto e não como título. */
-.c-matrix tbody th {
+.matrix tbody th {
   font-weight: var(--weight-regular);
 }
 
 /* No celular, cinco colunas: os títulos saem da caixa alta para caber. */
 @media (max-width: 559px) {
-  .c-matrix thead th {
+  .matrix thead th {
     letter-spacing: 0;
     text-transform: none;
   }
