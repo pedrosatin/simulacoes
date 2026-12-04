@@ -228,7 +228,8 @@
                 <summary>
                   Aviso, férias e FGTS
                   <span class="disclosure__summary"
-                    >aviso trabalhado, férias vencidas, saldo do FGTS</span
+                    >aviso trabalhado, férias vencidas, faltas, saldo do
+                    FGTS</span
                   >
                 </summary>
                 <div class="disclosure__body">
@@ -279,11 +280,39 @@
                         >
                       </div>
                       <span id="feriasVencidas-help" class="field__hint"
-                        >Períodos de 12 meses sem férias tiradas.</span
+                        >Períodos de 12 meses sem férias tiradas, fechados antes
+                        do dia da rescisão. O período que fecha na saída já
+                        entra na conta.</span
                       >
                     </div>
                   </div>
 
+                  <div class="field">
+                    <label class="field__label" for="faltas"
+                      >Faltas sem justificativa</label
+                    >
+                    <div class="input">
+                      <input
+                        type="number"
+                        inputmode="numeric"
+                        id="faltas"
+                        placeholder="0"
+                        min="0"
+                        max="366"
+                        step="1"
+                        aria-describedby="faltas-help"
+                      />
+                      <span
+                        class="input__affix input__affix--end"
+                        aria-hidden="true"
+                        >faltas</span
+                      >
+                    </div>
+                    <span id="faltas-help" class="field__hint"
+                      >No período aquisitivo em curso. De 6 em diante, as férias
+                      desse período diminuem (CLT, art. 130).</span
+                    >
+                  </div>
                   <div class="field">
                     <label class="field__label" for="saldoFGTS"
                       >Saldo do FGTS</label
@@ -444,6 +473,13 @@
                     <td>50%</td>
                   </tr>
                   <tr>
+                    <th scope="row">Aviso projetado no 13º e nas férias</th>
+                    <td>Sim</td>
+                    <td>Não</td>
+                    <td>Não</td>
+                    <td>Metade</td>
+                  </tr>
+                  <tr>
                     <th scope="row">13º proporcional</th>
                     <td>Sim</td>
                     <td>Não</td>
@@ -495,7 +531,8 @@
                 </tbody>
               </table>
               <p class="ref__source">
-                CLT, arts. 477 a 487 e 484-A (acordo), e Lei 8.036/1990 (FGTS).
+                CLT, arts. 477 a 487 e 484-A (acordo), Lei 12.506/2011 (aviso
+                proporcional) e Lei 8.036/1990 (FGTS).
                 O optante pelo saque-aniversário recebe a mesma multa, mas não
                 saca o saldo da conta pela rescisão. No pedido de demissão, o
                 aviso prévio entra no cálculo só quando há dias trabalhados.
@@ -511,13 +548,33 @@
               O saldo de salário paga os dias trabalhados no mês da saída, sobre
               um mês de 30 dias. O aviso prévio tem 30 dias mais 3 por ano
               completo de casa, até 90; os dias já trabalhados saem da conta e,
-              no acordo, entra a metade do restante.
+              no acordo, entra a metade do restante. Os anos completos contam
+              do dia da admissão ao mesmo dia de cada ano, com o dia da rescisão
+              trabalhado.
             </p>
             <p>
-              O 13º paga 1/12 do salário por mês trabalhado no ano da rescisão,
-              contando o mês com 15 dias ou mais. As férias proporcionais seguem
-              a mesma regra a partir do aniversário de admissão, e as vencidas
-              valem um salário por período; as duas recebem o adicional de 1/3.
+              O aviso indenizado integra o tempo de serviço (CLT, art. 487,
+              § 1º): na demissão sem justa causa, a data de saída avança os dias
+              de aviso pagos, e o 13º e as férias contam até essa data projetada.
+              No acordo, a calculadora avança a metade paga, com meio dia
+              arredondado para cima; há quem projete o aviso inteiro, e a
+              escolha pode mudar um avo de 13º ou de férias. No pedido de
+              demissão e na justa causa não há projeção.
+            </p>
+            <p>
+              O 13º paga 1/12 do salário por mês do ano com 15 dias ou mais de
+              contrato. As férias proporcionais pagam 1/12 por mês de serviço ou
+              fração maior que 14 dias, a partir do aniversário de admissão. O
+              período aquisitivo que fecha no último dia do contrato entra como
+              férias vencidas, uma vez só, e as vencidas valem um salário por
+              período; as duas recebem o adicional de 1/3.
+            </p>
+            <p>
+              As faltas sem justificativa no período aquisitivo em curso reduzem
+              as férias desse período (CLT, art. 130): até 5 faltas, 30 dias; de
+              6 a 14, 24 dias; de 15 a 23, 18 dias; de 24 a 32, 12 dias; acima
+              de 32, não há férias do período. A mesma proporção vale para as
+              proporcionais. As vencidas informadas entram com 30 dias cada.
             </p>
             <p>
               A multa do FGTS é de 40% do saldo na demissão sem justa causa e de
