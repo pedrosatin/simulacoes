@@ -1,0 +1,81 @@
+/* FGTS: o layout e os componentes vêm de assets/global.css.
+   Aqui fica só o que é desta página. */
+
+/* --- Resultado ------------------------------------------------------- */
+.fgts-summary {
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+
+/* Telas estreitas: valores de centenas de milhar cabem nas duas colunas. */
+@media (max-width: 479px) {
+  .comparison th,
+  .comparison td {
+    font-size: var(--text-sm);
+  }
+
+  .comparison .ledger__note {
+    font-size: var(--text-xs);
+  }
+}
+
+/* --- Ano a ano ------------------------------------------------------- */
+.year-table .table-scroll {
+  max-height: 28rem;
+}
+
+/* A tabela fica direto sobre a página: o cabeçalho fixo usa o fundo dela. */
+.year-table .table-scroll thead th {
+  background: var(--color-bg);
+}
+
+.year-table .ref-table th,
+.year-table .ref-table td {
+  white-space: nowrap;
+}
+
+.year-table .ref-table tbody th {
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (max-width: 479px) {
+  .year-table .ref-table {
+    font-size: var(--text-xs);
+  }
+
+  .year-table .ref-table th:not(:last-child),
+  .year-table .ref-table td:not(:last-child) {
+    padding-right: var(--space-2);
+  }
+
+  .year-table .ref-table thead th {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+/* --- Notas ----------------------------------------------------------- */
+.fgts-notes {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin-top: var(--space-4);
+}
+
+/* A tabela de faixas dentro do texto corrido: curta, sem rolagem vertical
+   (só a horizontal, em telas estreitas) e sobre o fundo da página. */
+.prose .table-scroll {
+  max-width: 36rem;
+  max-height: none;
+}
+
+.prose .table-scroll thead th {
+  position: static;
+  background: var(--color-bg);
+}
+
+.prose .ref-table td,
+.prose .ref-table th {
+  white-space: nowrap;
+}

@@ -30,6 +30,7 @@ const GROUPS = [
       { dir: 'decimo-terceiro', label: '13º salário' },
       { dir: 'rescisao-trabalhista', label: 'Rescisão' },
       { dir: 'seguro-desemprego', label: 'Seguro-desemprego' },
+      { dir: 'fgts', label: 'FGTS' },
     ],
   },
   {
