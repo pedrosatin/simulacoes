@@ -1156,7 +1156,7 @@ describe('SimulationController', () => {
         /^Antecipar vale a pena/,
       )
       expect(elements.anticipationVerdict.textContent).toContain(
-        'não tem taxa mensal que o represente',
+        'fora do intervalo calculado',
       )
       expect(elements.anticipationVerdict.textContent).not.toMatch(/—|NaN/)
     })

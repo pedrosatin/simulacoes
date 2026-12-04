@@ -856,7 +856,7 @@ const SimulationController = {
     const rates =
       hasRate(result.impliedRate) && hasRate(result.breakEvenRate)
         ? ` O desconto equivale a ${rate(result.impliedRate)}, ${result.worthIt ? 'mais' : 'menos'} que os ${rate(result.breakEvenRate)} do ponto de equilíbrio.`
-        : ' O desconto é tão grande que não tem taxa mensal que o represente.'
+        : ' A taxa mensal equivalente está fora do intervalo calculado.'
 
     elements.anticipationVerdict.textContent = result.worthIt
       ? `Antecipar vale a pena: o plano com antecipação custa ${money(result.savings)} a menos hoje do que manter as parcelas. Vale enquanto o app cobrar menos de ${money(result.breakEven)}.${rates}`
