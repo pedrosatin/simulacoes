@@ -10,6 +10,7 @@
   --duration-press: 160ms;
   --duration-state: 150ms;
   --duration-enter: 250ms;
+  --duration-exit: 200ms;
   --press-scale: 0.97;
   --press-scale-card: 0.98;
   --hover-lift: -2px;
@@ -152,6 +153,14 @@ body {
     color: #ffffff;
     background: rgba(102, 126, 234, 0.2);
   }
+}
+
+/* Sem o realce de toque do navegador, o link precisa marcar o toque
+   sozinho. */
+.nav-home:active,
+.nav-link:active {
+  color: #ffffff;
+  background: rgba(102, 126, 234, 0.2);
 }
 
 .nav-link.active {
@@ -359,9 +368,9 @@ header h1 {
   color: #666;
 }
 
-/* Estilos específicos para inputs de data e number */
-input[type='date'],
-input[type='number'] {
+/* O campo de data abre o seletor no clique; o numérico é texto e fica
+   com o cursor de texto. */
+input[type='date'] {
   cursor: pointer;
 }
 
@@ -652,8 +661,8 @@ header h1 {
   text-align: center;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
   transition:
-    transform var(--duration-enter) var(--ease-out),
-    box-shadow var(--duration-enter) ease,
+    transform var(--duration-exit) var(--ease-out),
+    box-shadow var(--duration-exit) ease,
     border-color var(--duration-state) ease;
   position: relative;
   overflow: hidden;
@@ -675,6 +684,7 @@ header h1 {
 @media (hover: hover) and (pointer: fine) {
   .calculator-card:hover {
     transform: translateY(var(--hover-lift-card));
+    transition-duration: var(--duration-enter);
     box-shadow: 0 12px 40px rgba(102, 126, 234, 0.2);
     border-color: #667eea;
     text-decoration: none;
