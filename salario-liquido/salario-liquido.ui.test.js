@@ -15,6 +15,7 @@ const MARKUP = `
     <button type="submit" id="submitBtn">Calcular</button>
   </form>
   <div id="salaryResults" style="display: none;">
+    <p id="deductionsWarning" role="status"></p>
     <span id="displayGrossSalary"></span>
     <span id="displayNetSalary"></span>
     <span id="displayTotalDeductions"></span>
@@ -30,6 +31,8 @@ const MARKUP = `
     </div>
   </div>
 `
+
+const { DEDUCTIONS_EXCEED_GROSS_MESSAGE } = require('./salario-liquido.js')
 
 describe('Salário Líquido UI', () => {
   let alertMock
@@ -131,5 +134,47 @@ describe('Salário Líquido UI', () => {
     expect(
       document.getElementById('otherDeductionsDeduction').textContent,
     ).toContain('25,00')
+  })
+
+  it('should show R$ 0,00 and a warning when deductions exceed gross salary', () => {
+    document.getElementById('grossSalary').value = '1.000,00'
+    document.getElementById('healthPlan').value = '1.500,00'
+    document.getElementById('otherDeductions').value = '300,00'
+    document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
+
+    expect(alertMock).not.toHaveBeenCalled()
+    expect(document.getElementById('salaryResults').style.display).toBe('block')
+    expect(
+      document
+        .getElementById('displayNetSalary')
+        .textContent.replace(/\s/g, ' '),
+    ).toBe('R$ 0,00')
+    expect(
+      document.getElementById('displayNetSalary').textContent,
+    ).not.toContain('-')
+
+    const warning = document.getElementById('deductionsWarning')
+    expect(warning.getAttribute('role')).toBe('status')
+    expect(warning.textContent).toBe(DEDUCTIONS_EXCEED_GROSS_MESSAGE)
+  })
+
+  it('should clear the warning on a valid recalculation', () => {
+    document.getElementById('grossSalary').value = '1.000,00'
+    document.getElementById('healthPlan').value = '1.500,00'
+    document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
+    expect(document.getElementById('deductionsWarning').textContent).toBe(
+      DEDUCTIONS_EXCEED_GROSS_MESSAGE,
+    )
+
+    document.getElementById('healthPlan').value = '100,00'
+    document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
+
+    expect(document.getElementById('deductionsWarning').textContent).toBe('')
+    // 1000 - INSS 75 - plano 100 = 825
+    expect(
+      document
+        .getElementById('displayNetSalary')
+        .textContent.replace(/\s/g, ' '),
+    ).toBe('R$ 825,00')
   })
 })
