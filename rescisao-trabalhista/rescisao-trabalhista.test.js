@@ -8,6 +8,11 @@ const {
   calculateThirteenthSalary,
   avosDecimoTerceiro,
   avosFeriasProporcionais,
+  avosDecimoTerceiroAteOFim,
+  diasProjecaoAviso,
+  projectedExitDate,
+  vacationSummary,
+  vacationNotes,
   calculateRescisionBenefits,
   validateDates,
   collectFormData,
@@ -187,6 +192,7 @@ describe('updateObservations', () => {
 })
 
 describe('calculateThirteenthSalary', () => {
+  // Pedido de demissão não projeta o aviso: os casos isolam a regra dos avos
   it('should return 0 for demissao-justa-causa', () => {
     const dados = {
       tipoRescisao: 'demissao-justa-causa',
@@ -199,7 +205,7 @@ describe('calculateThirteenthSalary', () => {
 
   it('should count the month if hired and fired in the same year, and fired on the 15th or later', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 1200,
       dataAdmissao: new Date(2023, 0, 1), // Jan 1st
       dataRescisao: new Date(2023, 1, 15), // Feb 15th
@@ -210,7 +216,7 @@ describe('calculateThirteenthSalary', () => {
 
   it('should NOT count the month if hired and fired in the same year, and fired on the 14th or earlier', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 1200,
       dataAdmissao: new Date(2023, 0, 1), // Jan 1st
       dataRescisao: new Date(2023, 1, 14), // Feb 14th
@@ -221,7 +227,7 @@ describe('calculateThirteenthSalary', () => {
 
   it('should count the month if hired in a previous year, and fired on the 15th or later', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 1200,
       dataAdmissao: new Date(2022, 5, 10), // Jun 10, previous year
       dataRescisao: new Date(2023, 2, 15), // Mar 15th
@@ -232,7 +238,7 @@ describe('calculateThirteenthSalary', () => {
 
   it('should NOT count the month if hired in a previous year, and fired on the 14th or earlier', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 1200,
       dataAdmissao: new Date(2022, 5, 10), // Jun 10, previous year
       dataRescisao: new Date(2023, 2, 14), // Mar 14th
@@ -243,7 +249,7 @@ describe('calculateThirteenthSalary', () => {
 
   it('should return 0 if hired and fired in the same month with less than 15 days worked', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 1200,
       dataAdmissao: new Date(2023, 5, 1), // Jun 1st
       dataRescisao: new Date(2023, 5, 14), // Jun 14th
@@ -254,7 +260,7 @@ describe('calculateThirteenthSalary', () => {
 
   it('should return correct proportional value if hired late in the year', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 2400,
       dataAdmissao: new Date(2023, 10, 1), // Nov 1st
       dataRescisao: new Date(2023, 11, 31), // Dec 31st
@@ -352,6 +358,7 @@ describe('calculatePriorNotice', () => {
 })
 
 describe('calculateProportionalVacation', () => {
+  // Pedido de demissão não projeta o aviso: os casos isolam a regra dos avos
   it('should return 0 for demissao-justa-causa', () => {
     const dados = {
       tipoRescisao: 'demissao-justa-causa',
@@ -365,7 +372,7 @@ describe('calculateProportionalVacation', () => {
 
   it('should calculate 0 months if less than 15 days worked since the last anniversary', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 3000,
       dataAdmissao: new Date(2022, 0, 1), // Jan 1, 2022
       dataRescisao: new Date(2023, 0, 14), // Jan 14, 2023 (13 days diff since Jan 1)
@@ -377,7 +384,7 @@ describe('calculateProportionalVacation', () => {
 
   it('should calculate 1 month if exactly 15 days worked since the last anniversary', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 3000,
       dataAdmissao: new Date(2022, 0, 1), // Jan 1, 2022
       dataRescisao: new Date(2023, 0, 16), // Jan 16, 2023 (15 days diff since Jan 1)
@@ -391,7 +398,7 @@ describe('calculateProportionalVacation', () => {
 
   it('should calculate correctly across multiple months (e.g. 2 months and 14 days)', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 3000,
       dataAdmissao: new Date(2022, 0, 1), // Jan 1, 2022
       dataRescisao: new Date(2023, 2, 14), // Mar 14, 2023 (2 months, 13 days diff since Jan 1)
@@ -409,7 +416,7 @@ describe('calculateProportionalVacation', () => {
 
   it('should calculate correctly across multiple months (e.g. 2 months and 15 days)', () => {
     const dados = {
-      tipoRescisao: 'demissao-sem-justa-causa',
+      tipoRescisao: 'pedido-demissao',
       salario: 3000,
       dataAdmissao: new Date(2022, 0, 1), // Jan 1, 2022
       dataRescisao: new Date(2023, 2, 17), // Mar 17, 2023 (2 months, 16 days diff since Jan 1)
@@ -427,6 +434,8 @@ describe('calculateVacationDue', () => {
   it('should return 0 when there are no vacations due', () => {
     const dados = {
       salario: 3000,
+      dataAdmissao: d('2020-03-01'), // 3 períodos fechados antes da saída
+      dataRescisao: d('2023-06-15'),
       feriasVencidas: 0,
     }
     expect(calculateVacationDue(dados)).toBe(0)
@@ -435,6 +444,8 @@ describe('calculateVacationDue', () => {
   it('should correctly calculate for 1 period of vacation due', () => {
     const dados = {
       salario: 3000,
+      dataAdmissao: d('2020-03-01'), // 3 períodos fechados antes da saída
+      dataRescisao: d('2023-06-15'),
       feriasVencidas: 1,
     }
     // 3000 + 1/3 of 3000 (1000) = 4000
@@ -444,6 +455,8 @@ describe('calculateVacationDue', () => {
   it('should correctly calculate for multiple periods of vacation due', () => {
     const dados = {
       salario: 3000,
+      dataAdmissao: d('2020-03-01'), // 3 períodos fechados antes da saída
+      dataRescisao: d('2023-06-15'),
       feriasVencidas: 2,
     }
     // 6000 + 1/3 of 6000 (2000) = 8000
@@ -453,6 +466,8 @@ describe('calculateVacationDue', () => {
   it('should correctly calculate for fractional periods of vacation due', () => {
     const dados = {
       salario: 3000,
+      dataAdmissao: d('2020-03-01'), // 3 períodos fechados antes da saída
+      dataRescisao: d('2023-06-15'),
       feriasVencidas: 1.5,
     }
     // 4500 + 1/3 of 4500 (1500) = 6000
@@ -520,12 +535,13 @@ describe('calculateRescisionBenefits', () => {
     expect(verbas.saldoSalario).toBe(1600)
     // Aviso previo: 2 anos trabalhados -> 30 + 6 = 36 dias -> (3000 / 30) * 36 = 3600
     expect(verbas.avisoPrevio).toBe(3600)
-    // 13o salario: Jan 16 -> 1 mes (>= 15 dias) -> (3000 / 12) * 1 = 250
-    expect(verbas.decimoTerceiro).toBe(250)
+    // Aviso indenizado de 36 dias projeta a saída de 16/01 para 21/02/2023
+    // 13o salario: janeiro inteiro e 21 dias de fevereiro -> 2/12 -> 500
+    expect(verbas.decimoTerceiro).toBe(500)
     // Ferias vencidas: 1 periodo -> 3000 * 4/3 = 4000
     expect(verbas.feriasVencidas).toBe(4000)
-    // Ferias proporcionais: periodo tem 2 anos, 0 meses, 15 dias -> 1 mes proporcional -> (3000 / 12) * 1 * 4/3 = 333.333...
-    expect(verbas.feriasProporcionais).toBeCloseTo(333.33, 2)
+    // Ferias proporcionais: 01/01 a 21/02 -> 1 mes e 21 dias -> 2/12 -> 500 * 4/3
+    expect(verbas.feriasProporcionais).toBeCloseTo(666.67, 2)
     // Multa FGTS: 40% de 5000 = 2000
     expect(verbas.multaFGTS).toBe(2000)
     // Total: soma de todas as verbas
@@ -717,13 +733,15 @@ describe('formatVacationDueNote', () => {
 })
 
 describe('datas vindas de <input type="date"> (fuso horário)', () => {
-  const preencher = (admissao, rescisao) => {
+  // Pedido de demissão por padrão: sem aviso projetado, o 13º e as férias
+  // dependem só das duas datas
+  const preencher = (admissao, rescisao, tipo = 'pedido-demissao') => {
     document.body.innerHTML = `
       <input id="salario" value="4.500,00" />
       <input type="date" id="dataAdmissao" value="${admissao}" />
       <input type="date" id="dataRescisao" value="${rescisao}" />
       <select id="tipoRescisao">
-        <option value="demissao-sem-justa-causa" selected></option>
+        <option value="${tipo}" selected></option>
       </select>
       <input id="diasAviso" value="0" />
       <input id="feriasVencidas" value="0" />
@@ -732,8 +750,8 @@ describe('datas vindas de <input type="date"> (fuso horário)', () => {
     `
   }
 
-  const calcular = (admissao, rescisao) => {
-    preencher(admissao, rescisao)
+  const calcular = (admissao, rescisao, tipo) => {
+    preencher(admissao, rescisao, tipo)
     const dados = collectFormData()
     const periodo = calculateWorkPeriod(dados.dataAdmissao, dados.dataRescisao)
     return { periodo, verbas: calculateRescisionBenefits(dados, periodo) }
@@ -767,7 +785,11 @@ describe('datas vindas de <input type="date"> (fuso horário)', () => {
   })
 
   it('should add the extra notice days on the exact anniversary', () => {
-    const { periodo, verbas } = calcular('2024-03-01', '2026-03-01')
+    const { periodo, verbas } = calcular(
+      '2024-03-01',
+      '2026-03-01',
+      'demissao-sem-justa-causa',
+    )
     expect(periodo).toMatchObject({ anos: 2, meses: 0, dias: 1 })
     expect(verbas.avisoPrevio).toBe(5400)
   })
@@ -925,5 +947,225 @@ describe('avosFeriasProporcionais', () => {
   it('should return 0 for invalid dates', () => {
     expect(avosFeriasProporcionais(new Date(NaN), d('2026-11-30'))).toBe(0)
     expect(avosFeriasProporcionais(d('2026-11-01'), undefined)).toBe(0)
+  })
+})
+
+describe('aviso prévio indenizado projeta o contrato (CLT, art. 487, § 1º)', () => {
+  // 10/03/2020 a 29/03/2023: 3 anos e 20 dias -> aviso de 30 + 3 x 3 = 39 dias
+  const base = {
+    salario: 3000,
+    dataAdmissao: d('2020-03-10'),
+    dataRescisao: d('2023-03-29'),
+    diasAviso: 0,
+    feriasVencidas: 0,
+    saqueAniversario: false,
+    saldoFGTS: 0,
+  }
+  const calcular = (dados) =>
+    calculateRescisionBenefits(
+      dados,
+      calculateWorkPeriod(dados.dataAdmissao, dados.dataRescisao),
+    )
+
+  it('should project 39 days and add avos on demissão sem justa causa', () => {
+    const dados = { ...base, tipoRescisao: 'demissao-sem-justa-causa' }
+    // 29/03 + 39 dias = 07/05/2023
+    expect(projectedExitDate(dados)).toEqual(d('2023-05-07'))
+    const verbas = calcular(dados)
+    expect(verbas.avisoPrevio).toBe(3900)
+    // 13º: jan a abr inteiros; 7 dias de maio não fecham o mês -> 4/12
+    // (sem a projeção: jan a mar -> 3/12 = 750)
+    expect(verbas.decimoTerceiro).toBe(1000)
+    // Férias: 10/03 a 07/05 -> 1 mês e 28 dias -> 2/12 -> 500 + 1/3
+    // (sem a projeção: 10/03 a 29/03, 20 dias -> 1/12 = 333,33)
+    expect(verbas.feriasProporcionais).toBeCloseTo(666.67, 2)
+  })
+
+  it('should project half of the notice on acordo (art. 484-A)', () => {
+    const dados = { ...base, tipoRescisao: 'acordo' }
+    // Metade de 39 = 19,5 dias pagos; a projeção leva os 19 dias inteiros
+    expect(diasProjecaoAviso(dados, 3)).toBe(19)
+    expect(projectedExitDate(dados)).toEqual(d('2023-04-17'))
+    const verbas = calcular(dados)
+    expect(verbas.avisoPrevio).toBe(1950)
+    // 13º: jan a mar e 17 dias de abril -> 4/12
+    expect(verbas.decimoTerceiro).toBe(1000)
+    // Férias: 10/03 a 17/04 -> 1 mês e 8 dias -> 1/12
+    expect(verbas.feriasProporcionais).toBeCloseTo(333.33, 2)
+  })
+
+  it.each([
+    ['pedido-demissao', 0],
+    ['pedido-demissao', 10],
+    ['demissao-justa-causa', 0],
+  ])('should not project on %s (aviso trabalhado: %i dias)', (tipo, dias) => {
+    const dados = { ...base, tipoRescisao: tipo, diasAviso: dias }
+    expect(projectedExitDate(dados)).toEqual(d('2023-03-29'))
+  })
+
+  it('should keep the pedido de demissão avos at the rescission date', () => {
+    const verbas = calcular({ ...base, tipoRescisao: 'pedido-demissao' })
+    expect(verbas.avisoPrevio).toBe(0)
+    expect(verbas.decimoTerceiro).toBe(750)
+    expect(verbas.feriasProporcionais).toBeCloseTo(333.33, 2)
+  })
+
+  it('should project only the notice days that were not worked', () => {
+    const dados = {
+      ...base,
+      tipoRescisao: 'demissao-sem-justa-causa',
+      diasAviso: 15,
+    }
+    // 39 - 15 = 24 dias indenizados: 29/03 + 24 = 22/04/2023
+    expect(projectedExitDate(dados)).toEqual(d('2023-04-22'))
+  })
+
+  it('should never pay or project a negative notice', () => {
+    const dados = {
+      ...base,
+      tipoRescisao: 'demissao-sem-justa-causa',
+      diasAviso: 60,
+    }
+    expect(projectedExitDate(dados)).toEqual(d('2023-03-29'))
+    expect(calcular(dados).avisoPrevio).toBe(0)
+  })
+
+  it('should split the 13º avos when the projection crosses the year', () => {
+    const dados = {
+      ...base,
+      tipoRescisao: 'demissao-sem-justa-causa',
+      dataAdmissao: d('2020-12-05'),
+      dataRescisao: d('2023-12-10'),
+    }
+    // 3 anos -> 39 dias: 10/12/2023 + 39 = 18/01/2024
+    expect(projectedExitDate(dados)).toEqual(d('2024-01-18'))
+    // 2023 fecha 12/12; 18 dias de janeiro de 2024 somam 1/12
+    expect(
+      avosDecimoTerceiroAteOFim(
+        dados.dataAdmissao,
+        dados.dataRescisao,
+        d('2024-01-18'),
+      ),
+    ).toBe(13)
+    expect(calcular(dados).decimoTerceiro).toBe(3250)
+  })
+
+  it('should pay as vencidas the period that closes during the projection', () => {
+    const dados = {
+      ...base,
+      tipoRescisao: 'demissao-sem-justa-causa',
+      dataRescisao: d('2023-02-20'),
+    }
+    // 2 anos completos -> 36 dias: 20/02 + 36 = 28/03/2023, depois do
+    // aniversário de 10/03. O período 10/03/2022 a 09/03/2023 fecha inteiro
+    // e o novo período tem 10/03 a 28/03 (19 dias) -> 1/12
+    expect(projectedExitDate(dados)).toEqual(d('2023-03-28'))
+    const verbas = calcular(dados)
+    expect(verbas.feriasVencidas).toBe(4000)
+    expect(verbas.feriasProporcionais).toBeCloseTo(333.33, 2)
+  })
+
+  it('should note the projected date', () => {
+    const notas = vacationNotes({
+      ...base,
+      tipoRescisao: 'demissao-sem-justa-causa',
+    })
+    expect(notas).toContain(
+      'Data projetada pelo aviso: 07/05/2023. Os 39 dias de aviso indenizado contam no 13º e nas férias',
+    )
+  })
+
+  it('should not note a projection on pedido de demissão', () => {
+    const notas = vacationNotes({ ...base, tipoRescisao: 'pedido-demissao' })
+    expect(notas.some((nota) => nota.startsWith('Data projetada'))).toBe(false)
+  })
+})
+
+describe('período aquisitivo que fecha na saída', () => {
+  // 10/03/2022 a 09/03/2023: o último dia do contrato fecha o período
+  const base = {
+    salario: 3000,
+    dataAdmissao: d('2022-03-10'),
+    dataRescisao: d('2023-03-09'),
+    tipoRescisao: 'pedido-demissao',
+    diasAviso: 0,
+    feriasVencidas: 0,
+    saqueAniversario: false,
+    saldoFGTS: 0,
+  }
+  const calcular = (dados) =>
+    calculateRescisionBenefits(
+      dados,
+      calculateWorkPeriod(dados.dataAdmissao, dados.dataRescisao),
+    )
+
+  it('should pay the closed period once, even if informed as vencidas', () => {
+    // Antes: 1 vencida informada (4.000) + 12/12 proporcionais (4.000)
+    const verbas = calcular({ ...base, feriasVencidas: 1 })
+    expect(verbas.feriasVencidas).toBe(4000)
+    expect(verbas.feriasProporcionais).toBe(0)
+  })
+
+  it('should pay the closed period as vencidas when none is informed', () => {
+    const verbas = calcular(base)
+    expect(verbas.feriasVencidas).toBe(4000)
+    expect(verbas.feriasProporcionais).toBe(0)
+  })
+
+  it('should keep the older periods informed as vencidas', () => {
+    // 10/03/2021 a 09/03/2023: 1 período antes do dia da rescisão + 1 na saída
+    const verbas = calcular({
+      ...base,
+      dataAdmissao: d('2021-03-10'),
+      feriasVencidas: 2,
+    })
+    // Antes: 2 vencidas (8.000) + 12/12 proporcionais (4.000) = 12.000
+    expect(verbas.feriasVencidas).toBe(8000)
+    expect(verbas.feriasProporcionais).toBe(0)
+  })
+
+  it('should cap the vencidas at the periods closed before the rescission', () => {
+    const dados = {
+      ...base,
+      dataAdmissao: d('2021-03-10'),
+      dataRescisao: d('2023-01-10'),
+      feriasVencidas: 3,
+    }
+    expect(vacationSummary(dados)).toMatchObject({
+      periodosAnteriores: 1,
+      vencidasAnteriores: 1,
+      periodosFechadosNaSaida: 0,
+      avosProporcionais: 10,
+    })
+    expect(vacationNotes(dados)).toContain(
+      'Férias vencidas limitadas a 1 período, os que fecharam antes do dia da rescisão',
+    )
+  })
+
+  it('should pay the closed period on justa causa too (art. 146, caput)', () => {
+    const verbas = calcular({ ...base, tipoRescisao: 'demissao-justa-causa' })
+    expect(verbas.feriasVencidas).toBe(4000)
+    expect(verbas.feriasProporcionais).toBe(0)
+  })
+
+  it('should keep 12/12 proporcionais from 11 months and 15 days', () => {
+    // 10/03/2025 a 24/02/2026: o período não fechou; a fração completa 12/12
+    const dados = {
+      ...base,
+      dataAdmissao: d('2025-03-10'),
+      dataRescisao: d('2026-02-24'),
+    }
+    const verbas = calcular(dados)
+    expect(verbas.feriasVencidas).toBe(0)
+    expect(verbas.feriasProporcionais).toBe(4000)
+  })
+
+  it('should note the closed period and the ignored vencidas', () => {
+    const notas = vacationNotes({ ...base, feriasVencidas: 1 })
+    expect(notas).toEqual([
+      'O período aquisitivo que fecha na saída entra como férias vencidas, não como proporcionais',
+      'Férias vencidas não consideradas: nenhum período aquisitivo fechou antes do dia da rescisão',
+      'Considerado 1 período de férias vencidas',
+    ])
   })
 })

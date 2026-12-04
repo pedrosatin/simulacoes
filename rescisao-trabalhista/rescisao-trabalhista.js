@@ -20,6 +20,7 @@ const CONSTANTS = {
   ADICIONAL_FERIAS: 1 / 3, // 1/3 constitucional
   AVISO_PREVIO_BASE: 30, // 30 dias base
   AVISO_PREVIO_ADICIONAL: 3, // 3 dias por ano trabalhado
+  AVISO_PREVIO_MAXIMO: 90, // Lei 12.506/2011, art. 1º, parágrafo único
   MULTA_FGTS_DEMISSAO: 0.4, // 40%
   MULTA_FGTS_ACORDO: 0.2, // 20%
   // Atualizar anualmente conforme decreto do salário mínimo nacional
@@ -317,36 +318,39 @@ function calculateSalaryBalance(dados) {
   return (dados.salario / CONSTANTS.DIAS_MES) * diaRescisao
 }
 
+/** Dias de aviso prévio: 30 mais 3 por ano completo, até 90 (Lei 12.506/2011) */
+function diasAvisoProporcional(anosCompletos) {
+  return Math.min(
+    CONSTANTS.AVISO_PREVIO_BASE +
+      anosCompletos * CONSTANTS.AVISO_PREVIO_ADICIONAL,
+    CONSTANTS.AVISO_PREVIO_MAXIMO,
+  )
+}
+
+/**
+ * Dias de aviso prévio pagos em dinheiro: o aviso proporcional menos os dias
+ * trabalhados. No acordo, entra a metade (CLT, art. 484-A, I, a).
+ */
+function diasAvisoIndenizado(dados, anosCompletos) {
+  // Justa causa não tem direito a aviso prévio
+  if (dados.tipoRescisao === 'demissao-justa-causa') return 0
+
+  const trabalhados = dados.diasAviso || 0
+  // Pedido de demissão: apenas se o empregado der aviso prévio ao empregador
+  if (dados.tipoRescisao === 'pedido-demissao' && trabalhados === 0) return 0
+
+  const dias = Math.max(0, diasAvisoProporcional(anosCompletos) - trabalhados)
+  return dados.tipoRescisao === 'acordo' ? dias * 0.5 : dias
+}
+
 /**
  * Calcula aviso prévio
  */
 function calculatePriorNotice(dados, periodo) {
-  // Justa causa não tem direito a aviso prévio
-  if (dados.tipoRescisao === 'demissao-justa-causa') {
-    return 0
-  }
-
-  // Pedido de demissão: apenas se o empregado der aviso prévio ao empregador
-  if (dados.tipoRescisao === 'pedido-demissao' && dados.diasAviso === 0) {
-    return 0
-  }
-
-  // Calcula dias de aviso prévio baseado no tempo de serviço
-  let diasAviso = CONSTANTS.AVISO_PREVIO_BASE // 30 dias base
-  diasAviso += periodo.anos * CONSTANTS.AVISO_PREVIO_ADICIONAL // +3 dias por ano
-  diasAviso = Math.min(diasAviso, 90) // Máximo 90 dias
-
-  // Se foi trabalhado parte do aviso, desconta
-  if (dados.diasAviso > 0) {
-    diasAviso -= dados.diasAviso
-  }
-
-  // Acordo: apenas 50% do aviso prévio
-  if (dados.tipoRescisao === 'acordo') {
-    diasAviso = diasAviso * 0.5
-  }
-
-  return (dados.salario / CONSTANTS.DIAS_MES) * diasAviso
+  return (
+    (dados.salario / CONSTANTS.DIAS_MES) *
+    diasAvisoIndenizado(dados, periodo.anos)
+  )
 }
 
 /** Data à meia-noite local; mês e dia fora do intervalo "rolam", como em Date */
@@ -441,6 +445,77 @@ function calculateWorkPeriod(dataAdmissao, dataRescisao) {
   }
 }
 
+// Saídas com aviso indenizado pelo empregador, que projeta o contrato
+const TIPOS_AVISO_PROJETADO = ['demissao-sem-justa-causa', 'acordo']
+
+/**
+ * Dias que o aviso indenizado soma ao tempo de serviço (CLT, art. 487, § 1º):
+ * só na demissão sem justa causa e no acordo. No acordo, a projeção acompanha
+ * a metade paga, porque o § 1º integra ao tempo de serviço o período cujos
+ * salários são pagos; meio dia não fecha um dia e fica de fora.
+ */
+function diasProjecaoAviso(dados, anosCompletos) {
+  if (!TIPOS_AVISO_PROJETADO.includes(dados.tipoRescisao)) return 0
+  return Math.floor(diasAvisoIndenizado(dados, anosCompletos))
+}
+
+/**
+ * Fim do contrato para 13º e férias: a data da rescisão mais os dias do aviso
+ * indenizado (OJ 82 da SDI-1 e Súmula 371 do TST). Os anos que definem o aviso
+ * são os completos até a rescisão, sem a projeção.
+ */
+function projectedExitDate(dados) {
+  const { dataAdmissao, dataRescisao } = dados
+  if (!isValidRange(dataAdmissao, dataRescisao)) return dataRescisao
+  const { anos } = calculateWorkPeriod(dataAdmissao, dataRescisao)
+  return addDays(dataRescisao, diasProjecaoAviso(dados, anos))
+}
+
+/** Períodos aquisitivos de 12 meses fechados até o fim do dia `data` */
+function periodosAquisitivosCompletos(admissao, data) {
+  if (!isValidRange(admissao, data)) return 0
+  return Math.floor(completedServiceMonths(admissao, addDays(data, 1)) / 12)
+}
+
+/**
+ * Férias devidas na saída. Um período aquisitivo que fecha no último dia do
+ * contrato, ou durante a projeção do aviso, é pago como férias vencidas (CLT,
+ * art. 146, caput), e não como 12/12 de proporcionais. As vencidas informadas
+ * valem até o número de períodos fechados antes do dia da rescisão, para o
+ * mesmo período não ser pago duas vezes.
+ */
+function vacationSummary(dados, fim = projectedExitDate(dados)) {
+  const { dataAdmissao, dataRescisao } = dados
+  const informadas = Math.max(0, dados.feriasVencidas || 0)
+  if (!isValidRange(dataAdmissao, dataRescisao)) {
+    return {
+      vencidasInformadas: informadas,
+      periodosAnteriores: 0,
+      vencidasAnteriores: 0,
+      periodosFechadosNaSaida: 0,
+      avosProporcionais: 0,
+    }
+  }
+
+  const anteriores = periodosAquisitivosCompletos(
+    dataAdmissao,
+    addDays(dataRescisao, -1),
+  )
+  const ateOFim = periodosAquisitivosCompletos(dataAdmissao, fim)
+  const fechaNoUltimoDia =
+    ateOFim > periodosAquisitivosCompletos(dataAdmissao, addDays(fim, -1))
+
+  return {
+    vencidasInformadas: informadas,
+    periodosAnteriores: anteriores,
+    vencidasAnteriores: Math.min(informadas, anteriores),
+    periodosFechadosNaSaida: ateOFim - anteriores,
+    avosProporcionais: fechaNoUltimoDia
+      ? 0
+      : avosFeriasProporcionais(dataAdmissao, fim),
+  }
+}
+
 /**
  * Avos das férias proporcionais no período aquisitivo em curso, que começa no
  * último aniversário da admissão: 1 por mês de serviço ou fração superior a 14
@@ -466,6 +541,22 @@ function avosFeriasProporcionais(admissao, rescisao) {
 }
 
 /**
+ * Avos de 13º até o fim projetado. Se a projeção do aviso passa de 31/12, o
+ * ano da rescisão fecha em dezembro e o ano seguinte conta os próprios meses.
+ */
+function avosDecimoTerceiroAteOFim(admissao, rescisao, fim) {
+  if (!isValidRange(admissao, rescisao) || !isValidRange(rescisao, fim)) {
+    return 0
+  }
+  let avos = 0
+  for (let ano = rescisao.getFullYear(); ano <= fim.getFullYear(); ano++) {
+    const fimDoAno = ano === fim.getFullYear() ? fim : localDate(ano, 11, 31)
+    avos += avosDecimoTerceiro(admissao, fimDoAno)
+  }
+  return avos
+}
+
+/**
  * Calcula 13º salário proporcional
  */
 function calculateThirteenthSalary(dados) {
@@ -474,7 +565,11 @@ function calculateThirteenthSalary(dados) {
     return 0
   }
 
-  const avos = avosDecimoTerceiro(dados.dataAdmissao, dados.dataRescisao)
+  const avos = avosDecimoTerceiroAteOFim(
+    dados.dataAdmissao,
+    dados.dataRescisao,
+    projectedExitDate(dados),
+  )
   return (dados.salario / 12) * avos
 }
 
@@ -490,9 +585,10 @@ function applyVacationBonus(valorFerias) {
  * Calcula férias vencidas
  */
 function calculateVacationDue(dados) {
-  // Justa causa só tem direito se as férias já estavam vencidas
-  const valorFerias = dados.salario * dados.feriasVencidas
-  return applyVacationBonus(valorFerias)
+  // Devidas em qualquer saída, inclusive por justa causa (CLT, art. 146)
+  const ferias = vacationSummary(dados)
+  const periodos = ferias.vencidasAnteriores + ferias.periodosFechadosNaSaida
+  return applyVacationBonus(dados.salario * periodos)
 }
 
 /**
@@ -504,8 +600,8 @@ function calculateProportionalVacation(dados) {
     return 0
   }
 
-  const avos = avosFeriasProporcionais(dados.dataAdmissao, dados.dataRescisao)
-  return applyVacationBonus((dados.salario / 12) * avos)
+  const { avosProporcionais } = vacationSummary(dados)
+  return applyVacationBonus((dados.salario / 12) * avosProporcionais)
 }
 
 /**
@@ -651,10 +747,46 @@ function updateObservations(dados) {
       break
   }
 
-  // Observação sobre férias vencidas
-  if (dados.feriasVencidas > 0) {
-    addObservation(formatVacationDueNote(dados.feriasVencidas))
+  vacationNotes(dados).forEach(addObservation)
+}
+
+/** Data no formato dd/mm/aaaa, pelo calendário local */
+function formatDateBR(data) {
+  const dia = String(data.getDate()).padStart(2, '0')
+  const mes = String(data.getMonth() + 1).padStart(2, '0')
+  return `${dia}/${mes}/${data.getFullYear()}`
+}
+
+/** Observações da projeção do aviso e das férias consideradas */
+function vacationNotes(dados) {
+  const notas = []
+  const fim = projectedExitDate(dados)
+  if (!isValidRange(dados.dataAdmissao, dados.dataRescisao)) return notas
+
+  const diasProjetados = diffInCalendarDays(dados.dataRescisao, fim)
+  if (diasProjetados > 0) {
+    notas.push(
+      `Data projetada pelo aviso: ${formatDateBR(fim)}. Os ${diasProjetados} dias de aviso indenizado contam no 13º e nas férias`,
+    )
   }
+
+  const ferias = vacationSummary(dados, fim)
+  if (ferias.periodosFechadosNaSaida > 0) {
+    notas.push(
+      'O período aquisitivo que fecha na saída entra como férias vencidas, não como proporcionais',
+    )
+  }
+  if (ferias.vencidasInformadas > ferias.vencidasAnteriores) {
+    notas.push(
+      ferias.periodosAnteriores === 0
+        ? 'Férias vencidas não consideradas: nenhum período aquisitivo fechou antes do dia da rescisão'
+        : `Férias vencidas limitadas a ${pluralize(ferias.periodosAnteriores, 'período', 'períodos')}, os que fecharam antes do dia da rescisão`,
+    )
+  }
+
+  const periodos = ferias.vencidasAnteriores + ferias.periodosFechadosNaSaida
+  if (periodos > 0) notas.push(formatVacationDueNote(periodos))
+  return notas
 }
 
 /**
@@ -726,6 +858,14 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateThirteenthSalary,
     avosDecimoTerceiro,
     avosFeriasProporcionais,
+    avosDecimoTerceiroAteOFim,
+    diasAvisoIndenizado,
+    diasProjecaoAviso,
+    projectedExitDate,
+    periodosAquisitivosCompletos,
+    vacationSummary,
+    vacationNotes,
+    formatDateBR,
     calculateWorkPeriod,
     calculateRescisionBenefits,
     validateDates,
