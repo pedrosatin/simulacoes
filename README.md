@@ -58,6 +58,8 @@ npm run check:nav       # verify the nav is in sync (used in CI)
 
 Pushes to `master` trigger a GitHub Actions workflow (`.github/workflows/deploy.yml`) that runs tests, lint, and format checks, then publishes the site to GitHub Pages. Only the production files (HTML, CSS, JS, and static assets) are copied into the published directory; test files, configs, and dev-only artifacts are excluded.
 
+GitHub Pages only serves `master`, so pull requests get a preview link instead: `.github/workflows/preview.yml` comments on each PR opened from a branch of this repository with a [raw.githack](https://raw.githack.com/) link to the homepage and to every calculator folder the PR changes, pinned to the latest commit, and updates that comment on each push. A PR that only changes shared files such as `js/` or `assets/` gets the homepage link alone. Fork PRs get no comment, because their token cannot write. The preview serves the repository files as committed, so it does not catch a new file missing from the deploy copy list.
+
 ## Author
 
 Criado por [@pedrosatin](https://github.com/pedrosatin)
