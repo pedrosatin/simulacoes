@@ -1,0 +1,381 @@
+// Leitura de uma frase em português para preencher uma calculadora:
+// "ganho 6 mil, tenho 2 filhos e pago 300 de plano". São regras, sem modelo
+// de linguagem: roda em qualquer navegador, sem rede, e nada sai do aparelho.
+//
+// Valores aceitos: 6000, 6.000, 6.000,50, 6,5 mil, 6 mil e 500, 6k,
+// seis mil e quinhentos, R$ 6.000,00. Cada valor vai para a palavra-chave
+// mais próxima no mesmo trecho da frase (trechos separados por vírgula,
+// ponto ou "e"). Genérico: cada página descreve os seus campos.
+
+const PALAVRAS_NUMERO = {
+  zero: 0,
+  um: 1,
+  uma: 1,
+  dois: 2,
+  duas: 2,
+  tres: 3,
+  quatro: 4,
+  cinco: 5,
+  seis: 6,
+  sete: 7,
+  oito: 8,
+  nove: 9,
+  dez: 10,
+  onze: 11,
+  doze: 12,
+  treze: 13,
+  quatorze: 14,
+  catorze: 14,
+  quinze: 15,
+  dezesseis: 16,
+  dezessete: 17,
+  dezoito: 18,
+  dezenove: 19,
+  vinte: 20,
+  trinta: 30,
+  quarenta: 40,
+  cinquenta: 50,
+  sessenta: 60,
+  setenta: 70,
+  oitenta: 80,
+  noventa: 90,
+  cem: 100,
+  cento: 100,
+  duzentos: 200,
+  duzentas: 200,
+  trezentos: 300,
+  trezentas: 300,
+  quatrocentos: 400,
+  quatrocentas: 400,
+  quinhentos: 500,
+  quinhentas: 500,
+  seiscentos: 600,
+  seiscentas: 600,
+  setecentos: 700,
+  setecentas: 700,
+  oitocentos: 800,
+  oitocentas: 800,
+  novecentos: 900,
+  novecentas: 900,
+}
+
+const MULTIPLICADORES = { mil: 1000, k: 1000, milhao: 1e6, milhoes: 1e6 }
+
+// Palavras entre o valor e a palavra-chave que não mudam o sentido:
+// "300 de plano", "6 mil reais por mês".
+const PALAVRAS_DE_LIGACAO = new Set([
+  'de',
+  'do',
+  'da',
+  'dos',
+  'das',
+  'no',
+  'na',
+  'em',
+  'com',
+  'reais',
+  'real',
+  'por',
+  'mes',
+  'mensal',
+  'mensais',
+])
+
+// "sem filhos", "nenhum dependente", "não tenho filhos": contagem zero.
+const NEGACOES = new Set(['sem', 'nenhum', 'nenhuma', 'nao'])
+
+const SEPARADORES = new Set([',', ';', '.', '!', '?', '\n'])
+
+/** Minúsculas, sem acento, sem "R$" e com hífen e barra como espaço. */
+function normalizarFrase(texto) {
+  return String(texto ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/r\$/g, ' ')
+    .replace(/[-_/]/g, ' ')
+}
+
+function tokensDaFrase(texto) {
+  return (
+    normalizarFrase(texto).match(/\d+(?:[.,]\d+)*|[a-z]+|%|[,;.!?\n]/g) || []
+  )
+}
+
+/**
+ * Número escrito com algarismos, no padrão brasileiro: "6.000,50" (ponto de
+ * milhar, vírgula decimal), "6,5", "6000". "6.5" e "6000.00" valem como
+ * decimal com ponto. NaN no que não for número.
+ */
+function lerAlgarismos(token) {
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(token)) {
+    return Number(token.replace(/\./g, '').replace(',', '.'))
+  }
+  if (/^\d+(,\d+)?$/.test(token)) return Number(token.replace(',', '.'))
+  if (/^\d+\.\d{1,2}$/.test(token)) return Number(token)
+  return NaN
+}
+
+const ehAlgarismo = (token) => /^\d/.test(token)
+const ehNumeroPorExtenso = (token) => token in PALAVRAS_NUMERO
+
+/** Palavras-chave dos campos, já separadas em partes. */
+function prepararCampos(campos) {
+  return campos.flatMap((campo) =>
+    campo.palavras.map((palavra) => ({ campo, partes: palavra.split(' ') })),
+  )
+}
+
+// Parte curta ("vr", "vt") só vale inteira; a partir de 4 letras vale como
+// início da palavra ("filh" pega filho, filhos, filha).
+function casaParte(token, parte) {
+  return parte.length >= 4 ? token.startsWith(parte) : token === parte
+}
+
+/** A palavra-chave que começa no token i, com quantos tokens ela ocupa. */
+function palavraChaveEm(toks, i, chaves) {
+  for (const chave of chaves) {
+    if (chave.partes.every((parte, k) => casaParte(toks[i + k] || '', parte))) {
+      return { campo: chave.campo, tamanho: chave.partes.length }
+    }
+  }
+  return null
+}
+
+/**
+ * Um valor pode continuar depois de "mil" ou de um "e" ("6 mil e 500")
+ * desde que o número seguinte não seja de outro campo: em "6 mil e 500 de
+ * plano", o 500 é o plano.
+ */
+function proximoNumeroEhDeOutroCampo(toks, inicio, chaves) {
+  let j = inicio + 1
+  while (j < toks.length && PALAVRAS_DE_LIGACAO.has(toks[j])) j++
+  return j < toks.length && palavraChaveEm(toks, j, chaves) !== null
+}
+
+/**
+ * Lê o número que começa no token i. Devolve o valor, o primeiro token
+ * depois dele e se ele é uma contagem possível (inteiro, sem "mil").
+ * null quando o token i não começa um número.
+ */
+function lerNumero(toks, i, chaves) {
+  const primeiro = toks[i]
+  if (!ehAlgarismo(primeiro) && !ehNumeroPorExtenso(primeiro)) {
+    if (primeiro !== 'mil') return null
+  }
+
+  let total = 0
+  let grupo = 0 // parte ainda sem multiplicador: "quinhentos" em "6 mil e quinhentos"
+  let usouMultiplicador = false
+  let anterior = null // 'algarismo' | 'extenso' | 'multiplicador'
+  let ultimoValor = 0
+  let j = i
+
+  const podeSomar = (indice, valor) => {
+    if (anterior === null) return true
+    if (valor >= 1000) return false
+    // Depois de "mil": "6 mil 500", "seis mil quinhentos".
+    if (anterior === 'multiplicador') {
+      return !proximoNumeroEhDeOutroCampo(toks, indice, chaves)
+    }
+    // Por extenso: "vinte e cinco", "cento e vinte", "duzentos e cinquenta".
+    return (
+      anterior === 'extenso' &&
+      ehNumeroPorExtenso(toks[indice]) &&
+      ultimoValor >= 20 &&
+      valor < ultimoValor &&
+      !proximoNumeroEhDeOutroCampo(toks, indice, chaves)
+    )
+  }
+
+  while (j < toks.length) {
+    const token = toks[j]
+    if (ehAlgarismo(token) || ehNumeroPorExtenso(token)) {
+      const valor = ehAlgarismo(token)
+        ? lerAlgarismos(token)
+        : PALAVRAS_NUMERO[token]
+      if (Number.isNaN(valor) || !podeSomar(j, valor)) break
+      grupo += valor
+      ultimoValor = valor
+      anterior = ehAlgarismo(token) ? 'algarismo' : 'extenso'
+      j++
+    } else if (
+      token in MULTIPLICADORES &&
+      (anterior !== null || token === 'mil')
+    ) {
+      if (anterior === 'multiplicador') break
+      grupo = (anterior === null ? 1 : grupo) * MULTIPLICADORES[token]
+      total += grupo
+      grupo = 0
+      usouMultiplicador = true
+      anterior = 'multiplicador'
+      j++
+    } else if (
+      token === 'e' &&
+      anterior !== null &&
+      anterior !== 'algarismo' &&
+      j + 1 < toks.length &&
+      (ehAlgarismo(toks[j + 1]) || ehNumeroPorExtenso(toks[j + 1])) &&
+      podeSomar(
+        j + 1,
+        ehAlgarismo(toks[j + 1])
+          ? lerAlgarismos(toks[j + 1])
+          : PALAVRAS_NUMERO[toks[j + 1]],
+      )
+    ) {
+      j++
+    } else {
+      break
+    }
+  }
+
+  if (anterior === null) return null
+  const valor = Math.round((total + grupo) * 100) / 100
+  const percentual =
+    toks[j] === '%' || (toks[j] === 'por' && toks[j + 1] === 'cento')
+  return {
+    valor,
+    fim: j,
+    contagem: !usouMultiplicador && Number.isInteger(valor),
+    percentual,
+    // "um" e "uma" sozinhos podem ser artigo: "ganho um salário de 6 mil".
+    artigo: j === i + 1 && (primeiro === 'um' || primeiro === 'uma'),
+  }
+}
+
+/**
+ * Lê a frase e devolve { valores, naoUsados }.
+ *
+ * campos: [{ nome, palavras, tipo, forte, principal }]
+ * - palavras: palavras-chave sem acento; "na conta" ocupa dois tokens.
+ * - tipo: 'valor' (dinheiro, soma se aparecer mais de uma vez) ou
+ *   'contagem' (inteiro de 0 a 20; "sem filhos" vale zero).
+ * - principal: campos que disputam o mesmo lugar (bruto ou líquido); só o
+ *   primeiro entra. Um valor sem palavra-chave vai para o principal
+ *   marcado como padrao, se ainda estiver vazio.
+ * - forte: vence uma palavra-chave fraca à mesma distância ("quero ganhar
+ *   5 mil líquido": líquido vence ganhar).
+ * - minimo: menor valor aceito no campo (um salário de R$ 2 é outra coisa).
+ *
+ * valores: { nome: número } só com os campos encontrados.
+ * naoUsados: números da frase que não foram para nenhum campo.
+ */
+function lerFrase(texto, campos) {
+  const chaves = prepararCampos(campos)
+  const toks = tokensDaFrase(texto)
+  const valores = {}
+  const naoUsados = []
+  let principal = null
+
+  // Trechos: separados por pontuação e pelos "e" que não fazem parte de
+  // um número.
+  const numeros = []
+  const palavras = []
+  let trecho = 0
+  for (let i = 0; i < toks.length;) {
+    const token = toks[i]
+    if (SEPARADORES.has(token) || token === 'e') {
+      trecho++
+      i++
+      continue
+    }
+    const numero = lerNumero(toks, i, chaves)
+    if (numero) {
+      numeros.push({ ...numero, inicio: i, trecho })
+      i = numero.fim
+      continue
+    }
+    const chave = palavraChaveEm(toks, i, chaves)
+    if (chave) {
+      const negada = [toks[i - 1], toks[i - 2]].some((t) => NEGACOES.has(t))
+      palavras.push({ ...chave, posicao: i, trecho, negada })
+      i += chave.tamanho
+      continue
+    }
+    i++
+  }
+
+  const atribuir = (campo, valor) => {
+    if (campo.principal) {
+      if (principal) return false
+      principal = campo.nome
+    }
+    if (campo.tipo === 'valor' && campo.nome in valores) {
+      valores[campo.nome] =
+        Math.round((valores[campo.nome] + valor) * 100) / 100
+    } else if (campo.nome in valores) {
+      return false
+    } else {
+      valores[campo.nome] = valor
+    }
+    return true
+  }
+
+  // "sem filhos": a contagem é zero, sem número na frase.
+  palavras
+    .filter((p) => p.negada && p.campo.tipo === 'contagem')
+    .forEach((p) => {
+      p.usada = atribuir(p.campo, 0)
+    })
+
+  const compativel = (numero, campo) => {
+    if (numero.percentual) return false
+    if (campo.tipo === 'contagem') {
+      return numero.contagem && numero.valor >= 0 && numero.valor <= 20
+    }
+    return numero.valor > 0 && numero.valor >= (campo.minimo ?? 0)
+  }
+
+  // Pares número e palavra-chave do mesmo trecho, do mais próximo ao mais
+  // longe; a palavra fraca perde para a forte à mesma distância.
+  const pares = []
+  numeros.forEach((numero, n) => {
+    palavras.forEach((palavra, p) => {
+      if (palavra.trecho !== numero.trecho || palavra.usada) return
+      if (!compativel(numero, palavra.campo)) return
+      const distancia =
+        palavra.posicao >= numero.fim
+          ? palavra.posicao - numero.fim + 1
+          : numero.inicio - (palavra.posicao + palavra.tamanho) + 1
+      pares.push({ n, p, custo: distancia + (palavra.campo.forte ? 0 : 0.5) })
+    })
+  })
+  pares.sort((a, b) => a.custo - b.custo || a.n - b.n)
+
+  const numeroUsado = new Set()
+  pares.forEach(({ n, p }) => {
+    if (numeroUsado.has(n) || palavras[p].usada) return
+    if (atribuir(palavras[p].campo, numeros[n].valor)) {
+      numeroUsado.add(n)
+      palavras[p].usada = true
+    }
+  })
+
+  // Valor que sobrou sem campo vai para o principal padrão, se ainda vazio:
+  // "6 mil, 2 filhos".
+  const padrao = campos.find((campo) => campo.padrao)
+  numeros.forEach((numero, n) => {
+    if (numeroUsado.has(n)) return
+    if (
+      padrao &&
+      !principal &&
+      compativel(numero, padrao) &&
+      atribuir(padrao, numero.valor)
+    ) {
+      numeroUsado.add(n)
+      return
+    }
+    if (numero.artigo) return
+    naoUsados.push({ valor: numero.valor, percentual: numero.percentual })
+  })
+
+  return { valores, naoUsados }
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { normalizarFrase, tokensDaFrase, lerAlgarismos, lerFrase }
+}
+
+if (typeof window !== 'undefined') {
+  window.lerFrase = lerFrase
+}

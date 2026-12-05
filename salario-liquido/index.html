@@ -210,6 +210,37 @@
 
         <div class="calc">
           <form id="salaryForm" class="calc__form">
+            <div class="field phrase">
+              <label class="field__label" for="salaryPhrase"
+                >Descreva em uma frase</label
+              >
+              <div class="phrase__row">
+                <div class="input">
+                  <input
+                    type="text"
+                    id="salaryPhrase"
+                    placeholder="ganho 6 mil, 2 filhos, plano de 300"
+                    autocomplete="off"
+                    enterkeyhint="go"
+                    aria-describedby="salaryPhrase-help phraseFeedback"
+                  />
+                </div>
+                <button type="button" id="applyPhrase" class="btn btn--ghost">
+                  Preencher
+                </button>
+              </div>
+              <span id="salaryPhrase-help" class="field__hint"
+                >Opcional. A frase preenche os campos abaixo e calcula. Nada
+                sai do seu aparelho.</span
+              >
+              <p
+                id="phraseFeedback"
+                class="field__hint phrase__feedback"
+                role="status"
+                aria-live="polite"
+              ></p>
+            </div>
+
             <div
               class="choice mode-choice"
               role="group"
@@ -640,6 +671,7 @@
     <script src="../js/utils.js"></script>
     <script src="../js/ui.js"></script>
     <script src="../js/folha.js"></script>
+    <script src="../js/frase.js"></script>
     <script src="salario-liquido.js"></script>
   </body>
 </html>

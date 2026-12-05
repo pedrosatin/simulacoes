@@ -77,6 +77,151 @@ function urlForMode(href, mode) {
   return url.href
 }
 
+// --- Frase em linguagem natural (js/frase.js) ---
+// "ganho 6 mil, tenho 2 filhos e pago 300 de plano" preenche o formulário.
+// Palavras sem acento; as de até 3 letras valem só inteiras.
+const PHRASE_FIELDS = [
+  {
+    nome: 'liquido',
+    palavras: ['liquido', 'limpo', 'na conta'],
+    tipo: 'valor',
+    principal: true,
+    forte: true,
+    minimo: 100,
+  },
+  {
+    nome: 'bruto',
+    palavras: ['bruto'],
+    tipo: 'valor',
+    principal: true,
+    forte: true,
+    minimo: 100,
+  },
+  {
+    nome: 'bruto',
+    palavras: [
+      'salario',
+      'ganho',
+      'ganha',
+      'recebo',
+      'recebe',
+      'carteira',
+      'remuneracao',
+      'renda',
+      'clt',
+    ],
+    tipo: 'valor',
+    principal: true,
+    padrao: true,
+    minimo: 100,
+  },
+  {
+    nome: 'dependentes',
+    palavras: ['filh', 'dependente', 'crianca', 'enteado'],
+    tipo: 'contagem',
+  },
+  {
+    nome: 'healthPlan',
+    palavras: ['plano', 'convenio', 'saude'],
+    tipo: 'valor',
+  },
+  {
+    nome: 'mealVoucher',
+    palavras: ['vr', 'va', 'refeicao', 'alimentacao', 'ticket'],
+    tipo: 'valor',
+  },
+  {
+    nome: 'transportVoucher',
+    palavras: ['vt', 'transporte', 'onibus'],
+    tipo: 'valor',
+  },
+  {
+    nome: 'otherDeductions',
+    palavras: [
+      'consignado',
+      'emprestimo',
+      'pensao',
+      'adiantamento',
+      'desconto',
+      'outros',
+    ],
+    tipo: 'valor',
+  },
+]
+
+// Descontos opcionais na ordem e com o nome do resumo.
+const PHRASE_DEDUCTIONS = [
+  ['healthPlan', 'plano de saúde'],
+  ['mealVoucher', 'vale-refeição'],
+  ['transportVoucher', 'vale-transporte'],
+  ['otherDeductions', 'outros descontos'],
+]
+
+const PHRASE_EXAMPLE = 'ganho 6 mil, 2 filhos, plano de 300'
+
+/**
+ * A frase lida para o formulário: o modo, o valor principal (bruto ou
+ * líquido desejado), os dependentes e os descontos. Campos que a frase não
+ * cita voltam a vazio: a frase descreve o caso inteiro.
+ */
+function interpretSalaryPhrase(text) {
+  const { valores, naoUsados } = lerFrase(text, PHRASE_FIELDS)
+  const inverse = valores.liquido !== undefined
+  const deductions = {}
+  PHRASE_DEDUCTIONS.forEach(([key]) => {
+    if (valores[key] !== undefined) deductions[key] = valores[key]
+  })
+  return {
+    mode: inverse ? 'inverso' : 'direto',
+    main: inverse ? valores.liquido : valores.bruto,
+    dependents: valores.dependentes,
+    deductions,
+    unused: naoUsados,
+  }
+}
+
+// "a, b e c"
+function joinList(items) {
+  if (items.length <= 1) return items.join('')
+  return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`
+}
+
+/** O que a frase preencheu, para a pessoa conferir. */
+function describeSalaryPhrase(reading) {
+  if (reading.main === undefined) {
+    return `Não achei o salário na frase. Escreva, por exemplo: ${PHRASE_EXAMPLE}.`
+  }
+  const parts = [
+    reading.mode === 'inverso'
+      ? `líquido desejado de ${formatCurrency(reading.main)}`
+      : `salário bruto de ${formatCurrency(reading.main)}`,
+  ]
+  if (reading.dependents !== undefined) {
+    parts.push(
+      reading.dependents === 0
+        ? 'nenhum dependente'
+        : pluralize(reading.dependents, 'dependente', 'dependentes'),
+    )
+  }
+  PHRASE_DEDUCTIONS.forEach(([key, label]) => {
+    if (reading.deductions[key] !== undefined) {
+      parts.push(`${label} de ${formatCurrency(reading.deductions[key])}`)
+    }
+  })
+  let text = `Entendi: ${joinList(parts)}.`
+  if (reading.unused.length > 0) {
+    const values = reading.unused.map((item) => {
+      const number = formatNumber(
+        item.valor,
+        Number.isInteger(item.valor) ? 0 : 2,
+      )
+      return item.percentual ? `${number}%` : number
+    })
+    text += ` Não usei: ${joinList(values)}.`
+  }
+  return text
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   const salaryForm = document.getElementById('salaryForm')
   const resultsSection = document.getElementById('salaryResults')
@@ -247,6 +392,44 @@ document.addEventListener('DOMContentLoaded', function () {
     mainValues.inverso = ''
     showError('')
     hideResults()
+    setText('phraseFeedback', '')
+  })
+
+  // Frase: preenche o formulário com o que foi entendido e calcula. Sem o
+  // salário na frase, só avisa e não mexe nos campos.
+  const phraseInput = byId('salaryPhrase')
+  function applyPhrase() {
+    if (!phraseInput || !phraseInput.value.trim()) return
+    const reading = interpretSalaryPhrase(phraseInput.value)
+    setText('phraseFeedback', describeSalaryPhrase(reading))
+    if (reading.main === undefined) return
+
+    if (reading.mode !== mode) {
+      modeButtons
+        .find((button) => button.dataset.mode === reading.mode)
+        ?.click()
+    }
+    byId('grossSalary').value = formatNumber(reading.main, 2)
+    byId('dependents').value = String(reading.dependents ?? 0)
+    let anyDeduction = false
+    OPTIONAL_ROWS.forEach(([, key]) => {
+      const value = reading.deductions[key]
+      byId(key).value = value === undefined ? '' : formatNumber(value, 2)
+      if (value !== undefined) anyDeduction = true
+    })
+    // Descontos lidos ficam à vista para a conferência.
+    const disclosure = byId('healthPlan').closest('details')
+    if (disclosure && anyDeduction) disclosure.open = true
+
+    salaryForm.requestSubmit()
+  }
+
+  byId('applyPhrase')?.addEventListener('click', applyPhrase)
+  // Enter no campo da frase preenche, em vez de enviar o formulário.
+  phraseInput?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    applyPhrase()
   })
 
   // Event listener do formulário
@@ -310,9 +493,12 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     // Reexporta o módulo de folha: os testes da página importam daqui.
     ...require('../js/folha.js'),
+    ...require('../js/frase.js'),
     summarizeResult,
     DEDUCTIONS_EXCEED_GROSS_MESSAGE,
     modeFromSearch,
     urlForMode,
+    interpretSalaryPhrase,
+    describeSalaryPhrase,
   }
 }
