@@ -6,6 +6,10 @@
 // seis mil e quinhentos, R$ 6.000,00. Cada valor vai para a palavra-chave
 // mais próxima no mesmo trecho da frase (trechos separados por vírgula,
 // ponto ou "e"). Genérico: cada página descreve os seus campos.
+//
+// A leitura devolve também de onde veio cada valor (posição da palavra-chave
+// e do número no texto original), para a página perguntar o que ficou
+// ambíguo e reescrever a frase com a resposta.
 
 const PALAVRAS_NUMERO = {
   zero: 0,
@@ -79,7 +83,40 @@ const PALAVRAS_DE_LIGACAO = new Set([
   'mes',
   'mensal',
   'mensais',
+  'mensalmente',
+  'cada',
   'eh',
+  'ao',
+  'pra',
+  'pro',
+  'para',
+  'pelo',
+  'pela',
+  'o',
+  'a',
+  'os',
+  'as',
+  'meu',
+  'minha',
+  'meus',
+  'minhas',
+  // Gíria de reais: "6 mil pila", "300 contos".
+  'pila',
+  'pilas',
+  'conto',
+  'contos',
+  'paus',
+])
+
+// Palavras de moeda entre o número e o "por ano": "72 mil reais por ano".
+const MOEDA = new Set([
+  'reais',
+  'real',
+  'pila',
+  'pilas',
+  'conto',
+  'contos',
+  'paus',
 ])
 
 // "sem filhos", "nenhum dependente", "não pago plano": a palavra-chave
@@ -88,25 +125,55 @@ const NEGACOES = new Set(['sem', 'nenhum', 'nenhuma', 'nao'])
 
 const SEPARADORES = new Set([',', ';', '.', '!', '?', '\n'])
 
+// Pistas de quem paga, para campos marcados como `pago` (a parte que sai do
+// salário, como o vale-refeição): "pago 50 de VR" e "VR descontado" são
+// desconto; "tenho 2.100 de VR" é o benefício recebido. Com as duas pistas
+// no trecho, vale a de pagamento ("tenho 50 de VR descontado").
+const PISTAS_PAGO = ['pago', 'pagar', 'pagamos', 'pagando', 'descont', 'abat']
+const PISTAS_RECEBIDO = [
+  'tenho',
+  'tem',
+  'ganh',
+  'recebo',
+  'recebe',
+  'recebi',
+  'empresa',
+  'beneficio',
+]
+
 /**
- * Minúsculas, sem acento, sem "R$" e com hífen e barra como espaço. O verbo
- * "é" vira "eh" antes de perder o acento, para não virar o "e" que separa
- * trechos ("o plano é 300").
+ * Minúsculas, sem acento, sem "R$" e com hífen e barra como espaço. Mantém o
+ * tamanho do texto, letra a letra, para cada token apontar para o trecho
+ * original que a página pode reescrever.
  */
 function normalizarFrase(texto) {
-  return String(texto ?? '')
-    .toLowerCase()
-    .replace(/(^|[^\p{L}])é(?=[^\p{L}]|$)/gu, '$1eh')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/r\$/g, ' ')
-    .replace(/[-_/]/g, ' ')
+  let saida = ''
+  for (const letra of String(texto ?? '')) {
+    const base = letra
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+    saida += base.length === letra.length ? base : letra
+  }
+  return saida.replace(/r\$/g, '  ').replace(/[-_/]/g, ' ')
+}
+
+const PADRAO_TOKEN = /\d+(?:[.,]\d+)*|[a-z]+|%|[,;.!?\n]/g
+
+/** Tokens com a posição no texto original: { token, de, ate }. */
+function tokensComPosicao(texto) {
+  const original = String(texto ?? '')
+  return [...normalizarFrase(original).matchAll(PADRAO_TOKEN)].map((achado) => {
+    const de = achado.index
+    // "é" sozinho é verbo ("o plano é 300"), não o "e" que separa trechos.
+    const token =
+      achado[0] === 'e' && /é/i.test(original[de]) ? 'eh' : achado[0]
+    return { token, de, ate: de + achado[0].length }
+  })
 }
 
 function tokensDaFrase(texto) {
-  return (
-    normalizarFrase(texto).match(/\d+(?:[.,]\d+)*|[a-z]+|%|[,;.!?\n]/g) || []
-  )
+  return tokensComPosicao(texto).map(({ token }) => token)
 }
 
 /**
@@ -126,12 +193,20 @@ function lerAlgarismos(token) {
 const ehAlgarismo = (token) => /^\d/.test(token)
 const ehNumeroPorExtenso = (token) => token in PALAVRAS_NUMERO
 
-/** Palavras-chave dos campos, já separadas em partes. */
+/**
+ * Palavras-chave dos campos, já separadas em partes. As de mais de uma
+ * palavra vêm primeiro: "vale refeicao" vence o "vale" sozinho.
+ */
 function prepararCampos(campos) {
-  return campos.flatMap((campo) =>
-    campo.palavras.map((palavra) => ({ campo, partes: palavra.split(' ') })),
-  )
+  return campos
+    .flatMap((campo) =>
+      campo.palavras.map((palavra) => ({ campo, partes: palavra.split(' ') })),
+    )
+    .sort((a, b) => b.partes.length - a.partes.length)
 }
+
+const casaAlguma = (token, partes) =>
+  partes.some((parte) => casaParte(token, parte))
 
 // Parte curta ("vr", "vt") só vale inteira; a partir de 4 letras vale como
 // início da palavra ("filh" pega filho, filhos, filha).
@@ -247,20 +322,28 @@ function lerNumero(toks, i, chaves, campoAnterior = null) {
   const valor = Math.round((total + grupo) * 100) / 100
   const percentual =
     toks[j] === '%' || (toks[j] === 'por' && toks[j + 1] === 'cento')
+  // "72 mil por ano", "72 mil reais ao ano", "72 mil anuais": não é mensal.
+  let k = j
+  while (MOEDA.has(toks[k])) k++
+  const anual =
+    toks[k] === 'anual' ||
+    toks[k] === 'anuais' ||
+    (['por', 'ao', 'no'].includes(toks[k]) && toks[k + 1] === 'ano')
   return {
     valor,
     fim: j,
     contagem: !usouMultiplicador && Number.isInteger(valor),
     percentual,
+    anual,
     // "um" e "uma" sozinhos podem ser artigo: "ganho um salário de 6 mil".
     artigo: j === i + 1 && (primeiro === 'um' || primeiro === 'uma'),
   }
 }
 
 /**
- * Lê a frase e devolve { valores, naoUsados }.
+ * Lê a frase e devolve { valores, naoUsados, origens }.
  *
- * campos: [{ nome, palavras, tipo, forte, principal }]
+ * campos: [{ nome, palavras, tipo, forte, principal, pago }]
  * - palavras: palavras-chave sem acento; "na conta" ocupa dois tokens.
  * - tipo: 'valor' (dinheiro, soma se aparecer mais de uma vez) ou
  *   'contagem' (inteiro de 0 a 20; "sem filhos" vale zero).
@@ -273,21 +356,33 @@ function lerNumero(toks, i, chaves, campoAnterior = null) {
  * - minimo, maximo: faixa aceita no campo (um salário de R$ 2 é outra
  *   coisa). Número fora da faixa, ou grande demais para conta, vai para
  *   naoUsados.
+ * - pago: o campo é a parte que a pessoa paga. Com pista de recebimento no
+ *   trecho e nenhuma de pagamento ("tenho 2.100 de VR"), o número fica de
+ *   fora com motivo 'recebido'; sem pista nenhuma, a origem sai com
+ *   sentido 'indefinido', para a página perguntar.
  *
  * valores: { nome: número } só com os campos encontrados.
- * naoUsados: números da frase que não foram para nenhum campo.
+ * naoUsados: [{ valor, percentual, motivo?, campo? }] números que não foram
+ *   para nenhum campo; motivo 'recebido' (com o campo) ou 'anual'.
+ * origens: [{ campo, valor, palavra, chave, numero, sentido? }] de onde veio
+ *   cada valor: palavra-chave normalizada (null no valor sem palavra-chave)
+ *   e as faixas { de, ate } da palavra e do número no texto original.
  */
 function lerFrase(texto, campos) {
   const chaves = prepararCampos(campos)
-  const toks = tokensDaFrase(texto)
+  const comPosicao = tokensComPosicao(texto)
+  const toks = comPosicao.map(({ token }) => token)
   const valores = {}
   const naoUsados = []
+  const origens = []
   let principal = null
 
   // Trechos: separados por pontuação e pelos "e" que não fazem parte de
   // um número.
   const numeros = []
   const palavras = []
+  const pistasPago = new Set()
+  const pistasRecebido = new Set()
   let trecho = 0
   let campoAnterior = null
   for (let i = 0; i < toks.length;) {
@@ -298,6 +393,8 @@ function lerFrase(texto, campos) {
       i++
       continue
     }
+    if (casaAlguma(token, PISTAS_PAGO)) pistasPago.add(trecho)
+    if (casaAlguma(token, PISTAS_RECEBIDO)) pistasRecebido.add(trecho)
     const numero = lerNumero(toks, i, chaves, campoAnterior)
     if (numero) {
       numeros.push({ ...numero, inicio: i, trecho })
@@ -343,7 +440,10 @@ function lerFrase(texto, campos) {
     })
 
   const compativel = (numero, campo) => {
-    if (numero.percentual || !Number.isFinite(numero.valor)) return false
+    if (numero.percentual || numero.anual) return false
+    if (!Number.isFinite(numero.valor)) return false
+    // "um" sozinho só conta gente ("tenho um filho"); dinheiro não.
+    if (numero.artigo && campo.tipo !== 'contagem') return false
     if (numero.valor > (campo.maximo ?? Number.MAX_SAFE_INTEGER)) return false
     if (campo.tipo === 'contagem') {
       return numero.contagem && numero.valor >= 0 && numero.valor <= 20
@@ -359,8 +459,11 @@ function lerFrase(texto, campos) {
     const depois = palavra.posicao >= numero.fim
     const de = depois ? numero.fim : palavra.posicao + palavra.tamanho
     const ate = depois ? palavra.posicao : numero.inicio
+    // "um" como artigo não separa: "pago 300 de um plano".
     const atravessa =
-      numeros.some((o) => o !== numero && o.inicio >= de && o.inicio < ate) ||
+      numeros.some(
+        (o) => o !== numero && !o.artigo && o.inicio >= de && o.inicio < ate,
+      ) ||
       palavras.some((o) => o !== palavra && o.posicao >= de && o.posicao < ate)
     return atravessa ? null : { depois, meio: toks.slice(de, ate) }
   }
@@ -379,7 +482,10 @@ function lerFrase(texto, campos) {
         depois && meio.length === 1 && ['de', 'do', 'da'].includes(meio[0])
       const distancia = preso
         ? 0
-        : 1 + meio.filter((t) => !PALAVRAS_DE_LIGACAO.has(t)).length
+        : 1 +
+          meio.filter(
+            (t) => !PALAVRAS_DE_LIGACAO.has(t) && t !== 'um' && t !== 'uma',
+          ).length
       // Sem "de", "plano 300" (palavra antes) vence "300 vr" (depois); a
       // palavra fraca perde para a forte.
       const custo =
@@ -389,13 +495,44 @@ function lerFrase(texto, campos) {
   })
   pares.sort((a, b) => a.custo - b.custo || a.n - b.n)
 
+  const faixa = (de, ate) => ({
+    de: comPosicao[de].de,
+    ate: comPosicao[ate - 1].ate,
+  })
+  const sentidoDoTrecho = (t) => {
+    if (pistasPago.has(t)) return 'pago'
+    if (pistasRecebido.has(t)) return 'recebido'
+    return 'indefinido'
+  }
+
   const numeroUsado = new Set()
+  const recebido = new Map() // número → campo pago que ele seria
   pares.forEach(({ n, p }) => {
-    if (numeroUsado.has(n) || palavras[p].usada) return
-    if (atribuir(palavras[p].campo, numeros[n].valor)) {
-      numeroUsado.add(n)
-      palavras[p].usada = true
+    const numero = numeros[n]
+    const palavra = palavras[p]
+    if (numeroUsado.has(n) || recebido.has(n) || palavra.usada) return
+    const sentido = palavra.campo.pago
+      ? sentidoDoTrecho(numero.trecho)
+      : undefined
+    // Benefício recebido não é desconto: o número fica de fora, com motivo.
+    if (sentido === 'recebido') {
+      recebido.set(n, palavra.campo.nome)
+      palavra.usada = true
+      return
     }
+    if (!atribuir(palavra.campo, numero.valor)) return
+    numeroUsado.add(n)
+    palavra.usada = true
+    origens.push({
+      campo: palavra.campo.nome,
+      valor: numero.valor,
+      palavra: toks
+        .slice(palavra.posicao, palavra.posicao + palavra.tamanho)
+        .join(' '),
+      chave: faixa(palavra.posicao, palavra.posicao + palavra.tamanho),
+      numero: faixa(numero.inicio, numero.fim),
+      ...(sentido ? { sentido } : {}),
+    })
   })
 
   // Valor sem nenhuma palavra-chave ao alcance vai para o principal padrão,
@@ -404,6 +541,11 @@ function lerFrase(texto, campos) {
   const padrao = campos.find((campo) => campo.padrao)
   numeros.forEach((numero, n) => {
     if (numeroUsado.has(n)) return
+    const fora = { valor: numero.valor, percentual: numero.percentual }
+    if (recebido.has(n)) {
+      naoUsados.push({ ...fora, motivo: 'recebido', campo: recebido.get(n) })
+      return
+    }
     const temChave = palavras.some((palavra) => entre(numero, palavra))
     if (
       padrao &&
@@ -413,17 +555,30 @@ function lerFrase(texto, campos) {
       atribuir(padrao, numero.valor)
     ) {
       numeroUsado.add(n)
+      origens.push({
+        campo: padrao.nome,
+        valor: numero.valor,
+        palavra: null,
+        chave: null,
+        numero: faixa(numero.inicio, numero.fim),
+      })
       return
     }
     if (numero.artigo) return
-    naoUsados.push({ valor: numero.valor, percentual: numero.percentual })
+    naoUsados.push(numero.anual ? { ...fora, motivo: 'anual' } : fora)
   })
 
-  return { valores, naoUsados }
+  return { valores, naoUsados, origens }
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { normalizarFrase, tokensDaFrase, lerAlgarismos, lerFrase }
+  module.exports = {
+    normalizarFrase,
+    tokensDaFrase,
+    tokensComPosicao,
+    lerAlgarismos,
+    lerFrase,
+  }
 }
 
 if (typeof window !== 'undefined') {

@@ -1,9 +1,13 @@
 const {
   normalizarFrase,
   tokensDaFrase,
+  tokensComPosicao,
   lerAlgarismos,
   lerFrase,
 } = require('./frase.js')
+
+// Valores e sobras, sem as origens (testadas à parte).
+const semOrigens = ({ valores, naoUsados }) => ({ valores, naoUsados })
 
 // Campos de exemplo, independentes de qualquer calculadora.
 const CAMPOS = [
@@ -28,13 +32,23 @@ const CAMPOS = [
   { nome: 'mercado', palavras: ['mercado', 'na feira'], tipo: 'valor' },
 ]
 
-const ler = (texto) => lerFrase(texto, CAMPOS)
+const ler = (texto) => semOrigens(lerFrase(texto, CAMPOS))
 
 describe('normalizarFrase e tokensDaFrase', () => {
-  it('drops accents, case and the R$ sign', () => {
-    expect(normalizarFrase('Salário de R$ 6.000,00 — São Paulo')).toBe(
-      'salario de   6.000,00 — sao paulo',
-    )
+  it('drops accents, case and the R$ sign, keeping the length', () => {
+    const texto = 'Salário de R$ 6.000,00 — São Paulo'
+    expect(normalizarFrase(texto)).toBe('salario de    6.000,00 — sao paulo')
+    expect(normalizarFrase(texto)).toHaveLength(texto.length)
+    expect(normalizarFrase('Ação 😀 É')).toHaveLength('Ação 😀 É'.length)
+  })
+
+  it('points each token to the original text', () => {
+    const texto = 'Plano é R$ 300'
+    expect(tokensComPosicao(texto)).toEqual([
+      { token: 'plano', de: 0, ate: 5 },
+      { token: 'eh', de: 6, ate: 7 },
+      { token: '300', de: 11, ate: 14 },
+    ])
   })
 
   it('keeps numbers with separators together and splits punctuation', () => {
@@ -174,7 +188,7 @@ describe('lerFrase: pairs that must not cross', () => {
     { nome: 'luz', palavras: ['luz'], tipo: 'valor', maximo: 10000 },
     { nome: 'agua', palavras: ['agua'], tipo: 'valor' },
   ]
-  const lerGastos = (texto) => lerFrase(texto, CAMPOS_GASTOS)
+  const lerGastos = (texto) => semOrigens(lerFrase(texto, CAMPOS_GASTOS))
 
   it('binds "<valor> de <campo>" before "<campo> <valor>"', () => {
     expect(
@@ -215,7 +229,15 @@ describe('lerFrase: pairs that must not cross', () => {
 
   it('reads the verb "é" without splitting the clause', () => {
     expect(ler('o aluguel é 300').valores).toEqual({ aluguel: 300 })
-    expect(normalizarFrase('é 3, É 4, até')).toBe('eh 3, eh 4, ate')
+    expect(tokensDaFrase('é 3, É 4, até')).toEqual([
+      'eh',
+      '3',
+      ',',
+      'eh',
+      '4',
+      ',',
+      'ate',
+    ])
   })
 
   it('leaves out values above the maximum or too large to count', () => {
@@ -253,5 +275,108 @@ describe('lerFrase: leftovers', () => {
     expect(ler('quanto sobra?')).toEqual({ valores: {}, naoUsados: [] })
     expect(ler('')).toEqual({ valores: {}, naoUsados: [] })
     expect(ler(undefined)).toEqual({ valores: {}, naoUsados: [] })
+  })
+})
+
+describe('lerFrase: origins', () => {
+  it('tells where each value came from in the original text', () => {
+    const texto = 'Ganho R$ 6 mil, 300 de aluguel'
+    expect(lerFrase(texto, CAMPOS).origens).toEqual([
+      {
+        campo: 'aluguel',
+        valor: 300,
+        palavra: 'aluguel',
+        chave: { de: 23, ate: 30 },
+        numero: { de: 16, ate: 19 },
+      },
+      {
+        campo: 'renda',
+        valor: 6000,
+        palavra: 'ganho',
+        chave: { de: 0, ate: 5 },
+        numero: { de: 9, ate: 14 },
+      },
+    ])
+    expect(texto.slice(9, 14)).toBe('6 mil')
+  })
+
+  it('has no keyword for a value sent to the default field', () => {
+    expect(lerFrase('6 mil, 2 filhos', CAMPOS).origens[1]).toEqual({
+      campo: 'renda',
+      valor: 6000,
+      palavra: null,
+      chave: null,
+      numero: { de: 0, ate: 5 },
+    })
+  })
+})
+
+describe('lerFrase: keywords', () => {
+  const CAMPOS_VALE = [
+    ...CAMPOS,
+    { nome: 'vale', palavras: ['vale'], tipo: 'valor' },
+    { nome: 'vr', palavras: ['vr', 'vale refeicao'], tipo: 'valor' },
+  ]
+
+  it('prefers the longer keyword', () => {
+    expect(lerFrase('300 de vale-refeição', CAMPOS_VALE).valores).toEqual({
+      vr: 300,
+    })
+    expect(lerFrase('300 de vale', CAMPOS_VALE).valores).toEqual({ vale: 300 })
+  })
+
+  it('does not let "um" as an article split a pair', () => {
+    expect(ler('ganho 5 mil e pago 300 de um aluguel').valores).toEqual({
+      renda: 5000,
+      aluguel: 300,
+    })
+  })
+
+  it('leaves out yearly values', () => {
+    expect(ler('ganho 72 mil por ano')).toEqual({
+      valores: {},
+      naoUsados: [{ valor: 72000, percentual: false, motivo: 'anual' }],
+    })
+    expect(ler('renda de 72 mil reais ao ano').naoUsados[0].motivo).toBe(
+      'anual',
+    )
+    expect(ler('ganho 6 mil, 1 ano de empresa').valores).toEqual({
+      renda: 6000,
+    })
+  })
+})
+
+describe('lerFrase: who pays', () => {
+  const CAMPOS_VR = [
+    ...CAMPOS,
+    { nome: 'vr', palavras: ['vr'], tipo: 'valor', pago: true },
+  ]
+  const lerVr = (texto) => lerFrase(texto, CAMPOS_VR)
+  const sentidoVr = (texto) =>
+    lerVr(texto).origens.find((origem) => origem.campo === 'vr')?.sentido
+
+  it('leaves out a benefit the person receives', () => {
+    expect(semOrigens(lerVr('ganho 6 mil e tenho 2.100 de VR'))).toEqual({
+      valores: { renda: 6000 },
+      naoUsados: [
+        { valor: 2100, percentual: false, motivo: 'recebido', campo: 'vr' },
+      ],
+    })
+  })
+
+  it('does not hand a received benefit to another field', () => {
+    expect(semOrigens(lerVr('recebo 2100 de VR, ganho 6 mil'))).toEqual({
+      valores: { renda: 6000 },
+      naoUsados: [
+        { valor: 2100, percentual: false, motivo: 'recebido', campo: 'vr' },
+      ],
+    })
+  })
+
+  it('marks what the person pays, and what is unclear', () => {
+    expect(sentidoVr('ganho 6 mil, pago 50 de VR')).toBe('pago')
+    expect(sentidoVr('ganho 6 mil, tenho 50 de VR descontado')).toBe('pago')
+    expect(sentidoVr('ganho 6 mil, VR 50')).toBe('indefinido')
+    expect(lerVr('ganho 6 mil').origens[0].sentido).toBeUndefined()
   })
 })

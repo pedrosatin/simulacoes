@@ -79,11 +79,12 @@ function urlForMode(href, mode) {
 
 // --- Frase em linguagem natural (js/frase.js) ---
 // "ganho 6 mil, tenho 2 filhos e pago 300 de plano" preenche o formulário.
-// Palavras sem acento; as de até 3 letras valem só inteiras.
+// Palavras sem acento. As de até 3 letras valem só inteiras; as maiores
+// valem como começo de palavra ("ganh" pega ganho, ganha, ganhar).
 const PHRASE_FIELDS = [
   {
     nome: 'liquido',
-    palavras: ['liquido', 'limpo', 'na conta'],
+    palavras: ['liquid', 'limpo', 'na conta', 'no bolso', 'na mao'],
     tipo: 'valor',
     principal: true,
     forte: true,
@@ -91,7 +92,7 @@ const PHRASE_FIELDS = [
   },
   {
     nome: 'bruto',
-    palavras: ['bruto'],
+    palavras: ['brut'],
     tipo: 'valor',
     principal: true,
     forte: true,
@@ -101,14 +102,21 @@ const PHRASE_FIELDS = [
     nome: 'bruto',
     palavras: [
       'salario',
-      'ganho',
-      'ganha',
+      'ganh',
       'recebo',
       'recebe',
       'carteira',
-      'remuneracao',
+      'remuner',
       'renda',
       'clt',
+      'vencimento',
+      'holerite',
+      'contracheque',
+      'ordenado',
+      'provento',
+      'piso',
+      'tiro',
+      'faco',
     ],
     tipo: 'valor',
     principal: true,
@@ -117,36 +125,103 @@ const PHRASE_FIELDS = [
   },
   {
     nome: 'dependentes',
-    palavras: ['filh', 'dependente', 'crianca', 'enteado'],
+    palavras: [
+      'filh',
+      'dependent',
+      'crianc',
+      'entead',
+      'bebe',
+      'neto',
+      'neta',
+      'menor',
+    ],
     tipo: 'contagem',
   },
   {
     nome: 'healthPlan',
-    palavras: ['plano', 'convenio', 'saude'],
+    palavras: [
+      'plano',
+      'convenio',
+      'saude',
+      'assistencia medica',
+      'medico',
+      'odonto',
+      'dental',
+      'dentari',
+      'copart',
+      'unimed',
+      'amil',
+      'hapvida',
+      'sulamerica',
+      'notredame',
+    ],
     tipo: 'valor',
   },
   {
     nome: 'mealVoucher',
-    palavras: ['vr', 'va', 'refeicao', 'alimentacao', 'ticket'],
+    palavras: [
+      'vale refeicao',
+      'vale alimentacao',
+      'vr',
+      'va',
+      'refeic',
+      'alimentac',
+      'ticket',
+      'tiquet',
+      'cesta basica',
+      'comida',
+      'almoc',
+      'sodexo',
+      'alelo',
+      'pluxee',
+      'caju',
+      'flash',
+      'swile',
+    ],
     tipo: 'valor',
+    // O campo é a parte paga pela pessoa: "tenho 2.100 de VR" é benefício.
+    pago: true,
   },
   {
     nome: 'transportVoucher',
-    palavras: ['vt', 'transporte', 'onibus'],
+    palavras: [
+      'vale transporte',
+      'vt',
+      'transp',
+      'onibus',
+      'conduc',
+      'passag',
+      'metro',
+      'bilhete',
+      'locomoc',
+      'riocard',
+    ],
     tipo: 'valor',
   },
   {
     nome: 'otherDeductions',
     palavras: [
-      'consignado',
-      'emprestimo',
+      'pensao alimenticia',
+      'consign',
+      'emprest',
       'pensao',
-      'adiantamento',
+      'adiant',
       'desconto',
       'outros',
+      'sindic',
+      'seguro',
+      'farmacia',
+      'parcela',
+      'mensalidade',
+      'gympass',
+      'wellhub',
+      'totalpass',
     ],
     tipo: 'valor',
   },
+  // "Vale" sozinho pode ser refeição, transporte ou adiantamento: a página
+  // pergunta antes de usar.
+  { nome: 'vale', palavras: ['vale'], tipo: 'valor' },
 ]
 
 // Descontos opcionais na ordem e com o nome do resumo.
@@ -159,30 +234,103 @@ const PHRASE_DEDUCTIONS = [
 
 const PHRASE_EXAMPLE = 'ganho 6 mil, 2 filhos, plano de 300'
 
+// Dúvidas que a página pergunta depois de preencher. Cada resposta reescreve
+// a frase (troca a palavra, ou insere uma depois da palavra ou do número) e a
+// lê de novo, então a frase na caixa sempre descreve o que foi calculado.
+const PHRASE_DOUBTS = {
+  vale: {
+    question: (value) => `${formatCurrency(value)} de "vale": qual é?`,
+    choices: [
+      { label: 'Vale-refeição', replace: 'vale-refeição' },
+      { label: 'Vale-transporte', replace: 'vale-transporte' },
+      { label: 'Adiantamento', replace: 'adiantamento' },
+    ],
+  },
+  mealVoucher: {
+    question: (value) =>
+      `${formatCurrency(value)} de vale-refeição: é descontado do salário ou é o valor que você recebe?`,
+    choices: [
+      { label: 'Descontado do salário', afterKeyword: ' descontado' },
+      { label: 'Valor que recebo', afterKeyword: ' recebido' },
+    ],
+  },
+  gross: {
+    question: (value) =>
+      `${formatCurrency(value)}: é o salário bruto ou o que cai na conta?`,
+    choices: [
+      { label: 'Salário bruto', afterNumber: ' bruto' },
+      { label: 'Cai na conta', afterNumber: ' líquido' },
+    ],
+  },
+}
+
+/** A dúvida de uma origem da leitura, ou null. */
+function doubtOf(origin) {
+  let kind = null
+  if (origin.campo === 'vale') kind = 'vale'
+  else if (origin.campo === 'mealVoucher' && origin.sentido === 'indefinido') {
+    kind = 'mealVoucher'
+  } else if (
+    origin.campo === 'bruto' &&
+    (origin.palavra ?? '').startsWith('receb')
+  ) {
+    // "recebo 4 mil" pode ser o bruto ou o que cai na conta.
+    kind = 'gross'
+  }
+  if (!kind) return null
+  return {
+    kind,
+    value: origin.valor,
+    keyword: origin.chave,
+    number: origin.numero,
+  }
+}
+
 /**
  * A frase lida para o formulário: o modo, o valor principal (bruto ou
- * líquido desejado), os dependentes e os descontos. Campos que a frase não
- * cita voltam a vazio: a frase descreve o caso inteiro.
+ * líquido desejado), os dependentes, os descontos e as dúvidas, na ordem da
+ * frase. Campos que a frase não cita voltam a vazio: a frase descreve o caso
+ * inteiro.
  */
 function interpretSalaryPhrase(text) {
   // Valores até o teto do cálculo inverso (R$ 100 milhões).
   const fields = PHRASE_FIELDS.map((field) =>
     field.tipo === 'valor' ? { ...field, maximo: MAX_TARGET_NET } : field,
   )
-  const { valores, naoUsados } = lerFrase(text, fields)
+  const { valores, naoUsados, origens } = lerFrase(text, fields)
   const inverse = valores.liquido !== undefined
   const deductions = {}
   PHRASE_DEDUCTIONS.forEach(([key]) => {
     // "sem plano" chega como zero: o campo fica vazio, como os não citados.
     if (valores[key] > 0) deductions[key] = valores[key]
   })
+  const doubts = origens
+    .map(doubtOf)
+    .filter(Boolean)
+    .sort((a, b) => a.number.de - b.number.de)
   return {
     mode: inverse ? 'inverso' : 'direto',
     main: inverse ? valores.liquido : valores.bruto,
     dependents: valores.dependentes,
     deductions,
     unused: naoUsados,
+    doubts,
   }
+}
+
+/** A frase com a resposta de uma dúvida aplicada. */
+function answerSalaryDoubt(text, doubt, choice) {
+  if (choice.replace !== undefined) {
+    return (
+      text.slice(0, doubt.keyword.de) +
+      choice.replace +
+      text.slice(doubt.keyword.ate)
+    )
+  }
+  const at =
+    choice.afterKeyword !== undefined ? doubt.keyword.ate : doubt.number.ate
+  const insert = choice.afterKeyword ?? choice.afterNumber
+  return text.slice(0, at) + insert + text.slice(at)
 }
 
 // "a, b e c"
@@ -191,9 +339,16 @@ function joinList(items) {
   return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`
 }
 
+const deductionLabel = (key) =>
+  PHRASE_DEDUCTIONS.find(([name]) => name === key)?.[1] ?? key
+
 /** O que a frase preencheu, para a pessoa conferir. */
 function describeSalaryPhrase(reading) {
   if (reading.main === undefined) {
+    const yearly = reading.unused.find((item) => item.motivo === 'anual')
+    if (yearly) {
+      return `${formatCurrency(yearly.valor)} por ano ficou de fora: escreva o salário por mês, por exemplo: ${PHRASE_EXAMPLE}.`
+    }
     return `Não achei o salário na frase. Escreva, por exemplo: ${PHRASE_EXAMPLE}.`
   }
   const parts = [
@@ -214,8 +369,10 @@ function describeSalaryPhrase(reading) {
     }
   })
   let text = `Entendi: ${joinList(parts)}.`
-  if (reading.unused.length > 0) {
-    const values = reading.unused.map((item) => {
+
+  const plain = reading.unused.filter((item) => !item.motivo)
+  if (plain.length > 0) {
+    const values = plain.map((item) => {
       if (!Number.isFinite(item.valor)) return 'um número longo demais'
       const number = formatNumber(
         item.valor,
@@ -225,6 +382,13 @@ function describeSalaryPhrase(reading) {
     })
     text += ` Não usei: ${joinList(values)}.`
   }
+  reading.unused.forEach((item) => {
+    if (item.motivo === 'recebido') {
+      text += ` O ${deductionLabel(item.campo)} de ${formatCurrency(item.valor)} ficou de fora: é o que você recebe, e só a parte descontada sai do salário.`
+    } else if (item.motivo === 'anual') {
+      text += ` ${formatCurrency(item.valor)} por ano ficou de fora: escreva o valor por mês.`
+    }
+  })
   return text
 }
 
@@ -399,15 +563,45 @@ document.addEventListener('DOMContentLoaded', function () {
     showError('')
     hideResults()
     setText('phraseFeedback', '')
+    showDoubt(null)
   })
 
   // Frase: preenche o formulário com o que foi entendido e calcula. Sem o
   // salário na frase, só avisa e não mexe nos campos.
   const phraseInput = byId('salaryPhrase')
+  const doubtBox = byId('phraseQuestion')
+  const doubtChoices = byId('phraseChoices')
+
+  // Uma dúvida por vez, depois do cálculo: a resposta reescreve a frase e
+  // preenche de novo.
+  function showDoubt(doubt) {
+    if (!doubtBox || !doubtChoices) return
+    doubtChoices.replaceChildren()
+    doubtBox.hidden = !doubt
+    if (!doubt) return
+    const config = PHRASE_DOUBTS[doubt.kind]
+    setText('phraseQuestionText', config.question(doubt.value))
+    config.choices.forEach((choice) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'btn btn--ghost'
+      button.textContent = choice.label
+      button.addEventListener('click', () => {
+        phraseInput.value = answerSalaryDoubt(phraseInput.value, doubt, choice)
+        applyPhrase()
+        // Próxima dúvida, se houver; senão, de volta à frase.
+        const next = doubtChoices.querySelector('button')
+        ;(next || phraseInput).focus()
+      })
+      doubtChoices.append(button)
+    })
+  }
+
   function applyPhrase() {
     if (!phraseInput || !phraseInput.value.trim()) return
     const reading = interpretSalaryPhrase(phraseInput.value)
     setText('phraseFeedback', describeSalaryPhrase(reading))
+    showDoubt(reading.main === undefined ? null : reading.doubts[0] || null)
     if (reading.main === undefined) return
 
     if (reading.mode !== mode) {
@@ -506,5 +700,7 @@ if (typeof module !== 'undefined' && module.exports) {
     urlForMode,
     interpretSalaryPhrase,
     describeSalaryPhrase,
+    answerSalaryDoubt,
+    PHRASE_DOUBTS,
   }
 }

@@ -37,7 +37,8 @@
   min-width: 0;
 }
 
-.phrase__row .btn {
+.phrase__row .btn,
+.phrase__choices .btn {
   flex: none;
   padding-inline: var(--space-4);
   color: var(--color-text);
@@ -52,4 +53,15 @@
 
 .phrase__feedback:empty {
   display: none;
+}
+
+.phrase__question {
+  margin-top: var(--space-3);
+}
+
+.phrase__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
