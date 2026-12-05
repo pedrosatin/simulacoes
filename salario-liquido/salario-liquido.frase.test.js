@@ -82,8 +82,72 @@ describe('interpretSalaryPhrase', () => {
       'recebo 2.500 por mês, plano de 5%',
       { mode: 'direto', main: 2500, unused: [{ valor: 5, percentual: true }] },
     ],
+    // Casos da revisão: nenhum valor pode trocar de campo em silêncio.
+    [
+      'ganho 6 mil, 300 de plano 200 de vr 100 de vt',
+      {
+        mode: 'direto',
+        main: 6000,
+        deductions: {
+          healthPlan: 300,
+          mealVoucher: 200,
+          transportVoucher: 100,
+        },
+      },
+    ],
+    [
+      'plano 300 vr 200 vt 100, ganho 5 mil',
+      {
+        mode: 'direto',
+        main: 5000,
+        deductions: {
+          healthPlan: 300,
+          mealVoucher: 200,
+          transportVoucher: 100,
+        },
+      },
+    ],
+    ['2 mil e 500 reais de salário', { mode: 'direto', main: 2500 }],
+    [
+      'ganho 5 mil e 200 de VR',
+      { mode: 'direto', main: 5000, deductions: { mealVoucher: 200 } },
+    ],
+    [
+      'ganho 6 mil, não pago plano 300',
+      {
+        mode: 'direto',
+        main: 6000,
+        unused: [{ valor: 300, percentual: false }],
+      },
+    ],
+    [
+      'o plano é 300',
+      { mode: 'direto', main: undefined, deductions: { healthPlan: 300 } },
+    ],
+    [
+      'ganho 200 milhões',
+      {
+        mode: 'direto',
+        main: undefined,
+        unused: [{ valor: 200000000, percentual: false }],
+      },
+    ],
   ])('%s', (phrase, expected) => {
     expect(interpretSalaryPhrase(phrase)).toEqual({ ...NONE, ...expected })
+  })
+
+  it('reports a number too long to count instead of using it', () => {
+    const reading = interpretSalaryPhrase('ganho ' + '9'.repeat(310))
+    expect(reading.main).toBeUndefined()
+    expect(describeSalaryPhrase(reading)).toBe(
+      'Não achei o salário na frase. Escreva, por exemplo: ganho 6 mil, 2 filhos, plano de 300.',
+    )
+    const withSalary = interpretSalaryPhrase(
+      'ganho 5 mil, plano ' + '9'.repeat(310),
+    )
+    expect(clean(describeSalaryPhrase(withSalary))).toBe(
+      'Entendi: salário bruto de R$ 5.000,00. Não usei: um número longo demais.',
+    )
   })
 
   it('has no main value when the phrase has no salary', () => {

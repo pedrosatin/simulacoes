@@ -165,11 +165,16 @@ const PHRASE_EXAMPLE = 'ganho 6 mil, 2 filhos, plano de 300'
  * cita voltam a vazio: a frase descreve o caso inteiro.
  */
 function interpretSalaryPhrase(text) {
-  const { valores, naoUsados } = lerFrase(text, PHRASE_FIELDS)
+  // Valores até o teto do cálculo inverso (R$ 100 milhões).
+  const fields = PHRASE_FIELDS.map((field) =>
+    field.tipo === 'valor' ? { ...field, maximo: MAX_TARGET_NET } : field,
+  )
+  const { valores, naoUsados } = lerFrase(text, fields)
   const inverse = valores.liquido !== undefined
   const deductions = {}
   PHRASE_DEDUCTIONS.forEach(([key]) => {
-    if (valores[key] !== undefined) deductions[key] = valores[key]
+    // "sem plano" chega como zero: o campo fica vazio, como os não citados.
+    if (valores[key] > 0) deductions[key] = valores[key]
   })
   return {
     mode: inverse ? 'inverso' : 'direto',
@@ -211,6 +216,7 @@ function describeSalaryPhrase(reading) {
   let text = `Entendi: ${joinList(parts)}.`
   if (reading.unused.length > 0) {
     const values = reading.unused.map((item) => {
+      if (!Number.isFinite(item.valor)) return 'um número longo demais'
       const number = formatNumber(
         item.valor,
         Number.isInteger(item.valor) ? 0 : 2,

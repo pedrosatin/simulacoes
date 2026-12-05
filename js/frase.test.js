@@ -138,10 +138,14 @@ describe('lerFrase: fields', () => {
     expect(ler('quero 5 mil ganho').valores).toEqual({ meta: 5000 })
   })
 
-  it('takes only the first principal value', () => {
+  it('keeps one principal value, preferring the strong keyword', () => {
     expect(ler('ganho 6 mil, meta de 5 mil')).toEqual({
-      valores: { renda: 6000 },
-      naoUsados: [{ valor: 5000, percentual: false }],
+      valores: { meta: 5000 },
+      naoUsados: [{ valor: 6000, percentual: false }],
+    })
+    expect(ler('meta de 5 mil, quero 6 mil')).toEqual({
+      valores: { meta: 5000 },
+      naoUsados: [{ valor: 6000, percentual: false }],
     })
   })
 
@@ -161,6 +165,66 @@ describe('lerFrase: fields', () => {
   it('does not count "mil" values or decimals as people', () => {
     expect(ler('ganho 5 mil, 2,5 filhos').valores.pessoas).toBeUndefined()
     expect(ler('ganho 5 mil, 30 filhos').valores.pessoas).toBeUndefined()
+  })
+})
+
+describe('lerFrase: pairs that must not cross', () => {
+  const CAMPOS_GASTOS = [
+    ...CAMPOS,
+    { nome: 'luz', palavras: ['luz'], tipo: 'valor', maximo: 10000 },
+    { nome: 'agua', palavras: ['agua'], tipo: 'valor' },
+  ]
+  const lerGastos = (texto) => lerFrase(texto, CAMPOS_GASTOS)
+
+  it('binds "<valor> de <campo>" before "<campo> <valor>"', () => {
+    expect(
+      lerGastos('ganho 6 mil, 300 de aluguel 200 de luz 100 de agua').valores,
+    ).toEqual({ renda: 6000, aluguel: 300, luz: 200, agua: 100 })
+  })
+
+  it('pairs "<campo> <valor>" lists without commas', () => {
+    expect(lerGastos('aluguel 300 luz 200 agua 100').valores).toEqual({
+      aluguel: 300,
+      luz: 200,
+      agua: 100,
+    })
+  })
+
+  it('never reaches a keyword across another number', () => {
+    // O 200 não pode ir para o aluguel atravessando o 300.
+    expect(lerGastos('aluguel 300 200')).toEqual({
+      valores: { aluguel: 300, renda: 200 },
+      naoUsados: [],
+    })
+    expect(lerGastos('ganho 5 mil, aluguel 300 200').naoUsados).toEqual([
+      { valor: 200, percentual: false },
+    ])
+  })
+
+  it('keeps "<mil> e <valor> <campo>" whole when no keyword comes before', () => {
+    expect(ler('2 mil e 500 reais de renda').valores).toEqual({ renda: 2500 })
+    expect(ler('renda de 2 mil e 500 reais').valores).toEqual({ renda: 2500 })
+  })
+
+  it('does not take a value for a negated keyword', () => {
+    expect(ler('ganho 6 mil, não pago aluguel 300')).toEqual({
+      valores: { renda: 6000, aluguel: 0 },
+      naoUsados: [{ valor: 300, percentual: false }],
+    })
+  })
+
+  it('reads the verb "é" without splitting the clause', () => {
+    expect(ler('o aluguel é 300').valores).toEqual({ aluguel: 300 })
+    expect(normalizarFrase('é 3, É 4, até')).toBe('eh 3, eh 4, ate')
+  })
+
+  it('leaves out values above the maximum or too large to count', () => {
+    expect(lerGastos('luz de 20 mil').naoUsados).toEqual([
+      { valor: 20000, percentual: false },
+    ])
+    const enorme = ler('ganho ' + '9'.repeat(310))
+    expect(enorme.valores).toEqual({})
+    expect(enorme.naoUsados).toEqual([{ valor: Infinity, percentual: false }])
   })
 })
 

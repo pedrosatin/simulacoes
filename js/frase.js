@@ -79,17 +79,24 @@ const PALAVRAS_DE_LIGACAO = new Set([
   'mes',
   'mensal',
   'mensais',
+  'eh',
 ])
 
-// "sem filhos", "nenhum dependente", "não tenho filhos": contagem zero.
+// "sem filhos", "nenhum dependente", "não pago plano": a palavra-chave
+// seguinte não recebe valor (contagem vale zero).
 const NEGACOES = new Set(['sem', 'nenhum', 'nenhuma', 'nao'])
 
 const SEPARADORES = new Set([',', ';', '.', '!', '?', '\n'])
 
-/** Minúsculas, sem acento, sem "R$" e com hífen e barra como espaço. */
+/**
+ * Minúsculas, sem acento, sem "R$" e com hífen e barra como espaço. O verbo
+ * "é" vira "eh" antes de perder o acento, para não virar o "e" que separa
+ * trechos ("o plano é 300").
+ */
 function normalizarFrase(texto) {
   return String(texto ?? '')
     .toLowerCase()
+    .replace(/(^|[^\p{L}])é(?=[^\p{L}]|$)/gu, '$1eh')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/r\$/g, ' ')
@@ -144,13 +151,20 @@ function palavraChaveEm(toks, i, chaves) {
 
 /**
  * Um valor pode continuar depois de "mil" ou de um "e" ("6 mil e 500")
- * desde que o número seguinte não seja de outro campo: em "6 mil e 500 de
- * plano", o 500 é o plano.
+ * desde que o número seguinte não seja de outro campo. Em "ganho 6 mil e
+ * 500 de plano", o 500 é o plano: a palavra-chave depois dele é de outro
+ * campo que o "ganho" antes do valor. Sem palavra-chave antes, a do fim
+ * nomeia o valor inteiro: "2 mil e 500 reais de salário" é 2.500.
+ * campoAnterior: nome do campo da última palavra-chave do trecho, ou null.
  */
-function proximoNumeroEhDeOutroCampo(toks, inicio, chaves) {
+function proximoNumeroEhDeOutroCampo(toks, inicio, chaves, campoAnterior) {
   let j = inicio + 1
   while (j < toks.length && PALAVRAS_DE_LIGACAO.has(toks[j])) j++
-  return j < toks.length && palavraChaveEm(toks, j, chaves) !== null
+  const chave = j < toks.length ? palavraChaveEm(toks, j, chaves) : null
+  if (!chave) return false
+  // Contagem não leva "mil": em "6 mil e 2 filhos", o 2 é dos filhos.
+  if (chave.campo.tipo === 'contagem') return true
+  return campoAnterior !== null && chave.campo.nome !== campoAnterior
 }
 
 /**
@@ -158,7 +172,7 @@ function proximoNumeroEhDeOutroCampo(toks, inicio, chaves) {
  * depois dele e se ele é uma contagem possível (inteiro, sem "mil").
  * null quando o token i não começa um número.
  */
-function lerNumero(toks, i, chaves) {
+function lerNumero(toks, i, chaves, campoAnterior = null) {
   const primeiro = toks[i]
   if (!ehAlgarismo(primeiro) && !ehNumeroPorExtenso(primeiro)) {
     if (primeiro !== 'mil') return null
@@ -176,7 +190,7 @@ function lerNumero(toks, i, chaves) {
     if (valor >= 1000) return false
     // Depois de "mil": "6 mil 500", "seis mil quinhentos".
     if (anterior === 'multiplicador') {
-      return !proximoNumeroEhDeOutroCampo(toks, indice, chaves)
+      return !proximoNumeroEhDeOutroCampo(toks, indice, chaves, campoAnterior)
     }
     // Por extenso: "vinte e cinco", "cento e vinte", "duzentos e cinquenta".
     return (
@@ -184,7 +198,7 @@ function lerNumero(toks, i, chaves) {
       ehNumeroPorExtenso(toks[indice]) &&
       ultimoValor >= 20 &&
       valor < ultimoValor &&
-      !proximoNumeroEhDeOutroCampo(toks, indice, chaves)
+      !proximoNumeroEhDeOutroCampo(toks, indice, chaves, campoAnterior)
     )
   }
 
@@ -250,12 +264,15 @@ function lerNumero(toks, i, chaves) {
  * - palavras: palavras-chave sem acento; "na conta" ocupa dois tokens.
  * - tipo: 'valor' (dinheiro, soma se aparecer mais de uma vez) ou
  *   'contagem' (inteiro de 0 a 20; "sem filhos" vale zero).
- * - principal: campos que disputam o mesmo lugar (bruto ou líquido); só o
- *   primeiro entra. Um valor sem palavra-chave vai para o principal
- *   marcado como padrao, se ainda estiver vazio.
+ * - principal: campos que disputam o mesmo lugar (bruto ou líquido); só
+ *   um entra, o do par mais forte, e o outro valor vai para naoUsados. Um
+ *   valor sem nenhuma palavra-chave ao alcance vai para o principal marcado
+ *   como padrao, se ainda estiver vazio.
  * - forte: vence uma palavra-chave fraca à mesma distância ("quero ganhar
  *   5 mil líquido": líquido vence ganhar).
- * - minimo: menor valor aceito no campo (um salário de R$ 2 é outra coisa).
+ * - minimo, maximo: faixa aceita no campo (um salário de R$ 2 é outra
+ *   coisa). Número fora da faixa, ou grande demais para conta, vai para
+ *   naoUsados.
  *
  * valores: { nome: número } só com os campos encontrados.
  * naoUsados: números da frase que não foram para nenhum campo.
@@ -272,14 +289,16 @@ function lerFrase(texto, campos) {
   const numeros = []
   const palavras = []
   let trecho = 0
+  let campoAnterior = null
   for (let i = 0; i < toks.length;) {
     const token = toks[i]
     if (SEPARADORES.has(token) || token === 'e') {
       trecho++
+      campoAnterior = null
       i++
       continue
     }
-    const numero = lerNumero(toks, i, chaves)
+    const numero = lerNumero(toks, i, chaves, campoAnterior)
     if (numero) {
       numeros.push({ ...numero, inicio: i, trecho })
       i = numero.fim
@@ -289,6 +308,7 @@ function lerFrase(texto, campos) {
     if (chave) {
       const negada = [toks[i - 1], toks[i - 2]].some((t) => NEGACOES.has(t))
       palavras.push({ ...chave, posicao: i, trecho, negada })
+      campoAnterior = chave.campo.nome
       i += chave.tamanho
       continue
     }
@@ -311,33 +331,60 @@ function lerFrase(texto, campos) {
     return true
   }
 
-  // "sem filhos": a contagem é zero, sem número na frase.
+  // Palavra-chave negada não recebe número: "sem filhos" vale zero
+  // dependentes, e em "não pago plano 300" o 300 fica sem campo.
   palavras
-    .filter((p) => p.negada && p.campo.tipo === 'contagem')
+    .filter((p) => p.negada)
     .forEach((p) => {
-      p.usada = atribuir(p.campo, 0)
+      p.usada = true
+      if (!p.campo.principal && !(p.campo.nome in valores)) {
+        valores[p.campo.nome] = 0
+      }
     })
 
   const compativel = (numero, campo) => {
-    if (numero.percentual) return false
+    if (numero.percentual || !Number.isFinite(numero.valor)) return false
+    if (numero.valor > (campo.maximo ?? Number.MAX_SAFE_INTEGER)) return false
     if (campo.tipo === 'contagem') {
       return numero.contagem && numero.valor >= 0 && numero.valor <= 20
     }
     return numero.valor > 0 && numero.valor >= (campo.minimo ?? 0)
   }
 
-  // Pares número e palavra-chave do mesmo trecho, do mais próximo ao mais
-  // longe; a palavra fraca perde para a forte à mesma distância.
+  // Palavra-chave ao alcance do número: no mesmo trecho e sem outro número
+  // ou outra palavra-chave no meio. Em "300 de plano 200 de vr", o 200 não
+  // alcança o plano. Devolve os tokens entre os dois, ou null.
+  const entre = (numero, palavra) => {
+    if (palavra.trecho !== numero.trecho) return null
+    const depois = palavra.posicao >= numero.fim
+    const de = depois ? numero.fim : palavra.posicao + palavra.tamanho
+    const ate = depois ? palavra.posicao : numero.inicio
+    const atravessa =
+      numeros.some((o) => o !== numero && o.inicio >= de && o.inicio < ate) ||
+      palavras.some((o) => o !== palavra && o.posicao >= de && o.posicao < ate)
+    return atravessa ? null : { depois, meio: toks.slice(de, ate) }
+  }
+
+  // Pares número e palavra-chave ao alcance, do mais barato ao mais caro.
   const pares = []
   numeros.forEach((numero, n) => {
     palavras.forEach((palavra, p) => {
-      if (palavra.trecho !== numero.trecho || palavra.usada) return
-      if (!compativel(numero, palavra.campo)) return
-      const distancia =
-        palavra.posicao >= numero.fim
-          ? palavra.posicao - numero.fim + 1
-          : numero.inicio - (palavra.posicao + palavra.tamanho) + 1
-      pares.push({ n, p, custo: distancia + (palavra.campo.forte ? 0 : 0.5) })
+      if (palavra.usada || !compativel(numero, palavra.campo)) return
+      const ligacao = entre(numero, palavra)
+      if (!ligacao) return
+      const { depois, meio } = ligacao
+      // "300 de plano": o "de" prende o valor à palavra-chave seguinte e
+      // vence "plano 200" logo depois.
+      const preso =
+        depois && meio.length === 1 && ['de', 'do', 'da'].includes(meio[0])
+      const distancia = preso
+        ? 0
+        : 1 + meio.filter((t) => !PALAVRAS_DE_LIGACAO.has(t)).length
+      // Sem "de", "plano 300" (palavra antes) vence "300 vr" (depois); a
+      // palavra fraca perde para a forte.
+      const custo =
+        distancia + (depois ? 0.1 : 0) + (palavra.campo.forte ? 0 : 0.5)
+      pares.push({ n, p, custo })
     })
   })
   pares.sort((a, b) => a.custo - b.custo || a.n - b.n)
@@ -351,14 +398,17 @@ function lerFrase(texto, campos) {
     }
   })
 
-  // Valor que sobrou sem campo vai para o principal padrão, se ainda vazio:
-  // "6 mil, 2 filhos".
+  // Valor sem nenhuma palavra-chave ao alcance vai para o principal padrão,
+  // se ainda vazio: "6 mil, 2 filhos". Com palavra-chave ao alcance que não
+  // aceitou o valor ("luz de 20 mil" acima do teto), ele fica de fora.
   const padrao = campos.find((campo) => campo.padrao)
   numeros.forEach((numero, n) => {
     if (numeroUsado.has(n)) return
+    const temChave = palavras.some((palavra) => entre(numero, palavra))
     if (
       padrao &&
       !principal &&
+      !temChave &&
       compativel(numero, padrao) &&
       atribuir(padrao, numero.valor)
     ) {
