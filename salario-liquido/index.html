@@ -233,12 +233,41 @@
                 >Opcional. A frase preenche os campos abaixo e calcula. Nada
                 sai do seu aparelho.</span
               >
+              <div id="phraseAi" class="phrase__ai" hidden>
+                <span
+                  id="phraseAiStatus"
+                  class="field__hint"
+                  aria-live="polite"
+                ></span>
+                <button
+                  type="button"
+                  id="phraseAiAction"
+                  class="phrase__link"
+                  hidden
+                ></button>
+                <progress
+                  id="phraseAiProgress"
+                  class="phrase__progress"
+                  max="100"
+                  value="0"
+                  aria-label="Download do modelo"
+                  hidden
+                ></progress>
+              </div>
               <p
                 id="phraseFeedback"
                 class="field__hint phrase__feedback"
                 role="status"
                 aria-live="polite"
               ></p>
+              <button
+                type="button"
+                id="phraseRulesOnce"
+                class="phrase__link"
+                hidden
+              >
+                Ler esta frase só com as regras
+              </button>
               <div
                 id="phraseQuestion"
                 class="phrase__question"
@@ -686,6 +715,7 @@
     <script src="../js/ui.js"></script>
     <script src="../js/folha.js"></script>
     <script src="../js/frase.js"></script>
+    <script src="../js/frase-ia.js"></script>
     <script src="salario-liquido.js"></script>
   </body>
 </html>

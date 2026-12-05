@@ -65,3 +65,57 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+
+/* IA do navegador: status e oferta discretos, abaixo da dica. */
+.phrase__ai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+
+.phrase__ai .field__hint {
+  display: inline;
+}
+
+.phrase__ai .field__hint:empty {
+  display: none;
+}
+
+/* Botão com cara de link: a oferta não compete com "Preencher". */
+.phrase__link {
+  margin-top: var(--space-2);
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-accent);
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-1);
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .phrase__link:hover {
+    text-decoration-thickness: var(--border-2);
+  }
+}
+
+.phrase__link[hidden] {
+  display: none;
+}
+
+.phrase__progress {
+  flex-basis: 100%;
+  width: 100%;
+  height: var(--space-2);
+  margin-top: var(--space-2);
+  accent-color: var(--color-accent);
+}
+
+.phrase__progress[hidden] {
+  display: none;
+}
