@@ -108,6 +108,21 @@ const PALAVRAS_DE_LIGACAO = new Set([
   'paus',
 ])
 
+// Depois de um número, contam vezes ou tempo, não dinheiro: "24 parcelas de
+// 300", "12x", "5 anos".
+const PRAZOS = new Set([
+  'parcela',
+  'parcelas',
+  'prestacao',
+  'prestacoes',
+  'vez',
+  'vezes',
+  'x',
+  'meses',
+  'anos',
+  'dias',
+])
+
 // Palavras de moeda entre o número e o "por ano": "72 mil reais por ano".
 const MOEDA = new Set([
   'reais',
@@ -209,8 +224,10 @@ const casaAlguma = (token, partes) =>
   partes.some((parte) => casaParte(token, parte))
 
 // Parte curta ("vr", "vt") só vale inteira; a partir de 4 letras vale como
-// início da palavra ("filh" pega filho, filhos, filha).
+// início da palavra ("filh" pega filho, filhos, filha). Um "=" no fim pede a
+// palavra inteira mesmo assim: "metro=" não pega "metros".
 function casaParte(token, parte) {
+  if (parte.endsWith('=')) return token === parte.slice(0, -1)
   return parte.length >= 4 ? token.startsWith(parte) : token === parte
 }
 
@@ -335,6 +352,7 @@ function lerNumero(toks, i, chaves, campoAnterior = null) {
     contagem: !usouMultiplicador && Number.isInteger(valor),
     percentual,
     anual,
+    prazo: PRAZOS.has(toks[j]),
     // "um" e "uma" sozinhos podem ser artigo: "ganho um salário de 6 mil".
     artigo: j === i + 1 && (primeiro === 'um' || primeiro === 'uma'),
   }
@@ -353,6 +371,8 @@ function lerNumero(toks, i, chaves, campoAnterior = null) {
  *   como padrao, se ainda estiver vazio.
  * - forte: vence uma palavra-chave fraca à mesma distância ("quero ganhar
  *   5 mil líquido": líquido vence ganhar).
+ * - generico: palavra-chave que só leva o número quando nenhuma outra
+ *   alcança ("desconto de 50 no VR" é do VR) e que não separa pares.
  * - minimo, maximo: faixa aceita no campo (um salário de R$ 2 é outra
  *   coisa). Número fora da faixa, ou grande demais para conta, vai para
  *   naoUsados.
@@ -440,7 +460,7 @@ function lerFrase(texto, campos) {
     })
 
   const compativel = (numero, campo) => {
-    if (numero.percentual || numero.anual) return false
+    if (numero.percentual || numero.anual || numero.prazo) return false
     if (!Number.isFinite(numero.valor)) return false
     // "um" sozinho só conta gente ("tenho um filho"); dinheiro não.
     if (numero.artigo && campo.tipo !== 'contagem') return false
@@ -459,12 +479,25 @@ function lerFrase(texto, campos) {
     const depois = palavra.posicao >= numero.fim
     const de = depois ? numero.fim : palavra.posicao + palavra.tamanho
     const ate = depois ? palavra.posicao : numero.inicio
-    // "um" como artigo não separa: "pago 300 de um plano".
+    // "um" como artigo e prazos não separam: "pago 300 de um plano",
+    // "consignado em 24 parcelas de 300". Palavra-chave genérica também
+    // não: em "VR com desconto de 50", o 50 ainda alcança o VR.
     const atravessa =
       numeros.some(
-        (o) => o !== numero && !o.artigo && o.inicio >= de && o.inicio < ate,
+        (o) =>
+          o !== numero &&
+          !o.artigo &&
+          !o.prazo &&
+          o.inicio >= de &&
+          o.inicio < ate,
       ) ||
-      palavras.some((o) => o !== palavra && o.posicao >= de && o.posicao < ate)
+      palavras.some(
+        (o) =>
+          o !== palavra &&
+          !o.campo.generico &&
+          o.posicao >= de &&
+          o.posicao < ate,
+      )
     return atravessa ? null : { depois, meio: toks.slice(de, ate) }
   }
 
@@ -489,7 +522,10 @@ function lerFrase(texto, campos) {
       // Sem "de", "plano 300" (palavra antes) vence "300 vr" (depois); a
       // palavra fraca perde para a forte.
       const custo =
-        distancia + (depois ? 0.1 : 0) + (palavra.campo.forte ? 0 : 0.5)
+        distancia +
+        (depois ? 0.1 : 0) +
+        (palavra.campo.forte ? 0 : 0.5) +
+        (palavra.campo.generico ? 1.5 : 0)
       pares.push({ n, p, custo })
     })
   })

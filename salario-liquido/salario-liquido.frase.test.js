@@ -537,6 +537,23 @@ describe('phrase on the page', () => {
     )
   })
 
+  it('reads again instead of answering when the phrase changed', () => {
+    type('ganho 6 mil, VR 200')
+    press()
+    expect(text('phraseQuestionText')).toMatch(/^R\$ 200,00 de vale-refeição/)
+
+    type('ganho 6 mil por mes, VR 200')
+    choose('Descontado do salário')
+
+    expect(byId('salaryPhrase').value).toBe('ganho 6 mil por mes, VR 200')
+    expect(text('phraseQuestionText')).toMatch(/^R\$ 200,00 de vale-refeição/)
+    choose('Descontado do salário')
+    expect(byId('salaryPhrase').value).toBe(
+      'ganho 6 mil por mes, VR descontado 200',
+    )
+    expect(byId('phraseQuestion').hidden).toBe(true)
+  })
+
   it('hides the question on reset', () => {
     type('ganho 6 mil e 2100 de vale')
     press()

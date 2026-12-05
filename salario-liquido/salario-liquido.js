@@ -191,7 +191,7 @@ const PHRASE_FIELDS = [
       'onibus',
       'conduc',
       'passag',
-      'metro',
+      'metro=',
       'bilhete',
       'locomoc',
       'riocard',
@@ -206,8 +206,6 @@ const PHRASE_FIELDS = [
       'emprest',
       'pensao',
       'adiant',
-      'desconto',
-      'outros',
       'sindic',
       'seguro',
       'farmacia',
@@ -218,6 +216,14 @@ const PHRASE_FIELDS = [
       'totalpass',
     ],
     tipo: 'valor',
+  },
+  // "Desconto" e "outros" só levam o número que nenhum campo mais certo
+  // alcança: "desconto de 50 no VR" é do VR.
+  {
+    nome: 'otherDeductions',
+    palavras: ['desconto', 'outros'],
+    tipo: 'valor',
+    generico: true,
   },
   // "Vale" sozinho pode ser refeição, transporte ou adiantamento: a página
   // pergunta antes de usar.
@@ -574,7 +580,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Uma dúvida por vez, depois do cálculo: a resposta reescreve a frase e
   // preenche de novo.
-  function showDoubt(doubt) {
+  function showDoubt(doubt, askedText) {
     if (!doubtBox || !doubtChoices) return
     doubtChoices.replaceChildren()
     doubtBox.hidden = !doubt
@@ -587,7 +593,11 @@ document.addEventListener('DOMContentLoaded', function () {
       button.className = 'btn btn--ghost'
       button.textContent = choice.label
       button.addEventListener('click', () => {
-        phraseInput.value = answerSalaryDoubt(phraseInput.value, doubt, choice)
+        // As posições valem para o texto da pergunta. Se a frase mudou
+        // depois, lê de novo em vez de reescrever no lugar errado.
+        if (phraseInput.value === askedText) {
+          phraseInput.value = answerSalaryDoubt(askedText, doubt, choice)
+        }
         applyPhrase()
         // Próxima dúvida, se houver; senão, de volta à frase.
         const next = doubtChoices.querySelector('button')
@@ -601,7 +611,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!phraseInput || !phraseInput.value.trim()) return
     const reading = interpretSalaryPhrase(phraseInput.value)
     setText('phraseFeedback', describeSalaryPhrase(reading))
-    showDoubt(reading.main === undefined ? null : reading.doubts[0] || null)
+    showDoubt(
+      reading.main === undefined ? null : reading.doubts[0] || null,
+      phraseInput.value,
+    )
     if (reading.main === undefined) return
 
     if (reading.mode !== mode) {

@@ -380,3 +380,52 @@ describe('lerFrase: who pays', () => {
     expect(lerVr('ganho 6 mil').origens[0].sentido).toBeUndefined()
   })
 })
+
+describe('lerFrase: review cases', () => {
+  const CAMPOS_REVISAO = [
+    ...CAMPOS,
+    { nome: 'vr', palavras: ['vr'], tipo: 'valor', pago: true },
+    { nome: 'vt', palavras: ['metro='], tipo: 'valor' },
+    { nome: 'outros', palavras: ['consign', 'parcela'], tipo: 'valor' },
+    { nome: 'outros', palavras: ['desconto'], tipo: 'valor', generico: true },
+  ]
+  const lerRevisao = (texto) => semOrigens(lerFrase(texto, CAMPOS_REVISAO))
+
+  it('lets a specific keyword win over a generic one', () => {
+    expect(lerRevisao('ganho 6 mil com desconto de 50 no VR').valores).toEqual({
+      renda: 6000,
+      vr: 50,
+    })
+    expect(lerRevisao('ganho 6 mil, VR com desconto de 50').valores).toEqual({
+      renda: 6000,
+      vr: 50,
+    })
+    expect(lerRevisao('ganho 6 mil e desconto de 200').valores).toEqual({
+      renda: 6000,
+      outros: 200,
+    })
+  })
+
+  it('matches a keyword marked with "=" only as a whole word', () => {
+    expect(lerRevisao('ganho 6 mil e moro a 2 metros')).toEqual({
+      valores: { renda: 6000 },
+      naoUsados: [{ valor: 2, percentual: false }],
+    })
+    expect(lerRevisao('ganho 6 mil, metrô 180').valores.vt).toBe(180)
+  })
+
+  it('does not read installment counts as money', () => {
+    expect(lerRevisao('ganho 5 mil, consignado em 24 parcelas de 300')).toEqual(
+      {
+        valores: { renda: 5000, outros: 300 },
+        naoUsados: [{ valor: 24, percentual: false }],
+      },
+    )
+    expect(lerRevisao('ganho 5 mil, consignado de 300 em 12x').valores).toEqual(
+      {
+        renda: 5000,
+        outros: 300,
+      },
+    )
+  })
+})
