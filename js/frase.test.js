@@ -4,6 +4,8 @@ const {
   tokensComPosicao,
   lerAlgarismos,
   lerFrase,
+  numerosDaFrase,
+  valorDaFrase,
 } = require('./frase.js')
 
 // Valores e sobras, sem as origens (testadas à parte).
@@ -427,5 +429,26 @@ describe('lerFrase: review cases', () => {
         outros: 300,
       },
     )
+  })
+})
+
+describe('numerosDaFrase e valorDaFrase', () => {
+  it('lists the numbers a phrase cites, with and without "mil"', () => {
+    expect(numerosDaFrase('ganho 6 mil e 500 de plano')).toEqual(
+      expect.arrayContaining([6000, 500, 6500]),
+    )
+    expect(numerosDaFrase('Salário de R$ 6.000,00 com dois filhos')).toEqual([
+      6000, 2,
+    ])
+    expect(numerosDaFrase('clt de 12k')).toContain(12000)
+    expect(numerosDaFrase('seis mil e quinhentos')).toContain(6500)
+  })
+
+  it('accepts a number of the phrase or a sum of up to three', () => {
+    const numeros = numerosDaFrase('consignado 400, pensão 300 e sindicato 50')
+    expect(valorDaFrase(400, numeros)).toBe(true)
+    expect(valorDaFrase(700, numeros)).toBe(true)
+    expect(valorDaFrase(750, numeros)).toBe(true)
+    expect(valorDaFrase(6210, numeros)).toBe(false)
   })
 })

@@ -607,6 +607,48 @@ function lerFrase(texto, campos) {
   return { valores, naoUsados, origens }
 }
 
+/**
+ * Os números que a frase cita, para conferir a resposta de um modelo de
+ * linguagem: cada algarismo sozinho, com "mil" ou "k" e com "milhão", e os
+ * valores compostos que lerFrase monta ("seis mil e quinhentos").
+ */
+function numerosDaFrase(texto) {
+  const numeros = new Set()
+  const toks = tokensDaFrase(texto)
+  toks.forEach((token, i) => {
+    const valor = ehAlgarismo(token)
+      ? lerAlgarismos(token)
+      : PALAVRAS_NUMERO[token]
+    if (!Number.isFinite(valor)) return
+    numeros.add(valor)
+    const multiplicador = MULTIPLICADORES[toks[i + 1]]
+    if (multiplicador) numeros.add(valor * multiplicador)
+  })
+  lerFrase(texto, []).naoUsados.forEach(({ valor }) => {
+    if (Number.isFinite(valor)) numeros.add(valor)
+  })
+  return [...numeros]
+}
+
+/**
+ * Se o valor está na frase, sozinho ou como soma de até três números dela
+ * ("consignado 400 e pensão 300" dão 700 de outros descontos).
+ */
+function valorDaFrase(valor, numeros) {
+  const perto = (a, b) => Math.abs(a - b) < 0.005
+  const lista = numeros.filter((numero) => numero > 0)
+  for (let a = 0; a < lista.length; a++) {
+    if (perto(lista[a], valor)) return true
+    for (let b = a + 1; b < lista.length; b++) {
+      if (perto(lista[a] + lista[b], valor)) return true
+      for (let c = b + 1; c < lista.length; c++) {
+        if (perto(lista[a] + lista[b] + lista[c], valor)) return true
+      }
+    }
+  }
+  return false
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalizarFrase,
@@ -614,9 +656,13 @@ if (typeof module !== 'undefined' && module.exports) {
     tokensComPosicao,
     lerAlgarismos,
     lerFrase,
+    numerosDaFrase,
+    valorDaFrase,
   }
 }
 
 if (typeof window !== 'undefined') {
   window.lerFrase = lerFrase
+  window.numerosDaFrase = numerosDaFrase
+  window.valorDaFrase = valorDaFrase
 }
