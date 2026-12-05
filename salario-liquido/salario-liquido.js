@@ -92,19 +92,27 @@ const SALARY_TOOL_DEDUCTIONS = [
 const SALARY_TOOL_NOTE =
   'Estimativa para um mês cheio de 2026, sem horas extras, faltas ou pensão judicial. Convenções coletivas podem mudar o valor.'
 
-// Reais como a tela mostra: o arredondamento de formatNumber, não o de
-// roundToCents, que diverge dele em um centavo no meio centavo.
-const toReais = (value) => parseLocaleNumber(formatNumber(value, 2))
+// Número com duas casas como a tela mostra: o arredondamento de formatNumber,
+// não o de roundToCents, que diverge dele no meio centavo (o líquido de um
+// bruto de R$ 1.007,80 é 932,215 e aparece como 932,21).
+const asShown = (value) => parseLocaleNumber(formatNumber(value, 2))
 
-// Os limites ficam no schema porque, quando execute() rejeita, o agente recebe
-// só um erro genérico, sem a mensagem: é pelo schema que ele acerta a entrada.
-// maximum: teto do campo principal e de cada desconto (o cálculo inverso tem).
-function salaryToolInputSchema(mainField, mainDescription, maximum) {
-  const limit = maximum === undefined ? {} : { maximum }
+// Campos aceitos pelas ferramentas, além do valor principal de cada uma.
+const SALARY_TOOL_FIELDS = [
+  'dependentes',
+  ...SALARY_TOOL_DEDUCTIONS.map(([field]) => field),
+]
+
+// Valores e descontos vão até o teto do cálculo inverso, MAX_TARGET_NET
+// (R$ 100 milhões): bem acima de qualquer salário e longe dos números enormes
+// que estouram as contas em ponto flutuante. Os limites ficam no schema
+// porque, quando execute() rejeita, o agente recebe só um erro genérico, sem
+// a mensagem: é pelo schema que ele acerta a entrada.
+function salaryToolInputSchema(mainField, mainDescription) {
   const money = (description) => ({
     type: 'number',
     minimum: 0,
-    ...limit,
+    maximum: MAX_TARGET_NET,
     description,
   })
   return {
@@ -113,7 +121,7 @@ function salaryToolInputSchema(mainField, mainDescription, maximum) {
       [mainField]: {
         type: 'number',
         exclusiveMinimum: 0,
-        ...limit,
+        maximum: MAX_TARGET_NET,
         description: mainDescription,
       },
       dependentes: {
@@ -196,8 +204,36 @@ function salaryToolOutputSchema(extraProperties = {}) {
   })
 }
 
-// Dependentes e descontos opcionais da entrada, validados como na tela.
-function salaryToolOptions(input) {
+/**
+ * Entrada da ferramenta validada como o inputSchema declara: o valor
+ * principal (bruto ou líquido desejado) e as opções de calculateNetSalary.
+ * Campo desconhecido é recusado, para um desconto com nome errado não sumir
+ * da conta sem aviso. null num campo opcional vale zero, como campo vazio.
+ */
+function salaryToolArgs(rawInput, mainField) {
+  const input = toolInput(rawInput)
+  const fields = [mainField, ...SALARY_TOOL_FIELDS]
+  const unknown = Object.keys(input).filter((key) => !fields.includes(key))
+  if (unknown.length > 0) {
+    throw new RangeError(
+      `Campo desconhecido: ${unknown.join(', ')}. A ferramenta aceita ${fields.join(', ')}.`,
+    )
+  }
+
+  const limit = formatCurrency(MAX_TARGET_NET)
+  const isAmount = (value) =>
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= MAX_TARGET_NET
+
+  const amount = input[mainField]
+  if (!isAmount(amount) || amount === 0) {
+    throw new RangeError(
+      `${mainField} precisa ser um valor em reais maior que zero e de até ${limit}.`,
+    )
+  }
+
   const dependents = input.dependentes ?? 0
   if (!Number.isInteger(dependents) || dependents < 0) {
     throw new RangeError(
@@ -207,47 +243,46 @@ function salaryToolOptions(input) {
   const options = { dependents }
   SALARY_TOOL_DEDUCTIONS.forEach(([field, key]) => {
     const value = input[field] ?? 0
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    if (!isAmount(value)) {
       throw new RangeError(
-        `${field} precisa ser um valor em reais igual ou maior que zero.`,
+        `${field} precisa ser um valor em reais de zero a ${limit}.`,
       )
     }
     options[key] = value
   })
-  return options
+  return { amount, options }
 }
 
 // Resultado de calculateNetSalary no formato da ferramenta.
 function salaryToolResult(results, options) {
-  const gross = results.grossSalary
-  const percentOf = (value) =>
-    gross > 0 ? roundToCents((value / gross) * 100) : 0
+  // Alíquotas efetivas da mesma função que a tela usa (summarizeResult).
+  const summary = summarizeResult(results)
   const optional = results.optional
   return {
-    salario_bruto: toReais(gross),
-    salario_liquido: toReais(results.netSalary),
-    total_descontos: toReais(results.totalDeductions),
+    salario_bruto: asShown(results.grossSalary),
+    salario_liquido: asShown(results.netSalary),
+    total_descontos: asShown(results.totalDeductions),
     descontos_superam_bruto: results.deductionsExceedGross,
     inss: {
-      valor: toReais(results.inss.value),
-      aliquota_faixa_percentual: roundToCents(results.inss.rate * 100),
-      aliquota_efetiva_percentual: percentOf(results.inss.value),
+      valor: asShown(results.inss.value),
+      aliquota_faixa_percentual: asShown(results.inss.rate * 100),
+      aliquota_efetiva_percentual: asShown(summary.inssEffectiveRate),
       no_teto: results.inss.value >= inssCeiling - 0.005,
     },
     irrf: {
-      valor: toReais(results.irrf.value),
-      aliquota_faixa_percentual: roundToCents(results.irrf.rate * 100),
-      aliquota_efetiva_percentual: percentOf(results.irrf.value),
+      valor: asShown(results.irrf.value),
+      aliquota_faixa_percentual: asShown(results.irrf.rate * 100),
+      aliquota_efetiva_percentual: asShown(summary.irrfEffectiveRate),
       isento_pelo_redutor: results.irrf.exemptByReduction,
     },
     descontos_opcionais: {
-      plano_saude: toReais(optional.healthPlan),
-      vale_refeicao: toReais(optional.mealVoucher),
-      vale_transporte: toReais(optional.transportVoucher),
+      plano_saude: asShown(optional.healthPlan),
+      vale_refeicao: asShown(optional.mealVoucher),
+      vale_transporte: asShown(optional.transportVoucher),
       vale_transporte_limitado_a_6_por_cento:
         options.transportVoucher - optional.transportVoucher >= 0.005,
-      outros_descontos: toReais(optional.otherDeductions),
-      total: toReais(optional.total),
+      outros_descontos: asShown(optional.otherDeductions),
+      total: asShown(optional.total),
     },
     observacao: SALARY_TOOL_NOTE,
   }
@@ -268,19 +303,8 @@ function salaryWebMCPTools() {
       outputSchema: salaryToolOutputSchema(),
       annotations: { readOnlyHint: true },
       async execute(rawInput) {
-        const input = toolInput(rawInput)
-        const gross = input.salario_bruto
-        if (
-          typeof gross !== 'number' ||
-          !Number.isFinite(gross) ||
-          gross <= 0
-        ) {
-          throw new RangeError(
-            'salario_bruto precisa ser um valor em reais maior que zero.',
-          )
-        }
-        const options = salaryToolOptions(input)
-        const results = calculateNetSalary({ ...options, grossSalary: gross })
+        const { amount, options } = salaryToolArgs(rawInput, 'salario_bruto')
+        const results = calculateNetSalary({ ...options, grossSalary: amount })
         return salaryToolResult(results, options)
       },
     },
@@ -292,7 +316,6 @@ function salaryWebMCPTools() {
       inputSchema: salaryToolInputSchema(
         'salario_liquido_desejado',
         'Quanto deve cair na conta por mês, já com os descontos, em reais.',
-        MAX_TARGET_NET,
       ),
       outputSchema: salaryToolOutputSchema({
         salario_liquido_desejado: {
@@ -302,13 +325,13 @@ function salaryWebMCPTools() {
       }),
       annotations: { readOnlyHint: true },
       async execute(rawInput) {
-        const input = toolInput(rawInput)
-        const options = salaryToolOptions(input)
-        // brutoParaLiquido valida o alvo e os limites e lança RangeError.
-        const results = brutoParaLiquido(
-          input.salario_liquido_desejado,
-          options,
+        const { amount, options } = salaryToolArgs(
+          rawInput,
+          'salario_liquido_desejado',
         )
+        // Dentro dos limites do schema a busca sempre acha o bruto, abaixo de
+        // R$ 1 bilhão (ver brutoParaLiquido em js/folha.js).
+        const results = brutoParaLiquido(amount, options)
         return {
           salario_liquido_desejado: results.liquidoDesejado,
           ...salaryToolResult(results, options),

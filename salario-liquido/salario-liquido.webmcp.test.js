@@ -13,6 +13,7 @@ const {
   salaryWebMCPTools,
   calculateNetSalary,
   dependentDeduction,
+  roundToCents,
   MAX_TARGET_NET,
   SALARY_TOOL_NOTE,
 } = require('./salario-liquido.js')
@@ -78,36 +79,58 @@ describe('salary WebMCP tools', () => {
     expect(inverse.name).toBe('calcular_salario_bruto_necessario')
   })
 
-  it('declare the limits of the inverse calculation in its input schema', async () => {
+  it.each([
+    ['calcular_salario_liquido', 'salario_bruto'],
+    ['calcular_salario_bruto_necessario', 'salario_liquido_desejado'],
+  ])('%s declares and enforces its limits', async (name, mainField) => {
     // Com execute() rejeitado o agente só vê um erro genérico: o schema é o
-    // que avisa o limite antes da chamada.
+    // que avisa o limite antes da chamada, e execute() recusa o mesmo.
+    const tool = salaryWebMCPTools().find((t) => t.name === name)
     const over = MAX_TARGET_NET + 0.01
+    expect(schemaErrors(tool.inputSchema, { [mainField]: over })).toEqual([
+      `$.${mainField}: acima de ${MAX_TARGET_NET}`,
+    ])
     expect(
-      schemaErrors(inverse.inputSchema, { salario_liquido_desejado: over }),
-    ).toEqual([`$.salario_liquido_desejado: acima de ${MAX_TARGET_NET}`])
-    expect(
-      schemaErrors(inverse.inputSchema, {
-        salario_liquido_desejado: 5000,
+      schemaErrors(tool.inputSchema, {
+        [mainField]: 5000,
         outros_descontos: over,
       }),
-    ).toHaveLength(1)
+    ).toEqual([`$.outros_descontos: acima de ${MAX_TARGET_NET}`])
+    await expect(tool.execute({ [mainField]: over })).rejects.toThrow(
+      `${mainField} precisa`,
+    )
+    await expect(tool.execute({ [mainField]: 1e308 })).rejects.toThrow(
+      `${mainField} precisa`,
+    )
     await expect(
-      inverse.execute({ salario_liquido_desejado: over }),
-    ).rejects.toThrow('passa do limite')
-    await expect(
-      inverse.execute({
-        salario_liquido_desejado: 5000,
-        outros_descontos: over,
-      }),
-    ).rejects.toThrow('Cada desconto pode ir até')
-    // Dentro do limite, o maior caso ainda calcula.
-    await expect(
-      inverse.execute({
-        salario_liquido_desejado: MAX_TARGET_NET,
-        plano_saude: MAX_TARGET_NET,
-        outros_descontos: MAX_TARGET_NET,
-      }),
-    ).resolves.toHaveProperty('salario_liquido_desejado', MAX_TARGET_NET)
+      tool.execute({ [mainField]: 5000, plano_saude: 1e308 }),
+    ).rejects.toThrow('plano_saude precisa')
+
+    // No limite, o maior caso ainda calcula e cumpre o outputSchema.
+    const result = await call(tool, {
+      [mainField]: MAX_TARGET_NET,
+      dependentes: 3,
+      plano_saude: MAX_TARGET_NET,
+      vale_refeicao: MAX_TARGET_NET,
+      vale_transporte: MAX_TARGET_NET,
+      outros_descontos: MAX_TARGET_NET,
+    })
+    expect(schemaErrors(tool.outputSchema, result)).toEqual([])
+  })
+
+  it.each([
+    ['calcular_salario_liquido', 'salario_bruto'],
+    ['calcular_salario_bruto_necessario', 'salario_liquido_desejado'],
+  ])('%s refuses fields outside its schema', async (name, mainField) => {
+    // Um desconto com nome errado não pode sumir da conta sem aviso.
+    const tool = salaryWebMCPTools().find((t) => t.name === name)
+    const input = { [mainField]: 3000, vale_alimentacao: 500 }
+    expect(schemaErrors(tool.inputSchema, input)).toEqual([
+      '$.vale_alimentacao: fora do schema',
+    ])
+    await expect(tool.execute(input)).rejects.toThrow(
+      'Campo desconhecido: vale_alimentacao.',
+    )
   })
 
   it('describe the dependent deduction from the current table', () => {
@@ -150,10 +173,42 @@ describe('calcular_salario_liquido', () => {
   })
 
   it('rounds half a cent like the screen, not like roundToCents', async () => {
-    // 5000 bruto: líquido 4498,487 na tela é R$ 4.498,49.
+    // 1007,80 bruto: líquido 932,2149999… em ponto flutuante. A tela mostra
+    // R$ 932,21; roundToCents daria 932,22.
+    const net = calculateNetSalary({
+      grossSalary: 1007.8,
+      dependents: 0,
+      healthPlan: 0,
+      mealVoucher: 0,
+      transportVoucher: 0,
+      otherDeductions: 0,
+    }).netSalary
+    expect(roundToCents(net)).toBe(932.22)
+
+    const result = await call(direct, { salario_bruto: 1007.8 })
+    expect(result.salario_liquido).toBe(932.21)
+  })
+
+  it('reports effective rates as the screen shows them', async () => {
+    // 5210,23 bruto: IRRF efetivo 1,4449999…%; a tela mostra 1,44%.
+    const result = await call(direct, { salario_bruto: 5210.23 })
+    expect(result.irrf.aliquota_efetiva_percentual).toBe(1.44)
+  })
+
+  it('flags tax zeroed by the Lei 15.270/2025 reduction', async () => {
     const result = await call(direct, { salario_bruto: 5000 })
     expect(result.salario_liquido).toBe(4498.49)
+    expect(result.irrf.valor).toBe(0)
     expect(result.irrf.isento_pelo_redutor).toBe(true)
+  })
+
+  it('treats null optional fields as empty, like a blank form field', async () => {
+    const result = await call(direct, {
+      salario_bruto: 3000,
+      dependentes: null,
+      plano_saude: null,
+    })
+    expect(result.salario_liquido).toBe(2751.4)
   })
 
   it('matches calculateNetSalary with every optional deduction', async () => {
@@ -237,7 +292,7 @@ describe('calcular_salario_liquido', () => {
   })
 
   it.each([
-    [{}, 'salario_bruto precisa ser um valor em reais maior que zero.'],
+    [{}, 'salario_bruto precisa ser um valor em reais maior que zero'],
     [{ salario_bruto: 0 }, 'salario_bruto precisa'],
     [{ salario_bruto: '3000' }, 'salario_bruto precisa'],
     [{ salario_bruto: Infinity }, 'salario_bruto precisa'],
@@ -291,9 +346,12 @@ describe('calcular_salario_bruto_necessario', () => {
   })
 
   it.each([
-    [{}, 'Informe um líquido desejado maior que zero.'],
-    [{ salario_liquido_desejado: -5 }, 'Informe um líquido desejado'],
-    [{ salario_liquido_desejado: 1e9 }, 'passa do limite'],
+    [
+      {},
+      'salario_liquido_desejado precisa ser um valor em reais maior que zero',
+    ],
+    [{ salario_liquido_desejado: -5 }, 'salario_liquido_desejado precisa'],
+    [{ salario_liquido_desejado: '7000' }, 'salario_liquido_desejado precisa'],
     [
       { salario_liquido_desejado: 3000, dependentes: -1 },
       'dependentes precisa',
