@@ -77,7 +77,252 @@ function urlForMode(href, mode) {
   return url.href
 }
 
+// --- Ferramentas para agentes de IA do navegador (WebMCP, js/webmcp.js) ---
+// O agente chama o mesmo cálculo da tela e recebe o resultado como dado.
+// Nada é enviado a servidor, e a página não muda quando o agente calcula.
+
+// Campo da ferramenta e chave em calculateNetSalary de cada desconto opcional.
+const SALARY_TOOL_DEDUCTIONS = [
+  ['plano_saude', 'healthPlan'],
+  ['vale_refeicao', 'mealVoucher'],
+  ['vale_transporte', 'transportVoucher'],
+  ['outros_descontos', 'otherDeductions'],
+]
+
+const SALARY_TOOL_NOTE =
+  'Estimativa para um mês cheio de 2026, sem horas extras, faltas ou pensão judicial. Convenções coletivas podem mudar o valor.'
+
+// Reais como a tela mostra: o arredondamento de formatNumber, não o de
+// roundToCents, que diverge dele em um centavo no meio centavo.
+const toReais = (value) => parseLocaleNumber(formatNumber(value, 2))
+
+// Os limites ficam no schema porque, quando execute() rejeita, o agente recebe
+// só um erro genérico, sem a mensagem: é pelo schema que ele acerta a entrada.
+// maximum: teto do campo principal e de cada desconto (o cálculo inverso tem).
+function salaryToolInputSchema(mainField, mainDescription, maximum) {
+  const limit = maximum === undefined ? {} : { maximum }
+  const money = (description) => ({
+    type: 'number',
+    minimum: 0,
+    ...limit,
+    description,
+  })
+  return {
+    type: 'object',
+    properties: {
+      [mainField]: {
+        type: 'number',
+        exclusiveMinimum: 0,
+        ...limit,
+        description: mainDescription,
+      },
+      dependentes: {
+        type: 'integer',
+        minimum: 0,
+        default: 0,
+        description: `Dependentes para o IRRF. Cada um deduz ${formatCurrency(dependentDeduction)} da base.`,
+      },
+      plano_saude: money(
+        'Plano de saúde descontado em folha, em reais. Entra nas deduções da base do IRRF.',
+      ),
+      vale_refeicao: money(
+        'Vale-refeição ou vale-alimentação descontado em folha, em reais.',
+      ),
+      vale_transporte: money(
+        'Vale-transporte descontado em folha, em reais. O desconto vai no máximo a 6% do bruto.',
+      ),
+      outros_descontos: money(
+        'Outros descontos em folha, como empréstimo consignado, em reais. Não reduzem a base do IRRF.',
+      ),
+    },
+    required: [mainField],
+    additionalProperties: false,
+  }
+}
+
+function salaryToolOutputSchema(extraProperties = {}) {
+  const reais = (description) => ({ type: 'number', description })
+  const percent = (description) => ({ type: 'number', description })
+  const object = (properties) => ({
+    type: 'object',
+    properties,
+    required: Object.keys(properties),
+  })
+  return object({
+    ...extraProperties,
+    salario_bruto: reais('Salário bruto mensal, em reais.'),
+    salario_liquido: reais('O que cai na conta, em reais. Nunca é negativo.'),
+    total_descontos: reais('INSS + IRRF + descontos opcionais, em reais.'),
+    descontos_superam_bruto: {
+      type: 'boolean',
+      description:
+        'Os descontos passam do bruto. O líquido fica em zero; confira os descontos opcionais.',
+    },
+    inss: object({
+      valor: reais('INSS do mês, em reais.'),
+      aliquota_faixa_percentual: percent(
+        'Alíquota da faixa do INSS em que o bruto cai, em %.',
+      ),
+      aliquota_efetiva_percentual: percent('INSS sobre o bruto, em %.'),
+      no_teto: {
+        type: 'boolean',
+        description: 'O INSS chegou ao teto de contribuição.',
+      },
+    }),
+    irrf: object({
+      valor: reais('IRRF do mês, em reais.'),
+      aliquota_faixa_percentual: percent(
+        'Alíquota da faixa do IRRF em que a base cai, em %.',
+      ),
+      aliquota_efetiva_percentual: percent('IRRF sobre o bruto, em %.'),
+      isento_pelo_redutor: {
+        type: 'boolean',
+        description:
+          'A tabela cobraria imposto, mas o redutor da Lei 15.270/2025 o zerou.',
+      },
+    }),
+    descontos_opcionais: object({
+      plano_saude: reais('Em reais.'),
+      vale_refeicao: reais('Em reais.'),
+      vale_transporte: reais('Descontado de fato, já limitado a 6% do bruto.'),
+      vale_transporte_limitado_a_6_por_cento: {
+        type: 'boolean',
+        description: 'O vale-transporte informado passou de 6% do bruto.',
+      },
+      outros_descontos: reais('Em reais.'),
+      total: reais('Soma dos descontos opcionais, em reais.'),
+    }),
+    observacao: { type: 'string' },
+  })
+}
+
+// Dependentes e descontos opcionais da entrada, validados como na tela.
+function salaryToolOptions(input) {
+  const dependents = input.dependentes ?? 0
+  if (!Number.isInteger(dependents) || dependents < 0) {
+    throw new RangeError(
+      'dependentes precisa ser um inteiro igual ou maior que zero.',
+    )
+  }
+  const options = { dependents }
+  SALARY_TOOL_DEDUCTIONS.forEach(([field, key]) => {
+    const value = input[field] ?? 0
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      throw new RangeError(
+        `${field} precisa ser um valor em reais igual ou maior que zero.`,
+      )
+    }
+    options[key] = value
+  })
+  return options
+}
+
+// Resultado de calculateNetSalary no formato da ferramenta.
+function salaryToolResult(results, options) {
+  const gross = results.grossSalary
+  const percentOf = (value) =>
+    gross > 0 ? roundToCents((value / gross) * 100) : 0
+  const optional = results.optional
+  return {
+    salario_bruto: toReais(gross),
+    salario_liquido: toReais(results.netSalary),
+    total_descontos: toReais(results.totalDeductions),
+    descontos_superam_bruto: results.deductionsExceedGross,
+    inss: {
+      valor: toReais(results.inss.value),
+      aliquota_faixa_percentual: roundToCents(results.inss.rate * 100),
+      aliquota_efetiva_percentual: percentOf(results.inss.value),
+      no_teto: results.inss.value >= inssCeiling - 0.005,
+    },
+    irrf: {
+      valor: toReais(results.irrf.value),
+      aliquota_faixa_percentual: roundToCents(results.irrf.rate * 100),
+      aliquota_efetiva_percentual: percentOf(results.irrf.value),
+      isento_pelo_redutor: results.irrf.exemptByReduction,
+    },
+    descontos_opcionais: {
+      plano_saude: toReais(optional.healthPlan),
+      vale_refeicao: toReais(optional.mealVoucher),
+      vale_transporte: toReais(optional.transportVoucher),
+      vale_transporte_limitado_a_6_por_cento:
+        options.transportVoucher - optional.transportVoucher >= 0.005,
+      outros_descontos: toReais(optional.otherDeductions),
+      total: toReais(optional.total),
+    },
+    observacao: SALARY_TOOL_NOTE,
+  }
+}
+
+/** As ferramentas WebMCP da página: cálculo direto e inverso. */
+function salaryWebMCPTools() {
+  return [
+    {
+      name: 'calcular_salario_liquido',
+      title: 'Calcular salário líquido',
+      description:
+        'Calcula o salário líquido mensal de um empregado CLT no Brasil a partir do salário bruto: desconta INSS e IRRF pelas tabelas de 2026 (com o redutor do IRRF da Lei 15.270/2025) e os descontos opcionais informados. Valores em reais (BRL).',
+      inputSchema: salaryToolInputSchema(
+        'salario_bruto',
+        'Salário bruto mensal da carteira, em reais.',
+      ),
+      outputSchema: salaryToolOutputSchema(),
+      annotations: { readOnlyHint: true },
+      async execute(rawInput) {
+        const input = toolInput(rawInput)
+        const gross = input.salario_bruto
+        if (
+          typeof gross !== 'number' ||
+          !Number.isFinite(gross) ||
+          gross <= 0
+        ) {
+          throw new RangeError(
+            'salario_bruto precisa ser um valor em reais maior que zero.',
+          )
+        }
+        const options = salaryToolOptions(input)
+        const results = calculateNetSalary({ ...options, grossSalary: gross })
+        return salaryToolResult(results, options)
+      },
+    },
+    {
+      name: 'calcular_salario_bruto_necessario',
+      title: 'Calcular salário bruto para um líquido',
+      description:
+        'Calcula o salário bruto mensal (CLT, Brasil) necessário para receber um salário líquido desejado, com as regras de calcular_salario_liquido: INSS e IRRF de 2026 e os descontos opcionais informados. Devolve o menor bruto, ao centavo, cujo líquido chega ao valor pedido. Valores em reais (BRL).',
+      inputSchema: salaryToolInputSchema(
+        'salario_liquido_desejado',
+        'Quanto deve cair na conta por mês, já com os descontos, em reais.',
+        MAX_TARGET_NET,
+      ),
+      outputSchema: salaryToolOutputSchema({
+        salario_liquido_desejado: {
+          type: 'number',
+          description: 'O líquido pedido, em reais, ao centavo.',
+        },
+      }),
+      annotations: { readOnlyHint: true },
+      async execute(rawInput) {
+        const input = toolInput(rawInput)
+        const options = salaryToolOptions(input)
+        // brutoParaLiquido valida o alvo e os limites e lança RangeError.
+        const results = brutoParaLiquido(
+          input.salario_liquido_desejado,
+          options,
+        )
+        return {
+          salario_liquido_desejado: results.liquidoDesejado,
+          ...salaryToolResult(results, options),
+        }
+      },
+    },
+  ]
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+  if (typeof registerWebMCPTools === 'function') {
+    registerWebMCPTools(salaryWebMCPTools())
+  }
+
   const salaryForm = document.getElementById('salaryForm')
   const resultsSection = document.getElementById('salaryResults')
   const emptyState = document.getElementById('salaryEmpty')
@@ -314,5 +559,7 @@ if (typeof module !== 'undefined' && module.exports) {
     DEDUCTIONS_EXCEED_GROSS_MESSAGE,
     modeFromSearch,
     urlForMode,
+    salaryWebMCPTools,
+    SALARY_TOOL_NOTE,
   }
 }
