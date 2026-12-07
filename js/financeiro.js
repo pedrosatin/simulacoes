@@ -934,6 +934,15 @@ async function fetchSerieBCB(
   return { ...resultado }
 }
 
+/** Última TR mensal mostrada na página de Financiamento. */
+function buscarTRFinanciamento() {
+  // A TR pode ser zero. A consulta aceita até 5% para exibir a referência.
+  return fetchSerieBCB(SERIES_BCB.TR, {
+    fallback: 0,
+    faixa: { min: -1e-9, max: 5 },
+  })
+}
+
 /** Faixa plausível de uma variação mensal de preços, em %. */
 const BCB_FAIXA_VARIACAO = { min: -100, max: 100 }
 
@@ -1024,6 +1033,7 @@ const financeiro = {
   taxaAnualDeMensal,
   custoEfetivoTotal,
   fetchSerieBCB,
+  buscarTRFinanciamento,
   fetchSerieBCBPeriodo,
   limparCacheBCB,
 }
