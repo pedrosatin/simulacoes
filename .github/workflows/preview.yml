@@ -1,0 +1,84 @@
+name: Prévia da PR
+
+# O GitHub Pages só publica a master. Para abrir uma PR no navegador, este
+# workflow comenta na PR um link do raw.githack para o último commit da
+# branch e atualiza o mesmo comentário a cada push.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+# Fila em vez de cancelamento: um run cortado no meio do POST poderia
+# deixar dois comentários. O GitHub mantém só o run pendente mais novo.
+concurrency:
+  group: previa-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  comentar:
+    name: Link de prévia
+    # PR de fork recebe token só de leitura e não consegue comentar.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Comenta ou atualiza o link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          marca='<!-- previa-pr -->'
+          base="https://raw.githack.com/$REPO/$SHA"
+          corpo="$RUNNER_TEMP/previa.md"
+
+          # Calculadoras tocadas pela PR: primeira pasta de cada arquivo
+          # alterado que tenha index.html neste commit.
+          paginas=$(
+            gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' |
+              cut -d/ -f1 | sort -u |
+              while read -r pasta; do
+                if [ -f "$pasta/index.html" ]; then echo "$pasta"; fi
+              done
+          )
+
+          {
+            echo "$marca"
+            echo "**Prévia desta PR** (commit \`${SHA:0:7}\`)"
+            echo
+            echo "- [Página inicial]($base/)"
+            for pasta in $paginas; do
+              echo "- [$pasta]($base/$pasta/)"
+            done
+            echo
+            echo 'Na primeira visita o raw.githack mostra um aviso: clique em **Open the page**.'
+            echo 'A prévia serve os arquivos do repositório como estão no commit. Ela não passa pela lista de arquivos do deploy, então um JS novo fora dessa lista funciona aqui e falha no site.'
+          } > "$corpo"
+
+          # Sem pipe para o head: com pipefail, o SIGPIPE derrubaria o passo
+          # quando houver mais de um comentário marcado. Edita o primeiro.
+          ids=$(
+            gh api "repos/$REPO/issues/$PR/comments" --paginate \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marca\"))) | .id"
+          )
+          id=${ids%%$'\n'*}
+
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@"$corpo" > /dev/null
+            echo "Comentário $id atualizado."
+          else
+            gh api --method POST "repos/$REPO/issues/$PR/comments" -F body=@"$corpo" > /dev/null
+            echo "Comentário criado."
+          fi
