@@ -350,13 +350,135 @@ const FinancialCalculator = {
   },
 }
 
+function validarParcelamento({
+  productValue,
+  cashValue,
+  installments,
+  noAto,
+  cdiPercent,
+  anticipation,
+}) {
+  if (!Utils.isValidPositiveNumber(productValue)) {
+    return 'Por favor, insira um valor válido para o produto.'
+  }
+
+  if (!Utils.isValidPositiveNumber(cashValue)) {
+    return 'Por favor, insira um valor válido para pagamento à vista.'
+  }
+
+  if (
+    !installments ||
+    installments < 1 ||
+    installments > CONFIG.MAX_INSTALLMENTS
+  ) {
+    return `Por favor, insira um número válido de parcelas (1-${CONFIG.MAX_INSTALLMENTS}).`
+  }
+
+  // Valor à vista não pode ser maior que o produto
+  if (cashValue > productValue) {
+    return 'O valor à vista não pode ser maior que o valor do produto.'
+  }
+
+  // Sem diferença entre à vista e parcelado não há o que investir
+  if (cashValue === productValue) {
+    return 'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.'
+  }
+
+  if (!(cdiPercent > 0) || cdiPercent > CONFIG.MAX_CDI_PERCENT) {
+    return `Informe a rentabilidade da aplicação entre 1% e ${CONFIG.MAX_CDI_PERCENT}% do CDI.`
+  }
+
+  if (anticipation) {
+    const { count, month, offer } = anticipation
+    if (!count || count < 1 || count > installments) {
+      return `Para antecipar, informe de 1 a ${installments} parcelas.`
+    }
+    // Mês da primeira parcela antecipada: as parcelas vencem nos meses
+    // 1..n (ou 0..n−1 no ato), e as antecipadas são as últimas.
+    const firstMonth = installments - count + (noAto ? 0 : 1)
+    if (month >= firstMonth) {
+      return 'Só dá para antecipar parcelas que vencem depois do mês da antecipação.'
+    }
+    if (!Utils.isValidPositiveNumber(offer)) {
+      return 'Informe o valor com desconto que o app ofereceu para antecipar.'
+    }
+  }
+
+  return null
+}
+
+function simularParcelamento({
+  productValue,
+  cashValue,
+  installments,
+  cdiRate,
+  cdiPercent,
+  isento,
+  noAto,
+  anticipation,
+  dataAplicacao,
+}) {
+  const annualRate = FinancialCalculator.applicationAnnualRate(
+    cdiRate,
+    cdiPercent,
+  )
+
+  // Calcular cenários
+  const cashResult = FinancialCalculator.calculateCashCost(
+    cashValue,
+    productValue,
+    annualRate,
+    installments,
+  )
+
+  const installmentResult = FinancialCalculator.calculateInstallmentCost(
+    productValue,
+    cashValue,
+    annualRate,
+    installments,
+    { isento, noAto, dataAplicacao },
+  )
+
+  // Comparar opções
+  const comparison = FinancialCalculator.compareOptions(
+    cashResult,
+    installmentResult,
+    productValue,
+    installments,
+  )
+
+  const anticipationResult = anticipation
+    ? FinancialCalculator.calculateAnticipation({
+        productValue,
+        installments,
+        annualRate,
+        ...anticipation,
+        isento,
+        noAto,
+        dataAplicacao,
+      })
+    : null
+
+  return {
+    cashResult,
+    installmentResult,
+    comparison,
+    anticipationResult,
+    annualRate,
+  }
+}
+
+const buscarCDIParcelamento = compartilharConsulta(() =>
+  fetchSerieBCB(SERIES_BCB.CDI, { fallback: CONFIG.FALLBACK_CDI_RATE }),
+)
+const AVISO_TAXA_ANTECIPACAO =
+  'A taxa mensal equivalente está fora do intervalo calculado.'
+
 // CDI do Banco Central, com o fallback e o cache de js/financeiro.js
 const CdiAPI = {
   // CDI anual em %: { rate, date } ou { rate, date, fallback: true }
   async getCdiRate() {
-    const { valor, data, fallback } = await fetchSerieBCB(SERIES_BCB.CDI, {
-      fallback: CONFIG.FALLBACK_CDI_RATE,
-    })
+    const { valor, data, fallback } = await buscarCDIParcelamento()
     return { rate: valor, date: data, ...(fallback && { fallback: true }) }
   },
 
@@ -585,55 +707,12 @@ const SimulationController = {
     const cashValue = Utils.getNumericValue(elements.cashValue)
     const installments = parseInt(elements.installments.value)
 
-    if (!Utils.isValidPositiveNumber(productValue)) {
-      return 'Por favor, insira um valor válido para o produto.'
-    }
-
-    if (!Utils.isValidPositiveNumber(cashValue)) {
-      return 'Por favor, insira um valor válido para pagamento à vista.'
-    }
-
-    if (
-      !installments ||
-      installments < 1 ||
-      installments > CONFIG.MAX_INSTALLMENTS
-    ) {
-      return `Por favor, insira um número válido de parcelas (1-${CONFIG.MAX_INSTALLMENTS}).`
-    }
-
-    // Valor à vista não pode ser maior que o produto
-    if (cashValue > productValue) {
-      return 'O valor à vista não pode ser maior que o valor do produto.'
-    }
-
-    // Sem diferença entre à vista e parcelado não há o que investir
-    if (cashValue === productValue) {
-      return 'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.'
-    }
-
-    const { noAto, cdiPercent, anticipation } = this.readOptions()
-
-    if (!(cdiPercent > 0) || cdiPercent > CONFIG.MAX_CDI_PERCENT) {
-      return `Informe a rentabilidade da aplicação entre 1% e ${CONFIG.MAX_CDI_PERCENT}% do CDI.`
-    }
-
-    if (anticipation) {
-      const { count, month, offer } = anticipation
-      if (!count || count < 1 || count > installments) {
-        return `Para antecipar, informe de 1 a ${installments} parcelas.`
-      }
-      // Mês da primeira parcela antecipada: as parcelas vencem nos meses
-      // 1..n (ou 0..n−1 no ato), e as antecipadas são as últimas.
-      const firstMonth = installments - count + (noAto ? 0 : 1)
-      if (month >= firstMonth) {
-        return 'Só dá para antecipar parcelas que vencem depois do mês da antecipação.'
-      }
-      if (!Utils.isValidPositiveNumber(offer)) {
-        return 'Informe o valor com desconto que o app ofereceu para antecipar.'
-      }
-    }
-
-    return null
+    return validarParcelamento({
+      productValue,
+      cashValue,
+      installments,
+      ...this.readOptions(),
+    })
   },
 
   // Realizar simulação
@@ -653,46 +732,15 @@ const SimulationController = {
 
       // CDI atual e taxa da aplicação
       const { rate: cdiRate } = await CdiAPI.getCdiRate()
-      const annualRate = FinancialCalculator.applicationAnnualRate(
-        cdiRate,
-        options.cdiPercent,
-      )
-
-      // Calcular cenários
-      const cashResult = FinancialCalculator.calculateCashCost(
-        cashValue,
-        productValue,
-        annualRate,
-        installments,
-      )
-
-      const installmentResult = FinancialCalculator.calculateInstallmentCost(
-        productValue,
-        cashValue,
-        annualRate,
-        installments,
-        { ...options, dataAplicacao },
-      )
-
-      // Comparar opções
-      const comparison = FinancialCalculator.compareOptions(
-        cashResult,
-        installmentResult,
-        productValue,
-        installments,
-      )
-
-      const anticipationResult = options.anticipation
-        ? FinancialCalculator.calculateAnticipation({
-            productValue,
-            installments,
-            annualRate,
-            ...options.anticipation,
-            isento: options.isento,
-            noAto: options.noAto,
-            dataAplicacao,
-          })
-        : null
+      const { cashResult, installmentResult, comparison, anticipationResult } =
+        simularParcelamento({
+          productValue,
+          cashValue,
+          installments,
+          cdiRate,
+          ...options,
+          dataAplicacao,
+        })
 
       // Exibir resultados
       this.displayResults(cashResult, installmentResult, comparison, {
@@ -863,7 +911,7 @@ const SimulationController = {
     const rates =
       hasRate(result.impliedRate) && hasRate(result.breakEvenRate)
         ? ` O desconto equivale a ${rate(result.impliedRate)}, ${result.worthIt ? 'mais' : 'menos'} que os ${rate(result.breakEvenRate)} do ponto de equilíbrio.`
-        : ' A taxa mensal equivalente está fora do intervalo calculado.'
+        : ` ${AVISO_TAXA_ANTECIPACAO}`
 
     elements.anticipationVerdict.textContent = result.worthIt
       ? `Antecipar vale a pena: o plano com antecipação custa ${money(result.savings)} a menos hoje do que manter as parcelas. Vale enquanto o app cobrar menos de ${money(result.breakEven)}.${rates}`
@@ -871,8 +919,231 @@ const SimulationController = {
   },
 }
 
+function parcelamentoWebMCPTools() {
+  const numero = { type: 'number' }
+  const texto = { type: 'string' }
+  const reais = { ...numero, minimum: 0.01, maximum: 1e9 }
+  const parcelas = {
+    type: 'integer',
+    minimum: 1,
+    maximum: CONFIG.MAX_INSTALLMENTS,
+  }
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_a_vista_ou_parcelado',
+      title: 'Comparar pagamento à vista e parcelado',
+      description:
+        'Compara em reais o preço à vista e o custo hoje do parcelado, com IR regressivo de 2026 e antecipação opcional. Informe o CDI anual em percentual para evitar a consulta ao Banco Central.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          valor_parcelado: reais,
+          valor_a_vista: {
+            ...reais,
+            description: 'Preço em reais, menor que o total parcelado.',
+          },
+          parcelas,
+          aplicacao: {
+            type: 'string',
+            enum: ['cdi', 'isento'],
+            default: 'cdi',
+          },
+          primeira_parcela: {
+            type: 'string',
+            enum: ['no_ato', 'em_30_dias'],
+            default: 'em_30_dias',
+          },
+          rentabilidade_pct_do_cdi: {
+            ...numero,
+            exclusiveMinimum: 0,
+            maximum: CONFIG.MAX_CDI_PERCENT,
+            description:
+              'Percentual do CDI. Por padrão, 100% com IR ou 90% na aplicação isenta.',
+          },
+          cdi_anual_pct: {
+            ...numero,
+            minimum: 0,
+            maximum: 100,
+            description:
+              'CDI em % ao ano. Informe a taxa para evitar a consulta ao Banco Central.',
+          },
+          antecipacao: toolObjectSchema(
+            {
+              parcelas: {
+                ...parcelas,
+                description:
+                  'Quantidade de parcelas finais a antecipar, até o total do plano.',
+              },
+              mes: {
+                type: 'integer',
+                minimum: 0,
+                maximum: CONFIG.MAX_INSTALLMENTS - 1,
+                default: 0,
+                description:
+                  'Mês da antecipação, anterior ao vencimento da primeira parcela antecipada. Zero é hoje.',
+              },
+              oferta: reais,
+            },
+            ['parcelas', 'oferta'],
+          ),
+        },
+        ['valor_parcelado', 'valor_a_vista', 'parcelas'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          melhor: { type: 'string', enum: ['a_vista', 'parcelado'] },
+          recomendacao: texto,
+          economia: numero,
+          economia_pct: numero,
+          custo_a_vista: numero,
+          valor_parcela: numero,
+          total_parcelado: numero,
+          custo_hoje_parcelado: numero,
+          custo_hoje_sem_ir: numero,
+          rendimento_liquido: numero,
+          ir: numero,
+          cdi: toolSerieSchema(),
+          taxa_anual_pct: numero,
+          taxa_mensal_pct: numero,
+          meses: { type: 'integer' },
+          antecipacao: toolObjectSchema(
+            {
+              primeira_parcela: parcelas,
+              ultima_parcela: parcelas,
+              oferta: numero,
+              ponto_de_equilibrio: numero,
+              custo_hoje: numero,
+              economia: numero,
+              vale_a_pena: { type: 'boolean' },
+              taxa_oferta_mensal_pct: numero,
+              taxa_equilibrio_mensal_pct: numero,
+            },
+            [
+              'primeira_parcela',
+              'ultima_parcela',
+              'oferta',
+              'ponto_de_equilibrio',
+              'custo_hoje',
+              'economia',
+              'vale_a_pena',
+            ],
+          ),
+          avisos: { type: 'array', items: texto },
+        },
+        [
+          'melhor',
+          'recomendacao',
+          'economia',
+          'economia_pct',
+          'custo_a_vista',
+          'valor_parcela',
+          'total_parcelado',
+          'custo_hoje_parcelado',
+          'rendimento_liquido',
+          'ir',
+          'cdi',
+          'taxa_anual_pct',
+          'taxa_mensal_pct',
+          'meses',
+          'avisos',
+        ],
+      ),
+      async execute(input) {
+        const { aplicacao = 'cdi', antecipacao } = input
+        const dados = {
+          productValue: input.valor_parcelado,
+          cashValue: input.valor_a_vista,
+          installments: input.parcelas,
+          isento: aplicacao === 'isento',
+          noAto: input.primeira_parcela === 'no_ato',
+          cdiPercent:
+            input.rentabilidade_pct_do_cdi ??
+            CONFIG.DEFAULT_CDI_PERCENT[aplicacao],
+          anticipation: antecipacao && {
+            count: antecipacao.parcelas,
+            month: antecipacao.mes ?? 0,
+            offer: antecipacao.oferta,
+          },
+          dataAplicacao: new Date(),
+        }
+        const erro = validarParcelamento(dados)
+        if (erro) throw new RangeError(erro)
+
+        const informada = input.cdi_anual_pct
+        const cdi = toolSerieUsada(
+          informada,
+          informada === undefined ? await buscarCDIParcelamento() : undefined,
+        )
+        const {
+          cashResult,
+          installmentResult,
+          comparison,
+          anticipationResult,
+          annualRate,
+        } = simularParcelamento({ ...dados, cdiRate: cdi.valor_pct })
+        if (!Number.isFinite(comparison.savingsPercent)) {
+          throw new RangeError(
+            'A diferença percentual entre os preços está fora do intervalo calculado.',
+          )
+        }
+
+        const avisos = []
+        if (cdi.fonte === 'fallback') avisos.push('CDI: taxa de referência.')
+        let plano
+        if (anticipationResult) {
+          const r = anticipationResult
+          const ofertaDisponivel = Number.isFinite(r.impliedRate)
+          const equilibrioDisponivel = Number.isFinite(r.breakEvenRate)
+          if (!ofertaDisponivel || !equilibrioDisponivel)
+            avisos.push(AVISO_TAXA_ANTECIPACAO)
+          plano = {
+            primeira_parcela: r.firstNumber,
+            ultima_parcela: r.lastNumber,
+            oferta: asShown(r.offer),
+            ponto_de_equilibrio: asShown(r.breakEven),
+            custo_hoje: asShown(r.planCost),
+            economia: asShown(r.savings),
+            vale_a_pena: r.worthIt,
+            ...(ofertaDisponivel && {
+              taxa_oferta_mensal_pct: asShown(r.impliedRate * 100),
+            }),
+            ...(equilibrioDisponivel && {
+              taxa_equilibrio_mensal_pct: asShown(r.breakEvenRate * 100),
+            }),
+          }
+        }
+        return {
+          melhor: comparison.isCashBetter ? 'a_vista' : 'parcelado',
+          recomendacao: comparison.recommendation,
+          economia: asShown(comparison.savings),
+          economia_pct: asShown(comparison.savingsPercent),
+          custo_a_vista: asShown(cashResult.effectiveCost),
+          valor_parcela: asShown(installmentResult.installmentValue),
+          total_parcelado: asShown(installmentResult.totalCost),
+          custo_hoje_parcelado: asShown(installmentResult.effectiveCost),
+          ...(!dados.isento && {
+            custo_hoje_sem_ir: asShown(installmentResult.effectiveCostGross),
+          }),
+          rendimento_liquido: asShown(installmentResult.netReturn),
+          ir: asShown(installmentResult.incomeTax),
+          cdi,
+          taxa_anual_pct: asShown(annualRate),
+          taxa_mensal_pct: asShown(cashResult.monthlyRate * 100, 4),
+          meses: dados.noAto ? dados.installments - 1 : dados.installments,
+          ...(plano && { antecipacao: plano }),
+          avisos,
+        }
+      },
+    }),
+  ]
+}
+
 // Event listeners para quando o DOM estiver carregado
 document.addEventListener('DOMContentLoaded', () => {
+  if (typeof registerWebMCPTools === 'function') {
+    registerWebMCPTools(parcelamentoWebMCPTools())
+  }
   SimulationController.init()
 })
 
@@ -900,6 +1171,8 @@ if (typeof module !== 'undefined' && module.exports) {
     CdiAPI,
     Utils,
     SimulationController,
+    simularParcelamento,
+    parcelamentoWebMCPTools,
     CONFIG,
     state,
     elements,
