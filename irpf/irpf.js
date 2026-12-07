@@ -23,11 +23,12 @@ const erroNoCampo = (campo, mensagem) => ({ erro: { campo, mensagem } })
  * o campo seja obrigatório. `nome` vem com artigo: "o PGBL".
  */
 function lerValor(texto, campo, nome, { obrigatorio = false } = {}) {
-  const bruto = String(texto ?? '')
-  if (SINAL_NEGATIVO.test(bruto)) {
+  const numero = typeof texto === 'number'
+  const bruto = numero ? String(texto) : String(texto ?? '')
+  if (numero ? texto < 0 : SINAL_NEGATIVO.test(bruto)) {
     return erroNoCampo(campo, `Confira ${nome}: o valor não pode ser negativo.`)
   }
-  const valor = parseLocaleNumber(bruto)
+  const valor = parseLocaleNumber(numero ? texto : bruto)
   if (obrigatorio && !(valor > 0)) {
     return erroNoCampo(campo, `Informe ${nome}.`)
   }

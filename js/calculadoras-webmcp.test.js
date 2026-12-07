@@ -145,6 +145,16 @@ describe('FGTS', () => {
 })
 
 describe('CLT, PJ e MEI', () => {
+  it('lê centavos dos números da ferramenta sem tratar o ponto como milhar', async () => {
+    const { resultado } = await call(cltPj, {
+      salario_bruto_mensal: 10000.5,
+      faturamento_anual: 180000.25,
+    })
+    expect(resultado.aviso).toBeUndefined()
+    expect(resultado.clt.total_anual).toBeGreaterThan(109834.02)
+    expect(resultado.clt.total_anual).toBeLessThan(109850)
+  })
+
   it('repete o caso conhecido de CLT de R$ 10 mil e PJ de R$ 180 mil', async () => {
     const { resultado } = await call(cltPj, baseCLTPJ)
     expect(resultado).toMatchObject({
@@ -248,6 +258,19 @@ describe('CLT, PJ e MEI', () => {
 })
 
 describe('IRPF', () => {
+  it('lê centavos dos números da ferramenta sem tratar o ponto como milhar', async () => {
+    const { resultado } = await call(irpf, {
+      rendimentos: 72000.5,
+      previdencia_oficial: 7000.25,
+      irrf: 4000.1,
+    })
+    expect(resultado.simplificada.rendimentos).toBe(72000.5)
+    expect(
+      (await call(irpf, { rendimentos: 0.01 })).resultado.simplificada
+        .rendimentos,
+    ).toBe(0.01)
+  })
+
   it('repete a restituição conhecida de R$ 612,99 na simplificada', async () => {
     const { resultado } = await call(irpf, baseIRPF)
     expect(resultado).toMatchObject({

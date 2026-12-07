@@ -46,12 +46,13 @@ const erroCampo = (campo, mensagem) => ({ erro: { campo, mensagem } })
  */
 function lerReais(texto, campo, nome, opcoes = {}) {
   const { obrigatorio = false, maximo = MAXIMO_MENSAL, vazio = 0 } = opcoes
-  const bruto = String(texto ?? '')
-  if (SINAL_NEGATIVO_CLTPJ.test(bruto)) {
+  const numero = typeof texto === 'number'
+  const bruto = numero ? String(texto) : String(texto ?? '')
+  if (numero ? texto < 0 : SINAL_NEGATIVO_CLTPJ.test(bruto)) {
     return erroCampo(campo, `Confira ${nome}: o valor não pode ser negativo.`)
   }
   if (bruto.trim() === '' && !obrigatorio) return { valor: vazio }
-  const valor = parseLocaleNumber(bruto)
+  const valor = parseLocaleNumber(numero ? texto : bruto)
   if (obrigatorio && !(valor > 0)) return erroCampo(campo, `Informe ${nome}.`)
   if (valor > maximo) {
     return erroCampo(
