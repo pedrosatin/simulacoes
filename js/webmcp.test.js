@@ -2,6 +2,9 @@ const {
   modelContextOf,
   registerWebMCPTools,
   toolInput,
+  validateToolSchema,
+  defineWebMCPTool,
+  asShown,
 } = require('./webmcp.js')
 
 const tool = (name) => ({
@@ -125,5 +128,137 @@ describe('toolInput', () => {
     expect(() => toolInput('{x')).toThrow(TypeError)
     expect(() => toolInput('[1]')).toThrow(TypeError)
     expect(() => toolInput(42)).toThrow(TypeError)
+  })
+})
+
+describe('validateToolSchema', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      valor: { type: 'number', exclusiveMinimum: 0, maximum: 100 },
+      dependentes: { type: 'integer', minimum: 0 },
+      regime: { type: 'string', enum: ['CLT', 'PJ'] },
+      abono: { type: 'boolean' },
+      periodo: {
+        type: 'object',
+        properties: { inicio: { type: 'string', format: 'date' } },
+        required: ['inicio'],
+        additionalProperties: false,
+      },
+    },
+    required: ['valor'],
+    additionalProperties: false,
+  }
+
+  it('accepts all supported types and the inclusive boundaries', () => {
+    const value = {
+      valor: 100,
+      dependentes: 0,
+      regime: 'CLT',
+      abono: false,
+      periodo: { inicio: '2024-02-29' },
+    }
+    expect(validateToolSchema(schema, value)).toEqual(value)
+    expect(validateToolSchema(schema, { valor: 0.5 })).toEqual({ valor: 0.5 })
+  })
+
+  it.each([
+    [null, '$ precisa ter o tipo object (type).'],
+    [[], '$ precisa ter o tipo object (type).'],
+    [{}, '$.valor é obrigatório (required).'],
+    [{ valor: null }, '$.valor é obrigatório (required).'],
+    [{ valor: '10' }, '$.valor precisa ter o tipo number (type).'],
+    [{ valor: NaN }, '$.valor precisa ter o tipo number (type).'],
+    [{ valor: Infinity }, '$.valor precisa ter o tipo number (type).'],
+    [{ valor: 101 }, '$.valor precisa ser menor ou igual a 100 (maximum).'],
+    [{ valor: 0 }, '$.valor precisa ser maior que 0 (exclusiveMinimum).'],
+    [
+      { valor: 10, dependentes: 1.5 },
+      '$.dependentes precisa ter o tipo integer (type).',
+    ],
+    [
+      { valor: 10, dependentes: -1 },
+      '$.dependentes precisa ser maior ou igual a 0 (minimum).',
+    ],
+    [{ valor: 10, regime: 1 }, '$.regime precisa ter o tipo string (type).'],
+    [
+      { valor: 10, regime: 'MEI' },
+      '$.regime precisa ser um de ["CLT","PJ"] (enum).',
+    ],
+    [{ valor: 10, abono: 0 }, '$.abono precisa ter o tipo boolean (type).'],
+    [{ valor: 10, periodo: [] }, '$.periodo precisa ter o tipo object (type).'],
+    [{ valor: 10, periodo: {} }, '$.periodo.inicio é obrigatório (required).'],
+    [
+      { valor: 10, periodo: { inicio: '2024-02-29', fim: null } },
+      '$.periodo.fim é um campo desconhecido (additionalProperties).',
+    ],
+    [
+      { valor: 10, constructor: null },
+      '$.constructor é um campo desconhecido (additionalProperties).',
+    ],
+  ])('rejects %p and names the field and rule', (value, message) => {
+    expect(() => validateToolSchema(schema, value)).toThrow(message)
+  })
+
+  it.each([
+    '2023-02-29',
+    '2024-04-31',
+    '2024-13-01',
+    '2024-2-09',
+    '29/02/2024',
+    '2024-02-29T00:00:00Z',
+    '2024-02-29\n',
+  ])('rejects %s as a date', (inicio) => {
+    expect(() =>
+      validateToolSchema(schema, { valor: 10, periodo: { inicio } }),
+    ).toThrow(
+      '$.periodo.inicio precisa ser uma data válida no formato YYYY-MM-DD (format: date).',
+    )
+  })
+
+  it('treats optional null and undefined as absent without mutating the input', () => {
+    const value = Object.freeze({
+      valor: 10,
+      dependentes: null,
+      abono: undefined,
+    })
+    expect(validateToolSchema(schema, value)).toStrictEqual({ valor: 10 })
+  })
+
+  it('allows additional properties by default', () => {
+    const value = { outro: null }
+    expect(validateToolSchema({ type: 'object' }, value)).toEqual(value)
+  })
+})
+
+describe('defineWebMCPTool', () => {
+  it('validates the input before execution and forwards the context', async () => {
+    const execute = jest.fn(async (input) => input)
+    const tool = defineWebMCPTool({
+      inputSchema: {
+        type: 'object',
+        required: ['valor'],
+        properties: { valor: { type: 'number' }, abono: { type: 'boolean' } },
+      },
+      execute,
+    })
+    const context = { signal: undefined }
+
+    await expect(tool.execute({ valor: '10' }, context)).rejects.toThrow(
+      '$.valor precisa ter o tipo number (type).',
+    )
+    expect(execute).not.toHaveBeenCalled()
+
+    await expect(
+      tool.execute('{"valor":10,"abono":null}', context),
+    ).resolves.toEqual({ valor: 10 })
+    expect(execute).toHaveBeenCalledWith({ valor: 10 }, context)
+  })
+})
+
+describe('asShown', () => {
+  it('applies the rounding and decimal precision of formatNumber', () => {
+    expect(asShown(932.2149999999999)).toBe(932.21)
+    expect(asShown(-1234.5678, 3)).toBe(-1234.568)
   })
 })

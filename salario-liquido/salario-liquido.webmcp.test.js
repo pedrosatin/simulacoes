@@ -7,8 +7,7 @@
 const fs = require('fs')
 const path = require('path')
 
-// js/webmcp.js define toolInput e registerWebMCPTools no window, como na página.
-require('../js/webmcp.js')
+const { validateToolSchema } = require('../js/webmcp.js')
 const {
   salaryWebMCPTools,
   calculateNetSalary,
@@ -26,46 +25,6 @@ const [direct, inverse] = salaryWebMCPTools()
 // O agente recebe o resultado serializado em JSON (spec do WebMCP).
 const call = async (tool, input) =>
   JSON.parse(JSON.stringify(await tool.execute(input, { signal: undefined })))
-
-// Validador do subconjunto de JSON Schema que as ferramentas usam.
-function schemaErrors(schema, value, at = '$') {
-  const errors = []
-  const type = Array.isArray(value) ? 'array' : typeof value
-  if (schema.type === 'integer') {
-    if (!Number.isInteger(value)) errors.push(`${at}: não é inteiro`)
-  } else if (schema.type && schema.type !== type) {
-    errors.push(`${at}: ${type} em vez de ${schema.type}`)
-    return errors
-  }
-  if (schema.minimum !== undefined && value < schema.minimum) {
-    errors.push(`${at}: abaixo de ${schema.minimum}`)
-  }
-  if (
-    schema.exclusiveMinimum !== undefined &&
-    value <= schema.exclusiveMinimum
-  ) {
-    errors.push(`${at}: não passa de ${schema.exclusiveMinimum}`)
-  }
-  if (schema.maximum !== undefined && value > schema.maximum) {
-    errors.push(`${at}: acima de ${schema.maximum}`)
-  }
-  if (schema.type === 'object') {
-    const properties = schema.properties || {}
-    ;(schema.required || []).forEach((key) => {
-      if (!(key in value)) errors.push(`${at}.${key}: ausente`)
-    })
-    Object.keys(value).forEach((key) => {
-      if (key in properties) {
-        errors.push(
-          ...schemaErrors(properties[key], value[key], `${at}.${key}`),
-        )
-      } else {
-        errors.push(`${at}.${key}: fora do schema`)
-      }
-    })
-  }
-  return errors
-}
 
 describe('salary WebMCP tools', () => {
   it('follow the naming and description rules of registerTool()', () => {
@@ -87,15 +46,24 @@ describe('salary WebMCP tools', () => {
     // que avisa o limite antes da chamada, e execute() recusa o mesmo.
     const tool = salaryWebMCPTools().find((t) => t.name === name)
     const over = MAX_TARGET_NET + 0.01
-    expect(schemaErrors(tool.inputSchema, { [mainField]: over })).toEqual([
-      `$.${mainField}: acima de ${MAX_TARGET_NET}`,
-    ])
-    expect(
-      schemaErrors(tool.inputSchema, {
+    expect(() =>
+      validateToolSchema(tool.inputSchema, { [mainField]: over }),
+    ).toThrow(
+      `$.${mainField} precisa ser menor ou igual a ${MAX_TARGET_NET} (maximum).`,
+    )
+    expect(() =>
+      validateToolSchema(tool.inputSchema, {
         [mainField]: 5000,
         outros_descontos: over,
       }),
-    ).toEqual([`$.outros_descontos: acima de ${MAX_TARGET_NET}`])
+    ).toThrow(
+      `$.outros_descontos precisa ser menor ou igual a ${MAX_TARGET_NET} (maximum).`,
+    )
+    await expect(
+      tool.execute({ [mainField]: 5000, dependentes: 21 }),
+    ).rejects.toThrow(
+      '$.dependentes precisa ser menor ou igual a 20 (maximum).',
+    )
     await expect(tool.execute({ [mainField]: over })).rejects.toThrow(
       `${mainField} precisa`,
     )
@@ -109,13 +77,13 @@ describe('salary WebMCP tools', () => {
     // No limite, o maior caso ainda calcula e cumpre o outputSchema.
     const result = await call(tool, {
       [mainField]: MAX_TARGET_NET,
-      dependentes: 3,
+      dependentes: 20,
       plano_saude: MAX_TARGET_NET,
       vale_refeicao: MAX_TARGET_NET,
       vale_transporte: MAX_TARGET_NET,
       outros_descontos: MAX_TARGET_NET,
     })
-    expect(schemaErrors(tool.outputSchema, result)).toEqual([])
+    expect(validateToolSchema(tool.outputSchema, result)).toEqual(result)
   })
 
   it.each([
@@ -125,12 +93,10 @@ describe('salary WebMCP tools', () => {
     // Um desconto com nome errado não pode sumir da conta sem aviso.
     const tool = salaryWebMCPTools().find((t) => t.name === name)
     const input = { [mainField]: 3000, vale_alimentacao: 500 }
-    expect(schemaErrors(tool.inputSchema, input)).toEqual([
-      '$.vale_alimentacao: fora do schema',
-    ])
-    await expect(tool.execute(input)).rejects.toThrow(
-      'Campo desconhecido: vale_alimentacao.',
-    )
+    const error =
+      '$.vale_alimentacao é um campo desconhecido (additionalProperties).'
+    expect(() => validateToolSchema(tool.inputSchema, input)).toThrow(error)
+    await expect(tool.execute(input)).rejects.toThrow(error)
   })
 
   it('describe the dependent deduction from the current table', () => {
@@ -147,14 +113,12 @@ describe('salary WebMCP tools', () => {
       vale_transporte: 200,
       outros_descontos: 50,
     }
-    expect(schemaErrors(direct.inputSchema, input)).toEqual([])
+    expect(validateToolSchema(direct.inputSchema, input)).toEqual(input)
     const { salario_bruto, ...rest } = input
-    expect(
-      schemaErrors(inverse.inputSchema, {
-        salario_liquido_desejado: salario_bruto,
-        ...rest,
-      }),
-    ).toEqual([])
+    const inverseInput = { salario_liquido_desejado: salario_bruto, ...rest }
+    expect(validateToolSchema(inverse.inputSchema, inverseInput)).toEqual(
+      inverseInput,
+    )
   })
 })
 
@@ -257,7 +221,7 @@ describe('calcular_salario_liquido', () => {
       { salario_bruto: 1000, plano_saude: 1500, outros_descontos: 300 },
     ]) {
       const result = await call(direct, input)
-      expect(schemaErrors(direct.outputSchema, result)).toEqual([])
+      expect(validateToolSchema(direct.outputSchema, result)).toEqual(result)
     }
   })
 
@@ -292,7 +256,7 @@ describe('calcular_salario_liquido', () => {
   })
 
   it.each([
-    [{}, 'salario_bruto precisa ser um valor em reais maior que zero'],
+    [{}, '$.salario_bruto é obrigatório (required).'],
     [{ salario_bruto: 0 }, 'salario_bruto precisa'],
     [{ salario_bruto: '3000' }, 'salario_bruto precisa'],
     [{ salario_bruto: Infinity }, 'salario_bruto precisa'],
@@ -342,14 +306,11 @@ describe('calcular_salario_bruto_necessario', () => {
       salario_liquido_desejado: 12000,
       dependentes: 1,
     })
-    expect(schemaErrors(inverse.outputSchema, result)).toEqual([])
+    expect(validateToolSchema(inverse.outputSchema, result)).toEqual(result)
   })
 
   it.each([
-    [
-      {},
-      'salario_liquido_desejado precisa ser um valor em reais maior que zero',
-    ],
+    [{}, '$.salario_liquido_desejado é obrigatório (required).'],
     [{ salario_liquido_desejado: -5 }, 'salario_liquido_desejado precisa'],
     [{ salario_liquido_desejado: '7000' }, 'salario_liquido_desejado precisa'],
     [

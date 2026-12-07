@@ -63,11 +63,119 @@ function toolInput(input) {
   return input
 }
 
+const TOOL_SCHEMA_TYPES = {
+  object: (value) =>
+    value !== null && typeof value === 'object' && !Array.isArray(value),
+  number: Number.isFinite,
+  integer: Number.isInteger,
+  string: (value) => typeof value === 'string',
+  boolean: (value) => typeof value === 'boolean',
+}
+
+function validateToolObject(schema, value, path) {
+  const { properties = {}, required = [], additionalProperties } = schema
+  for (const field of required) {
+    if (!Object.hasOwn(value, field) || value[field] == null) {
+      throw new TypeError(`${path}.${field} é obrigatório (required).`)
+    }
+  }
+
+  const validated = { ...value }
+  for (const [field, fieldValue] of Object.entries(value)) {
+    const fieldPath = `${path}.${field}`
+    if (Object.hasOwn(properties, field)) {
+      // Campos opcionais vazios têm o mesmo efeito que campos omitidos.
+      if (fieldValue == null) delete validated[field]
+      else
+        validated[field] = validateToolSchema(
+          properties[field],
+          fieldValue,
+          fieldPath,
+        )
+    } else if (additionalProperties === false) {
+      throw new TypeError(
+        `${fieldPath} é um campo desconhecido (additionalProperties).`,
+      )
+    }
+  }
+  return validated
+}
+
+/**
+ * Valida o subconjunto de JSON Schema usado pelas ferramentas. Devolve o
+ * valor validado, com campos opcionais vazios removidos, sem alterar a entrada.
+ */
+function validateToolSchema(schema, value, path = '$') {
+  const { type, minimum, maximum, exclusiveMinimum, format } = schema
+  if (type && !TOOL_SCHEMA_TYPES[type](value)) {
+    throw new TypeError(`${path} precisa ter o tipo ${type} (type).`)
+  }
+  if (schema.enum && !schema.enum.includes(value)) {
+    throw new RangeError(
+      `${path} precisa ser um de ${JSON.stringify(schema.enum)} (enum).`,
+    )
+  }
+  if (typeof value === 'number') {
+    if (minimum !== undefined && value < minimum) {
+      throw new RangeError(
+        `${path} precisa ser maior ou igual a ${minimum} (minimum).`,
+      )
+    }
+    if (maximum !== undefined && value > maximum) {
+      throw new RangeError(
+        `${path} precisa ser menor ou igual a ${maximum} (maximum).`,
+      )
+    }
+    if (exclusiveMinimum !== undefined && value <= exclusiveMinimum) {
+      throw new RangeError(
+        `${path} precisa ser maior que ${exclusiveMinimum} (exclusiveMinimum).`,
+      )
+    }
+  }
+  if (format === 'date' && typeof value === 'string') {
+    if (
+      value.length !== 10 ||
+      Number.isNaN(parseISODateLocal(value).getTime())
+    ) {
+      throw new RangeError(
+        `${path} precisa ser uma data válida no formato YYYY-MM-DD (format: date).`,
+      )
+    }
+  }
+  return type === 'object' ? validateToolObject(schema, value, path) : value
+}
+
+/** Aplica o inputSchema antes de chamar o cálculo da ferramenta. */
+function defineWebMCPTool(tool) {
+  return {
+    ...tool,
+    async execute(rawInput, ...args) {
+      const input = validateToolSchema(tool.inputSchema, toolInput(rawInput))
+      return tool.execute(input, ...args)
+    },
+  }
+}
+
+/** Arredonda como formatNumber, com o número de casas exibido na tela. */
+function asShown(value, decimals = 2) {
+  return parseLocaleNumber(formatNumber(value, decimals))
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { modelContextOf, registerWebMCPTools, toolInput }
+  module.exports = {
+    modelContextOf,
+    registerWebMCPTools,
+    toolInput,
+    validateToolSchema,
+    defineWebMCPTool,
+    asShown,
+  }
 }
 
 if (typeof window !== 'undefined') {
   window.registerWebMCPTools = registerWebMCPTools
   window.toolInput = toolInput
+  window.validateToolSchema = validateToolSchema
+  window.defineWebMCPTool = defineWebMCPTool
+  window.asShown = asShown
 }
