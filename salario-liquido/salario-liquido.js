@@ -145,6 +145,7 @@ function salaryToolOutputSchema(extraProperties = {}) {
     type: 'object',
     properties,
     required: Object.keys(properties),
+    additionalProperties: false,
   })
   return object({
     ...extraProperties,
