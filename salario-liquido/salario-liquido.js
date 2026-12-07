@@ -92,17 +92,6 @@ const SALARY_TOOL_DEDUCTIONS = [
 const SALARY_TOOL_NOTE =
   'Estimativa para um mês cheio de 2026, sem horas extras, faltas ou pensão judicial. Convenções coletivas podem mudar o valor.'
 
-// Número com duas casas como a tela mostra: o arredondamento de formatNumber,
-// não o de roundToCents, que diverge dele no meio centavo (o líquido de um
-// bruto de R$ 1.007,80 é 932,215 e aparece como 932,21).
-const asShown = (value) => parseLocaleNumber(formatNumber(value, 2))
-
-// Campos aceitos pelas ferramentas, além do valor principal de cada uma.
-const SALARY_TOOL_FIELDS = [
-  'dependentes',
-  ...SALARY_TOOL_DEDUCTIONS.map(([field]) => field),
-]
-
 // Valores e descontos vão até o teto do cálculo inverso, MAX_TARGET_NET
 // (R$ 100 milhões): bem acima de qualquer salário e longe dos números enormes
 // que estouram as contas em ponto flutuante. Os limites ficam no schema
@@ -127,6 +116,7 @@ function salaryToolInputSchema(mainField, mainDescription) {
       dependentes: {
         type: 'integer',
         minimum: 0,
+        maximum: 20,
         default: 0,
         description: `Dependentes para o IRRF. Cada um deduz ${formatCurrency(dependentDeduction)} da base.`,
       },
@@ -155,6 +145,7 @@ function salaryToolOutputSchema(extraProperties = {}) {
     type: 'object',
     properties,
     required: Object.keys(properties),
+    additionalProperties: false,
   })
   return object({
     ...extraProperties,
@@ -204,53 +195,13 @@ function salaryToolOutputSchema(extraProperties = {}) {
   })
 }
 
-/**
- * Entrada da ferramenta validada como o inputSchema declara: o valor
- * principal (bruto ou líquido desejado) e as opções de calculateNetSalary.
- * Campo desconhecido é recusado, para um desconto com nome errado não sumir
- * da conta sem aviso. null num campo opcional vale zero, como campo vazio.
- */
-function salaryToolArgs(rawInput, mainField) {
-  const input = toolInput(rawInput)
-  const fields = [mainField, ...SALARY_TOOL_FIELDS]
-  const unknown = Object.keys(input).filter((key) => !fields.includes(key))
-  if (unknown.length > 0) {
-    throw new RangeError(
-      `Campo desconhecido: ${unknown.join(', ')}. A ferramenta aceita ${fields.join(', ')}.`,
-    )
+// Opções de calculateNetSalary a partir da entrada já validada.
+function salaryToolOptions(input) {
+  const options = { dependents: input.dependentes ?? 0 }
+  for (const [field, key] of SALARY_TOOL_DEDUCTIONS) {
+    options[key] = input[field] ?? 0
   }
-
-  const limit = formatCurrency(MAX_TARGET_NET)
-  const isAmount = (value) =>
-    typeof value === 'number' &&
-    Number.isFinite(value) &&
-    value >= 0 &&
-    value <= MAX_TARGET_NET
-
-  const amount = input[mainField]
-  if (!isAmount(amount) || amount === 0) {
-    throw new RangeError(
-      `${mainField} precisa ser um valor em reais maior que zero e de até ${limit}.`,
-    )
-  }
-
-  const dependents = input.dependentes ?? 0
-  if (!Number.isInteger(dependents) || dependents < 0) {
-    throw new RangeError(
-      'dependentes precisa ser um inteiro igual ou maior que zero.',
-    )
-  }
-  const options = { dependents }
-  SALARY_TOOL_DEDUCTIONS.forEach(([field, key]) => {
-    const value = input[field] ?? 0
-    if (!isAmount(value)) {
-      throw new RangeError(
-        `${field} precisa ser um valor em reais de zero a ${limit}.`,
-      )
-    }
-    options[key] = value
-  })
-  return { amount, options }
+  return options
 }
 
 // Resultado de calculateNetSalary no formato da ferramenta.
@@ -302,9 +253,12 @@ function salaryWebMCPTools() {
       ),
       outputSchema: salaryToolOutputSchema(),
       annotations: { readOnlyHint: true },
-      async execute(rawInput) {
-        const { amount, options } = salaryToolArgs(rawInput, 'salario_bruto')
-        const results = calculateNetSalary({ ...options, grossSalary: amount })
+      execute(input) {
+        const options = salaryToolOptions(input)
+        const results = calculateNetSalary({
+          ...options,
+          grossSalary: input.salario_bruto,
+        })
         return salaryToolResult(results, options)
       },
     },
@@ -324,21 +278,21 @@ function salaryWebMCPTools() {
         },
       }),
       annotations: { readOnlyHint: true },
-      async execute(rawInput) {
-        const { amount, options } = salaryToolArgs(
-          rawInput,
-          'salario_liquido_desejado',
-        )
+      execute(input) {
+        const options = salaryToolOptions(input)
         // Dentro dos limites do schema a busca sempre acha o bruto, abaixo de
         // R$ 1 bilhão (ver brutoParaLiquido em js/folha.js).
-        const results = brutoParaLiquido(amount, options)
+        const results = brutoParaLiquido(
+          input.salario_liquido_desejado,
+          options,
+        )
         return {
           salario_liquido_desejado: results.liquidoDesejado,
           ...salaryToolResult(results, options),
         }
       },
     },
-  ]
+  ].map(defineWebMCPTool)
 }
 
 // --- Frase em linguagem natural (js/frase.js) ---
