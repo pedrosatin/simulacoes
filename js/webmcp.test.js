@@ -262,3 +262,24 @@ describe('asShown', () => {
     expect(asShown(-1234.5678, 3)).toBe(-1234.568)
   })
 })
+
+describe('validateToolSchema com listas', () => {
+  const schema = { type: 'array', items: { type: 'string' } }
+
+  it('aceita uma lista de textos, inclusive vazia', () => {
+    expect(validateToolSchema(schema, [])).toEqual([])
+    expect(validateToolSchema(schema, ['aviso'])).toEqual(['aviso'])
+  })
+
+  it('recusa um objeto no lugar da lista', () => {
+    expect(() => validateToolSchema(schema, {})).toThrow(
+      '$ precisa ter o tipo array (type).',
+    )
+  })
+
+  it('identifica o índice cujo item está fora do schema', () => {
+    expect(() => validateToolSchema(schema, ['aviso', 1])).toThrow(
+      '$[1] precisa ter o tipo string (type).',
+    )
+  })
+})

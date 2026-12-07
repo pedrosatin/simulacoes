@@ -66,6 +66,7 @@ function toolInput(input) {
 const TOOL_SCHEMA_TYPES = {
   object: (value) =>
     value !== null && typeof value === 'object' && !Array.isArray(value),
+  array: Array.isArray,
   number: Number.isFinite,
   integer: Number.isInteger,
   string: (value) => typeof value === 'string',
@@ -149,7 +150,13 @@ function validateToolSchema(schema, value, path = '$') {
       )
     }
   }
-  return type === 'object' ? validateToolObject(schema, value, path) : value
+  if (type === 'object') return validateToolObject(schema, value, path)
+  if (type === 'array' && schema.items) {
+    return value.map((item, index) =>
+      validateToolSchema(schema.items, item, `${path}[${index}]`),
+    )
+  }
+  return value
 }
 
 /** Aplica o inputSchema antes de chamar o cálculo da ferramenta. */

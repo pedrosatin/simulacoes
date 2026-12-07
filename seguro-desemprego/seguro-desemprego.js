@@ -157,6 +157,154 @@ function linhasDasFaixas() {
   ]
 }
 
+function seguroDesempregoWebMCPTools() {
+  const money = { type: 'number', description: 'Em reais.' }
+  const salario = { ...money, minimum: 0.01, maximum: SALARIO_MAXIMO }
+  const meses = (maximum, description) => ({
+    type: 'integer',
+    minimum: 0,
+    maximum,
+    description,
+  })
+  return [
+    defineWebMCPTool({
+      name: 'calcular_seguro_desemprego',
+      title: 'Calcular seguro-desemprego',
+      description: `Simula o direito do trabalhador formal pelo tipo de saída e tempo de vínculo. Calcula o número de parcelas e seus valores em reais pela tabela de ${TABELA_SEGURO_DESEMPREGO.ano}.`,
+      annotations: { readOnlyHint: true },
+      inputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          tipo_saida: {
+            type: 'string',
+            enum: [
+              'sem-justa-causa',
+              'rescisao-indireta',
+              'justa-causa',
+              'pedido-demissao',
+              'acordo',
+              'pdv',
+            ],
+            default: 'sem-justa-causa',
+          },
+          solicitacao: {
+            type: 'integer',
+            enum: [1, 2, 3],
+            default: 1,
+            description: 'Use 3 para a terceira solicitação ou uma posterior.',
+          },
+          meses_ultimos_18: meses(
+            18,
+            'Contagem exigida na primeira solicitação.',
+          ),
+          meses_ultimos_12: meses(
+            12,
+            'Contagem exigida na segunda solicitação.',
+          ),
+          meses_ultimos_6: meses(
+            6,
+            'Contagem exigida da terceira solicitação em diante.',
+          ),
+          meses_ultimos_36: meses(
+            36,
+            'Informe se cumprir a carência. Inclua os meses da janela da solicitação e conte frações de 15 dias ou mais como um mês.',
+          ),
+          modo: {
+            type: 'string',
+            enum: ['salarios', 'media'],
+            default: 'salarios',
+            description:
+              'Se cumprir a carência, informe os três salários no modo salarios ou só media_salarial no modo media.',
+          },
+          ultimo_salario: {
+            ...salario,
+            description: 'Último salário em reais.',
+          },
+          penultimo_salario: {
+            ...salario,
+            description: 'Penúltimo salário em reais.',
+          },
+          antepenultimo_salario: {
+            ...salario,
+            description: 'Antepenúltimo salário em reais.',
+          },
+          media_salarial: {
+            ...salario,
+            description: 'Média salarial em reais.',
+          },
+        },
+      },
+      outputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['aviso'],
+        properties: {
+          aviso: { type: 'string' },
+          resultado: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['direito'],
+            properties: {
+              direito: {
+                type: 'boolean',
+                description: 'Direito pelo tipo de saída e pela carência.',
+              },
+              media_salarial: money,
+              faixa: { type: 'integer', enum: [1, 2, 3] },
+              detalhe_faixa: { type: 'string' },
+              piso_aplicado: { type: 'boolean' },
+              valor_parcela: money,
+              quantidade_parcelas: { type: 'integer', enum: [3, 4, 5] },
+              valor_total: money,
+              meses_ultimos_36: { type: 'integer', minimum: 0, maximum: 36 },
+            },
+          },
+        },
+      },
+      execute(input) {
+        const moedaDoFormulario = (value) =>
+          value === undefined ? '' : formatNumber(value)
+        const simulacao = simularSeguroDesemprego({
+          tipo: input.tipo_saida ?? 'sem-justa-causa',
+          solicitacao: input.solicitacao ?? 1,
+          mesesUltimos18: input.meses_ultimos_18,
+          mesesUltimos12: input.meses_ultimos_12,
+          mesesUltimos6: input.meses_ultimos_6,
+          mesesUltimos36: input.meses_ultimos_36,
+          modo: input.modo ?? 'salarios',
+          salarios: [
+            input.ultimo_salario,
+            input.penultimo_salario,
+            input.antepenultimo_salario,
+          ].map(moedaDoFormulario),
+          media: moedaDoFormulario(input.media_salarial),
+        })
+        if (simulacao.erro) return { aviso: simulacao.erro.mensagem }
+        if (!simulacao.direito) {
+          return { aviso: simulacao.motivo, resultado: { direito: false } }
+        }
+
+        return {
+          aviso:
+            'A simulação considera o tipo de saída e a carência. O Ministério do Trabalho verifica os demais impedimentos com os dados oficiais do vínculo.',
+          resultado: {
+            direito: true,
+            media_salarial: asShown(simulacao.media),
+            faixa: simulacao.faixa,
+            detalhe_faixa: descreverFaixa(simulacao),
+            piso_aplicado: simulacao.pisoAplicado,
+            valor_parcela: asShown(simulacao.valor),
+            quantidade_parcelas: simulacao.parcelas,
+            valor_total: asShown(simulacao.total),
+            meses_ultimos_36: simulacao.mesesUltimos36,
+          },
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
@@ -326,12 +474,16 @@ if (typeof document !== 'undefined') {
 
     showWindow()
     showMode('salarios')
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(seguroDesempregoWebMCPTools())
+    }
   })
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     simularSeguroDesemprego,
+    seguroDesempregoWebMCPTools,
     descreverFaixa,
     linhasDasFaixas,
   }

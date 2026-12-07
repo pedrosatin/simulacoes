@@ -35,12 +35,14 @@ Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `
 
 ## Tools for AI agents (WebMCP)
 
-The Salário Líquido, Férias, and 13º Salário pages register their calculations as [WebMCP](https://webmachinelearning.github.io/webmcp/) tools (`document.modelContext.registerTool`), so an AI agent running in the browser can call them and get structured JSON back instead of reading the screen:
+The Salário Líquido, Férias, 13º Salário, Rescisão Trabalhista, and Seguro-desemprego pages register their calculations as [WebMCP](https://webmachinelearning.github.io/webmcp/) tools (`document.modelContext.registerTool`), so an AI agent running in the browser can call them and get structured JSON back instead of reading the screen:
 
 - `calcular_salario_liquido`: gross salary (plus dependents and optional payroll deductions) to net salary, with INSS and IRRF broken down.
 - `calcular_salario_bruto_necessario`: the reverse, the lowest gross salary that reaches a desired net.
 - `calcular_ferias`: gross and net vacation pay, the constitutional one-third bonus, sold days, INSS and IRRF, and the optional 13th salary advance.
 - `calcular_decimo_terceiro`: proportional 13th salary, both installments, INSS and IRRF, with months worked or a 2026 admission date.
+- `calcular_rescisao_trabalhista`: gross termination pay, with notice, vacation pay, proportional 13th salary, and the FGTS penalty. Dates use `YYYY-MM-DD`.
+- `calcular_seguro_desemprego`: unemployment insurance eligibility, installment count and value, using the last three salaries or their average.
 
 Each tool runs the same code as its form, is marked read-only, and sends nothing to a server. Registration lives in `js/webmcp.js`, and in browsers without WebMCP it does nothing. As of December 2026, Chrome exposes the API only behind `chrome://flags/#enable-webmcp-testing` or on origins registered in the origin trial; the Chrome DevTools can list and run the tools.
 
