@@ -167,7 +167,7 @@ function jurosCompostosWebMCPTools() {
         {
           aporte_inicial: { ...aporte, description: 'Valor inicial em reais.' },
           aporte_mensal: { ...aporte, description: 'Aporte mensal em reais.' },
-          taxa_pct: { ...numero, description: 'Taxa em percentual.' },
+          taxa_pct: { ...numero, minimum: 0, description: 'Taxa em percentual.' },
           periodo_taxa: { type: 'string', enum: ['anual', 'mensal'] },
           prazo_meses: {
             ...numero,

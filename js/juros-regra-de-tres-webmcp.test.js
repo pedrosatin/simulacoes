@@ -182,6 +182,7 @@ it.each([
   [juros, { ...exemploJuros, prazo_meses: 1200.01 }, /maximum/],
   [juros, { ...exemploJuros, aporte_mensal: -1 }, /minimum/],
   [juros, { ...exemploJuros, taxa_pct: '1,50' }, /type/],
+  [juros, { ...exemploJuros, taxa_pct: -200 }, /minimum/],
   [juros, { ...exemploJuros, periodo_taxa: 'diario' }, /enum/],
   [juros, { ...exemploJuros, extra: true }, /additionalProperties/],
   [simples, { ...exemploSimples, a: -1 }, /minimum/],
@@ -205,7 +206,7 @@ it.each([
     /oneOf/,
   ]),
 ])(
-  '$name recusa argumentos fora do inputSchema (%#)',
+  '%#: recusa argumentos fora do inputSchema',
   async (tool, entrada, erro) => {
     await expect(tool.execute(entrada)).rejects.toThrow(erro)
   },
