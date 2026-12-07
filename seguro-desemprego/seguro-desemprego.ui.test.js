@@ -61,6 +61,7 @@ describe('Seguro-desemprego UI', () => {
     expect(scripts).toEqual([
       '../js/utils.js',
       '../js/seguro-desemprego.js',
+      '../js/webmcp.js',
       'seguro-desemprego.js',
     ])
   })

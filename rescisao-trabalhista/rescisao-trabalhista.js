@@ -35,6 +35,9 @@ document.addEventListener('DOMContentLoaded', function () {
   setupEventListeners()
   updateCurrentDate()
   setDefaultDates()
+  if (typeof registerWebMCPTools === 'function') {
+    registerWebMCPTools(rescisionWebMCPTools())
+  }
 })
 
 /**
@@ -159,36 +162,40 @@ function updateFormBasedOnRescisionType({ recalculate = true } = {}) {
   }
 }
 
-/**
- * Valida se as datas inseridas são consistentes
- */
-function validateDates() {
-  const admissaoInput = document.getElementById('dataAdmissao')
-  const rescisaoInput = document.getElementById('dataRescisao')
-  const dataAdmissao = parseISODateLocal(admissaoInput?.value)
-  const dataRescisao = parseISODateLocal(rescisaoInput?.value)
-
+/** Mensagem de validação das datas pelo calendário local. */
+function rescisionDateWarning(dataAdmissao, dataRescisao) {
   if (isNaN(dataAdmissao.getTime()) || isNaN(dataRescisao.getTime())) {
-    alert('Por favor, informe datas válidas para admissão e rescisão.')
-    return false
+    return 'Por favor, informe datas válidas para admissão e rescisão.'
   }
 
   if (dataAdmissao >= dataRescisao) {
-    alert('Data de rescisão deve ser posterior à data de admissão')
-    return false
+    return 'Data de rescisão deve ser posterior à data de admissão'
   }
 
-  // Verifica se a data de rescisão não é muito no futuro
   const today = new Date()
   const maxFutureDate = new Date(today)
   maxFutureDate.setFullYear(today.getFullYear() + 1)
+  return dataRescisao > maxFutureDate
+    ? 'Data de rescisão não pode ser superior a 1 ano da data atual'
+    : ''
+}
 
-  if (dataRescisao > maxFutureDate) {
-    alert('Data de rescisão não pode ser superior a 1 ano da data atual')
-    return false
-  }
+function validateDates() {
+  const admissaoInput = document.getElementById('dataAdmissao')
+  const rescisaoInput = document.getElementById('dataRescisao')
+  const warning = rescisionDateWarning(
+    parseISODateLocal(admissaoInput?.value),
+    parseISODateLocal(rescisaoInput?.value),
+  )
+  if (warning) alert(warning)
+  return !warning
+}
 
-  return true
+function rescisionSalaryWarning(salario) {
+  const minimo = CONSTANTS.SALARIO_MINIMO_VIGENTE
+  return salario < minimo
+    ? `O salário informado (${formatMoney(salario)}) está abaixo do salário mínimo (${formatMoney(minimo)}).`
+    : ''
 }
 
 /**
@@ -220,20 +227,8 @@ function calculateRescision() {
     // Coleta dados do formulário
     const dados = collectFormData()
 
-    // Validações adicionais
-    if (dados.salario < CONSTANTS.SALARIO_MINIMO_VIGENTE) {
-      if (
-        !confirm(
-          `O salário informado (${formatMoney(
-            dados.salario,
-          )}) está abaixo do salário mínimo (${formatMoney(
-            CONSTANTS.SALARIO_MINIMO_VIGENTE,
-          )}). Deseja continuar?`,
-        )
-      ) {
-        return
-      }
-    }
+    const warning = rescisionSalaryWarning(dados.salario)
+    if (warning && !confirm(`${warning} Deseja continuar?`)) return
 
     // Calcula período trabalhado
     const periodoTrabalhado = calculateWorkPeriod(
@@ -720,30 +715,10 @@ function displayResults(verbas, periodo, dados) {
 const SAQUE_ANIVERSARIO_NOTE =
   'Saque do FGTS: só a multa (saque-aniversário). O saldo da conta fica retido'
 
-/**
- * Atualiza observações baseadas no tipo de rescisão
- */
-function updateObservations(dados) {
-  const observacoesList = document.getElementById('observacoes')
-
-  // Limpa observações anteriores
-  observacoesList.textContent = ''
-
-  // Função auxiliar para adicionar observações de forma segura
-  const addObservation = (text) => {
-    const li = document.createElement('li')
-    li.textContent = text
-    observacoesList.appendChild(li)
-  }
-
-  const addObservationLink = (href, text) => {
-    const link = document.createElement('a')
-    link.href = href
-    link.textContent = text
-    const li = document.createElement('li')
-    li.appendChild(link)
-    observacoesList.appendChild(li)
-  }
+/** Observações do resultado, com o link complementar quando cabível. */
+function rescisionObservations(dados) {
+  const notes = []
+  const addObservation = (text, href) => notes.push({ text, href })
 
   // Observações gerais
   addObservation('Os valores são brutos, antes dos descontos de INSS e IRRF')
@@ -753,9 +728,9 @@ function updateObservations(dados) {
   switch (dados.tipoRescisao) {
     case 'demissao-sem-justa-causa':
       addObservation('Direito ao seguro-desemprego')
-      addObservationLink(
-        '../seguro-desemprego/',
+      addObservation(
         'Calcular as parcelas do seguro-desemprego',
+        '../seguro-desemprego/',
       )
       if (dados.saqueAniversario) {
         addObservation('Multa de 40% do FGTS')
@@ -791,7 +766,25 @@ function updateObservations(dados) {
       break
   }
 
-  vacationNotes(dados).forEach(addObservation)
+  for (const text of vacationNotes(dados)) addObservation(text)
+  return notes
+}
+
+function updateObservations(dados) {
+  const observacoesList = document.getElementById('observacoes')
+  observacoesList.textContent = ''
+  for (const { text, href } of rescisionObservations(dados)) {
+    const li = document.createElement('li')
+    if (href) {
+      const link = document.createElement('a')
+      link.href = href
+      link.textContent = text
+      li.appendChild(link)
+    } else {
+      li.textContent = text
+    }
+    observacoesList.appendChild(li)
+  }
 }
 
 /** Data no formato dd/mm/aaaa, pelo calendário local */
@@ -900,6 +893,153 @@ function setDefaultDates() {
   }
 }
 
+function rescisionWebMCPTools() {
+  const date = { type: 'string', format: 'date' }
+  const money = { type: 'number', description: 'Em reais.' }
+  const resultProperties = {
+    saldo_salario: money,
+    aviso_previo: money,
+    decimo_terceiro: money,
+    ferias_vencidas: money,
+    ferias_proporcionais: money,
+    multa_fgts: money,
+    total_bruto: money,
+    periodo_trabalhado: { type: 'string' },
+    observacoes: { type: 'array', items: { type: 'string' } },
+  }
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_rescisao_trabalhista',
+      title: 'Calcular rescisão trabalhista',
+      description:
+        'Calcula em reais as verbas brutas da rescisão, incluindo aviso prévio, férias, 13º e multa do FGTS. Usa o salário mínimo de 2026 para o aviso sobre remuneração.',
+      annotations: { readOnlyHint: true },
+      inputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['salario_bruto', 'data_admissao', 'data_rescisao'],
+        properties: {
+          salario_bruto: {
+            ...money,
+            minimum: 0.01,
+            description: 'Último salário mensal antes dos descontos, em reais.',
+          },
+          data_admissao: {
+            ...date,
+            description: 'Data de admissão (YYYY-MM-DD).',
+          },
+          data_rescisao: {
+            ...date,
+            description:
+              'Data da saída (YYYY-MM-DD), posterior à admissão e até um ano após hoje.',
+          },
+          tipo_rescisao: {
+            type: 'string',
+            enum: [
+              'demissao-sem-justa-causa',
+              'demissao-justa-causa',
+              'pedido-demissao',
+              'acordo',
+            ],
+            default: 'demissao-sem-justa-causa',
+          },
+          dias_aviso_trabalhado: {
+            type: 'integer',
+            minimum: 0,
+            maximum: CONSTANTS.AVISO_PREVIO_MAXIMO,
+            default: 0,
+            description: 'Dias de aviso trabalhado. Use 0 se indenizado.',
+          },
+          periodos_ferias_vencidas: {
+            type: 'number',
+            minimum: 0,
+            maximum: 24,
+            default: 0,
+            description:
+              'Períodos de 12 meses fechados antes da saída, sem férias tiradas.',
+          },
+          faltas_injustificadas: {
+            type: 'integer',
+            minimum: 0,
+            maximum: 366,
+            default: 0,
+            description: 'Faltas no período aquisitivo em curso.',
+          },
+          saldo_fgts: {
+            ...money,
+            minimum: 0,
+            default: 0,
+            description: 'Saldo do FGTS para calcular a multa, em reais.',
+          },
+          saque_aniversario: { type: 'boolean', default: false },
+        },
+      },
+      outputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['aviso'],
+        properties: {
+          aviso: { type: 'string' },
+          resultado: {
+            type: 'object',
+            additionalProperties: false,
+            required: Object.keys(resultProperties),
+            properties: resultProperties,
+          },
+        },
+      },
+      execute(input) {
+        const dados = {
+          salario: asShown(input.salario_bruto),
+          dataAdmissao: parseISODateLocal(input.data_admissao),
+          dataRescisao: parseISODateLocal(input.data_rescisao),
+          tipoRescisao: input.tipo_rescisao ?? 'demissao-sem-justa-causa',
+          diasAviso: input.dias_aviso_trabalhado ?? 0,
+          feriasVencidas: input.periodos_ferias_vencidas ?? 0,
+          faltas: input.faltas_injustificadas ?? 0,
+          saldoFGTS: asShown(input.saldo_fgts ?? 0),
+          saqueAniversario: input.saque_aniversario ?? false,
+        }
+        const dateWarning = rescisionDateWarning(
+          dados.dataAdmissao,
+          dados.dataRescisao,
+        )
+        if (dateWarning) return { aviso: dateWarning }
+
+        const periodo = calculateWorkPeriod(
+          dados.dataAdmissao,
+          dados.dataRescisao,
+        )
+        const verbas = calculateRescisionBenefits(dados, periodo)
+        if (!Number.isFinite(verbas.total)) {
+          return {
+            aviso:
+              'Erro ao calcular a rescisão. Verifique os dados informados.',
+          }
+        }
+
+        return {
+          aviso: rescisionSalaryWarning(dados.salario),
+          resultado: {
+            saldo_salario: asShown(verbas.saldoSalario),
+            aviso_previo: asShown(verbas.avisoPrevio),
+            decimo_terceiro: asShown(verbas.decimoTerceiro),
+            ferias_vencidas: asShown(verbas.feriasVencidas),
+            ferias_proporcionais: asShown(verbas.feriasProporcionais),
+            multa_fgts: asShown(verbas.multaFGTS),
+            total_bruto: asShown(verbas.total),
+            periodo_trabalhado: formatWorkPeriod(periodo),
+            observacoes: rescisionObservations(dados)
+              .filter(({ href }) => !href)
+              .map(({ text }) => text),
+          },
+        }
+      },
+    }),
+  ]
+}
+
 // Exportar funções para teste, se estiver em ambiente Node.js
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -921,6 +1061,7 @@ if (typeof module !== 'undefined' && module.exports) {
     formatDateBR,
     calculateWorkPeriod,
     calculateRescisionBenefits,
+    rescisionWebMCPTools,
     validateDates,
     collectFormData,
     initializeCalculator,
