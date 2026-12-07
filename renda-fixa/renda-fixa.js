@@ -236,37 +236,51 @@ function dataBR(data) {
   return formatDateISOLocal(data).split('-').reverse().join('/')
 }
 
-/**
- * Taxas do Banco Central em %, com a data de cada uma e o aviso de
- * fallback. A Selic over vem diária e sai anualizada na base 252. A TR pode ser zero e o IPCA, negativo: as faixas aceitam isso.
- */
-async function buscarTaxas() {
-  const [cdi, selicMeta, selicDiaria, tr, ipca] = await Promise.all([
-    fetchSerieBCB(SERIES_BCB.CDI, { fallback: REFERENCIA.cdi }),
-    fetchSerieBCB(SERIES_BCB.SELIC_META, { fallback: REFERENCIA.selicMeta }),
-    // A série 1178, já anualizada, responde HTTP 304 sem corpo na consulta
-    // do último valor; a série 11, diária, responde normalmente.
-    fetchSerieBCB(SERIES_BCB.SELIC_DIARIA, {
-      fallback: null,
-      faixa: { min: 0, max: 1 },
-    }),
-    fetchSerieBCB(SERIES_BCB.TR_DIARIA, {
-      fallback: REFERENCIA.tr,
-      faixa: { min: -0.001, max: 5 },
-    }),
-    fetchSerieBCB(SERIES_BCB.IPCA_12M, {
-      fallback: REFERENCIA.ipca,
-      faixa: { min: -20, max: 100 },
-    }),
-  ])
-  const selicOver = selicDiaria.fallback
-    ? { ...selicDiaria, valor: REFERENCIA.selicOver }
-    : {
-        valor: taxaAnualDeDiaria(selicDiaria.valor / 100) * 100,
-        data: selicDiaria.data,
-      }
-  return { cdi, selicMeta, selicOver, tr, ipca }
+// A Selic over usa a série 11 (diária). A série 1178, anualizada,
+// pode responder HTTP 304 sem corpo.
+const TAXAS_BCB_RENDA_FIXA = {
+  cdi: { serie: 'CDI', max: 100 },
+  selicMeta: { serie: 'SELIC_META', max: 100 },
+  selicOver: { serie: 'SELIC_DIARIA', max: 1 },
+  tr: { serie: 'TR_DIARIA', min: -0.001, max: 5 },
+  ipca: { serie: 'IPCA_12M', min: -20, max: 100 },
 }
+
+const buscarTaxaRendaFixa = compartilharConsulta(async (nome) => {
+  const { serie, min = 0, max } = TAXAS_BCB_RENDA_FIXA[nome]
+  const taxa = await fetchSerieBCB(SERIES_BCB[serie], {
+    fallback: REFERENCIA[nome],
+    faixa: { min, max },
+  })
+  if (nome !== 'selicOver' || taxa.fallback) return taxa
+  return { ...taxa, valor: taxaAnualDeDiaria(taxa.valor / 100) * 100 }
+})
+
+async function buscarTaxas() {
+  const nomes = Object.keys(TAXAS_BCB_RENDA_FIXA)
+  const taxas = await Promise.all(nomes.map(buscarTaxaRendaFixa))
+  return Object.fromEntries(nomes.map((nome, i) => [nome, taxas[i]]))
+}
+
+function calcularRendaFixa(dados, taxas, dataAplicacao = new Date()) {
+  return simularRendaFixa({
+    valor: dados.valor,
+    prazo: dados.prazo,
+    dataAplicacao,
+    cdi: taxas.cdi / 100,
+    selicMeta: taxas.selicMeta / 100,
+    selicOver: taxas.selicOver / 100,
+    tr: taxas.tr / 100,
+    ipca: dados.ipca / 100,
+    cdbPct: dados.cdbPct / 100,
+    prefixado: dados.prefixado / 100,
+    ipcaReal: dados.ipcaReal / 100,
+    lciPct: dados.lciPct / 100,
+  })
+}
+
+const AVISO_TAXAS_RENDA_FIXA =
+  'API do Banco Central indisponível: há taxas de referência'
 
 /** Texto do bloco de equivalência LCI × CDB. */
 function textoEquivalencia(resultado, cdbPctInformado) {
@@ -280,6 +294,216 @@ function textoEquivalencia(resultado, cdbPctInformado) {
   return diferenca > 0
     ? `${base} O seu CDB, de ${formatPercent(cdbPctInformado * 100, 0)}, paga mais.`
     : `${base} O seu CDB, de ${formatPercent(cdbPctInformado * 100, 0)}, paga menos.`
+}
+
+function rendaFixaWebMCPTools() {
+  const numero = { type: 'number' }
+  const texto = { type: 'string' }
+  const inteiro = { type: 'integer' }
+  const taxa = (minimum, maximum) => ({ ...numero, minimum, maximum })
+  const taxaBCB = (nome, limites) => ({
+    ...numero,
+    ...limites,
+    description: `${nome}. Informe a taxa para evitar a consulta ao Banco Central.`,
+  })
+  const percentualCDI = { ...numero, exclusiveMinimum: 0, maximum: 300 }
+  const prazos = { meses: PRAZO_MAXIMO_MESES, dias: PRAZO_MAXIMO_DIAS }
+  const prazo = {
+    ...toolObjectSchema(
+      Object.fromEntries(
+        Object.entries(prazos).map(([unidade, maximum]) => [
+          unidade,
+          { ...inteiro, minimum: 1, maximum },
+        ]),
+      ),
+      [],
+    ),
+    oneOf: Object.keys(prazos).map((unidade) => ({
+      type: 'object',
+      required: [unidade],
+    })),
+  }
+  const camposBCB = {
+    cdi: 'cdi_anual_pct',
+    selicMeta: 'selic_meta_anual_pct',
+    selicOver: 'selic_over_anual_pct',
+    tr: 'tr_mensal_pct',
+    ipca: 'ipca_anual_pct',
+  }
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_renda_fixa',
+      title: 'Comparar aplicações de renda fixa',
+      description:
+        'Compara seis aplicações em reais com IR, IOF e custódia pelas regras de 2026. Informe CDI, Selic meta, Selic over, TR e IPCA para evitar as respectivas consultas ao Banco Central.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          valor: { ...numero, exclusiveMinimum: 0, maximum: VALOR_MAXIMO },
+          prazo,
+          cdb_pct_do_cdi: percentualCDI,
+          lci_pct_do_cdi: percentualCDI,
+          prefixado_anual_pct: taxa(0, 100),
+          ipca_real_anual_pct: taxa(-10, 50),
+          cdi_anual_pct: taxaBCB('CDI em % ao ano', {
+            exclusiveMinimum: 0,
+            maximum: TAXAS_BCB_RENDA_FIXA.cdi.max,
+          }),
+          selic_meta_anual_pct: taxaBCB(
+            'Selic meta em % ao ano',
+            taxa(0, TAXAS_BCB_RENDA_FIXA.selicMeta.max),
+          ),
+          selic_over_anual_pct: taxaBCB(
+            'Selic over em % ao ano',
+            taxa(
+              0,
+              taxaAnualDeDiaria(TAXAS_BCB_RENDA_FIXA.selicOver.max / 100) * 100,
+            ),
+          ),
+          tr_mensal_pct: taxaBCB(
+            'TR em % ao mês',
+            taxa(TAXAS_BCB_RENDA_FIXA.tr.min, TAXAS_BCB_RENDA_FIXA.tr.max),
+          ),
+          ipca_anual_pct: taxaBCB(
+            'IPCA projetado em % ao ano',
+            taxa(TAXAS_BCB_RENDA_FIXA.ipca.min, TAXAS_BCB_RENDA_FIXA.ipca.max),
+          ),
+        },
+        [
+          'valor',
+          'prazo',
+          'cdb_pct_do_cdi',
+          'lci_pct_do_cdi',
+          'prefixado_anual_pct',
+          'ipca_real_anual_pct',
+        ],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          aplicacao: texto,
+          vencimento: texto,
+          dias: inteiro,
+          dias_uteis: inteiro,
+          aliquota_ir_pct: numero,
+          aliquota_iof_pct: numero,
+          melhor: texto,
+          taxas: toolObjectSchema(
+            Object.fromEntries(
+              Object.values(camposBCB).map((campo) => [
+                campo,
+                toolSerieSchema(),
+              ]),
+            ),
+          ),
+          produtos: {
+            type: 'array',
+            minItems: 6,
+            maxItems: 6,
+            items: toolObjectSchema({
+              id: texto,
+              nome: texto,
+              detalhe: texto,
+              disponivel: { type: 'boolean' },
+              bruto: numero,
+              iof: numero,
+              ir: numero,
+              custodia: numero,
+              liquido: numero,
+              montante: numero,
+              rentabilidade_anual_pct: numero,
+            }),
+          },
+          equivalencia: texto,
+          avisos: { type: 'array', items: texto },
+        },
+        [
+          'aplicacao',
+          'vencimento',
+          'dias',
+          'dias_uteis',
+          'aliquota_ir_pct',
+          'aliquota_iof_pct',
+          'melhor',
+          'taxas',
+          'produtos',
+          'avisos',
+        ],
+      ),
+      async execute(input) {
+        const taxas = Object.fromEntries(
+          await Promise.all(
+            Object.entries(camposBCB).map(async ([nome, campo]) => {
+              const informada = input[campo]
+              if (informada !== undefined)
+                return [campo, toolSerieUsada(informada)]
+              const serie = await buscarTaxaRendaFixa(nome)
+              // O formulário usa o IPCA que foi escrito no campo, em duas casas.
+              const valor = nome === 'ipca' ? asShown(serie.valor) : serie.valor
+              return [campo, toolSerieUsada(undefined, { ...serie, valor })]
+            }),
+          ),
+        )
+        const dados = {
+          valor: input.valor,
+          prazo: input.prazo,
+          cdbPct: input.cdb_pct_do_cdi,
+          lciPct: input.lci_pct_do_cdi,
+          prefixado: input.prefixado_anual_pct,
+          ipcaReal: input.ipca_real_anual_pct,
+          ipca: taxas.ipca_anual_pct.valor_pct,
+        }
+        const r = calcularRendaFixa(
+          dados,
+          Object.fromEntries(
+            Object.entries(camposBCB).map(([nome, campo]) => [
+              nome,
+              taxas[campo].valor_pct,
+            ]),
+          ),
+        )
+        const avisos = []
+        if (Object.values(taxas).some((serie) => serie.fonte === 'fallback')) {
+          avisos.push(AVISO_TAXAS_RENDA_FIXA)
+        }
+        if (r.produtos.some((produto) => !produto.disponivel)) {
+          avisos.push('LCI ou LCA indisponível. Prazo mínimo de 6 meses.')
+        }
+        const temEquivalencia = Number.isFinite(r.equivalencia.cdbPct)
+        if (!temEquivalencia)
+          avisos.push(
+            'Equivalência LCI ou LCA indisponível para o CDI informado.',
+          )
+        return {
+          aplicacao: dataBR(r.aplicacao),
+          vencimento: dataBR(r.vencimento),
+          dias: r.dias,
+          dias_uteis: r.diasUteis,
+          aliquota_ir_pct: asShown(r.aliquotaIR * 100, 1),
+          aliquota_iof_pct: asShown(r.aliquotaIOF * 100, 0),
+          melhor: r.melhor.id,
+          taxas,
+          produtos: r.produtos.map((p) => ({
+            id: p.id,
+            nome: p.nome,
+            detalhe: p.disponivel ? p.detalhe : 'Prazo mínimo de 6 meses',
+            disponivel: p.disponivel,
+            bruto: asShown(p.bruto),
+            iof: asShown(p.iof),
+            ir: asShown(p.ir),
+            custodia: asShown(p.custodia),
+            liquido: asShown(p.liquido),
+            montante: asShown(p.montante),
+            rentabilidade_anual_pct: asShown(p.rentabilidadeAA * 100),
+          })),
+          ...(temEquivalencia && {
+            equivalencia: textoEquivalencia(r, dados.cdbPct / 100),
+          }),
+          avisos,
+        }
+      },
+    }),
+  ]
 }
 
 // --- Página --------------------------------------------------------------
@@ -460,20 +684,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return
     }
 
-    const resultado = simularRendaFixa({
-      valor: dados.valor,
-      prazo: dados.prazo,
-      dataAplicacao: new Date(),
-      cdi: taxas.cdi / 100,
-      selicMeta: taxas.selicMeta / 100,
-      selicOver: taxas.selicOver / 100,
-      tr: taxas.tr / 100,
-      ipca: dados.ipca / 100,
-      cdbPct: dados.cdbPct / 100,
-      prefixado: dados.prefixado / 100,
-      ipcaReal: dados.ipcaReal / 100,
-      lciPct: dados.lciPct / 100,
-    })
+    const resultado = calcularRendaFixa(dados, taxas)
     exibir(resultado, { ...dados, cdbPct: dados.cdbPct / 100 })
 
     // Em uma coluna o resultado fica abaixo do botão: rola até ele.
@@ -519,6 +730,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setText(`${id}Data`, fallback ? 'referência' : data)
   }
 
+  if (typeof registerWebMCPTools === 'function') {
+    registerWebMCPTools(rendaFixaWebMCPTools())
+  }
+
   buscarTaxas().then((resposta) => {
     taxas.cdi = resposta.cdi.valor
     taxas.selicMeta = resposta.selicMeta.valor
@@ -531,9 +746,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const algumFallback = Object.values(resposta).some((t) => t.fallback)
     setText(
       'rfFonte',
-      algumFallback
-        ? 'API do Banco Central indisponível: há taxas de referência'
-        : 'Banco Central (SGS)',
+      algumFallback ? AVISO_TAXAS_RENDA_FIXA : 'Banco Central (SGS)',
     )
 
     if (!ipcaEditado) {
@@ -558,6 +771,7 @@ if (typeof module !== 'undefined' && module.exports) {
     PRAZO_MINIMO_LCI_MESES,
     prazoDoFormulario,
     simularRendaFixa,
+    rendaFixaWebMCPTools,
     validarEntrada,
     buscarTaxas,
     textoEquivalencia,

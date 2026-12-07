@@ -205,12 +205,9 @@ it.each([
     { ...exemploComposta, grandezas: [grandeza, exemploComposta.grandezas[1]] },
     /oneOf/,
   ]),
-])(
-  '%#: recusa argumentos fora do inputSchema',
-  async (tool, entrada, erro) => {
-    await expect(tool.execute(entrada)).rejects.toThrow(erro)
-  },
-)
+])('%#: recusa argumentos fora do inputSchema', async (tool, entrada, erro) => {
+  await expect(tool.execute(entrada)).rejects.toThrow(erro)
+})
 
 it.each([
   [

@@ -84,7 +84,7 @@ function montarSerie(itens) {
 }
 
 /** Série mensal de um índice desde o início do Real. */
-async function buscarSerie(indice) {
+const buscarSerie = compartilharConsulta(async (indice) => {
   const hoje = formatDateISOLocal(new Date()).split('-').reverse().join('/')
   const itens = await fetchSerieBCBPeriodo(
     SERIES_BCB[INDICES[indice].serie],
@@ -92,7 +92,7 @@ async function buscarSerie(indice) {
     hoje,
   )
   return montarSerie(itens)
-}
+})
 
 /**
  * Fator acumulado de `inicio` a `fim`: produto de (1 + i/100) dos meses
@@ -222,6 +222,201 @@ function reaisComSinal(valor) {
 function textoPeriodo({ primeiro, ultimo, meses }) {
   if (meses === 1) return `Conta o índice de ${mesCurto(ultimo)}.`
   return `Contam os ${formatNumber(meses, 0)} índices de ${mesCurto(primeiro)} a ${mesCurto(ultimo)}.`
+}
+
+function periodoDeInflacaoManual({ inicio, fim }, inflacao) {
+  return {
+    fator: 1 + inflacao / 100,
+    meses: ordinalDoMes(fim) - ordinalDoMes(inicio),
+  }
+}
+
+const AVISO_FALHA_SERIE = 'Não foi possível consultar o Banco Central agora.'
+
+function inflacaoWebMCPTools() {
+  const numero = { type: 'number' }
+  const texto = { type: 'string' }
+  const inteiro = { type: 'integer' }
+  const modo = { type: 'string', enum: ['corrigir', 'reajuste'] }
+  const reais = { ...numero, exclusiveMinimum: 0, maximum: VALOR_MAXIMO }
+  const mes = { ...texto, pattern: '^\\d{4}-(0[1-9]|1[0-2])$' }
+  const campos = {
+    indice: { ...texto, enum: Object.keys(INDICES) },
+    inicio: {
+      ...mes,
+      description: 'Mês inicial em AAAA-MM, a partir de 1994-07.',
+    },
+    fim: {
+      ...mes,
+      description:
+        'Mês final em AAAA-MM, posterior ao inicial e até o último mês publicado ou, com inflação informada, até o mês atual.',
+    },
+    valor: { ...reais, description: 'Valor original em reais.' },
+    inflacao_acumulada_pct: {
+      ...numero,
+      exclusiveMinimum: -100,
+      maximum: INFLACAO_MANUAL_MAXIMA,
+      description:
+        'Inflação acumulada em % para o período completo. Informe o percentual para evitar a consulta ao Banco Central.',
+    },
+  }
+  const obrigatorios = ['modo', 'indice', 'inicio', 'fim', 'valor']
+  const resultado = {
+    modo,
+    inicio: mes,
+    fim: mes,
+    meses: inteiro,
+    fator: numero,
+    inflacao_acumulada_pct: numero,
+    serie: toolObjectSchema(
+      {
+        fonte: { ...texto, enum: ['informada', 'bcb'] },
+        indice: campos.indice,
+        primeiro_mes: mes,
+        ultimo_mes: mes,
+        variacao_ultimo_mes_pct: numero,
+      },
+      ['fonte'],
+    ),
+    periodo: texto,
+    valor_original: numero,
+    diferenca: numero,
+    valor_corrigido: numero,
+    perda_poder_compra_pct: numero,
+    poder_de_compra: numero,
+    valor_novo: numero,
+    reposicao: numero,
+    reajuste_nominal_pct: numero,
+    ganho_real_pct: numero,
+    situacao: { ...texto, enum: ['ganho', 'perda', 'empate'] },
+  }
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_correcao_inflacao',
+      title: 'Corrigir valor pela inflação ou medir reajuste real',
+      description:
+        'Corrige um valor em reais ou mede o ganho real de um reajuste pelo IPCA, INPC ou IGP-M. Informe a inflação acumulada em percentual para evitar a consulta ao Banco Central.',
+      annotations: { readOnlyHint: true },
+      inputSchema: {
+        ...toolObjectSchema(
+          { modo, ...campos, valor_novo: reais },
+          obrigatorios,
+        ),
+        oneOf: [
+          toolObjectSchema(
+            { modo: { ...modo, enum: ['corrigir'] }, ...campos },
+            obrigatorios,
+          ),
+          toolObjectSchema(
+            {
+              modo: { ...modo, enum: ['reajuste'] },
+              ...campos,
+              valor_novo: reais,
+            },
+            [...obrigatorios, 'valor_novo'],
+          ),
+        ],
+      },
+      outputSchema: toolObjectSchema(resultado, [
+        'modo',
+        'inicio',
+        'fim',
+        'meses',
+        'fator',
+        'inflacao_acumulada_pct',
+        'serie',
+        'periodo',
+        'valor_original',
+        'diferenca',
+      ]),
+      async execute(input) {
+        const dados = { ...input, valorNovo: input.valor_novo }
+        const erro = validarEntrada(dados)
+        if (erro) throw new RangeError(erro.mensagem)
+
+        const manual = input.inflacao_acumulada_pct
+        let periodo
+        let serie
+        let nota
+        if (manual !== undefined) {
+          periodo = periodoDeInflacaoManual(dados, manual)
+          serie = { fonte: 'informada' }
+          nota = textoInflacaoManual(dados)
+        } else {
+          let historico
+          try {
+            historico = await buscarSerie(input.indice)
+          } catch (error) {
+            throw new Error(
+              `${AVISO_FALHA_SERIE} Informe a inflação acumulada para o período.`,
+              { cause: error },
+            )
+          }
+          const erroSerie = validarEntrada({
+            ...dados,
+            ultimo: historico.ultimo,
+          })
+          if (erroSerie) throw new RangeError(erroSerie.mensagem)
+          periodo = fatorAcumulado(historico.variacoes, dados.inicio, dados.fim)
+          serie = {
+            fonte: 'bcb',
+            indice: input.indice,
+            primeiro_mes: periodo.primeiro,
+            ultimo_mes: periodo.ultimo,
+            variacao_ultimo_mes_pct: historico.variacoes.get(periodo.ultimo),
+          }
+          nota = textoPeriodo(periodo)
+        }
+
+        const comum = {
+          modo: dados.modo,
+          inicio: dados.inicio,
+          fim: dados.fim,
+          meses: periodo.meses,
+          fator: asShown(periodo.fator, CASAS_FATOR_INFLACAO),
+          inflacao_acumulada_pct: asShown((periodo.fator - 1) * 100),
+          serie,
+          periodo: nota,
+          valor_original: asShown(dados.valor),
+        }
+        if (dados.modo === 'reajuste') {
+          const r = reajusteReal(dados.valor, dados.valorNovo, periodo.fator)
+          if (
+            !Number.isFinite(r.nominal * 100) ||
+            !Number.isFinite(r.ganhoReal * 100)
+          ) {
+            throw new RangeError(
+              'O reajuste percentual está fora do intervalo calculado.',
+            )
+          }
+          return {
+            ...comum,
+            valor_novo: asShown(dados.valorNovo),
+            reposicao: asShown(r.reposicao),
+            diferenca: asShown(r.diferenca),
+            reajuste_nominal_pct: asShown(r.nominal * 100),
+            ganho_real_pct: asShown(r.ganhoReal * 100),
+            situacao: r.situacao,
+          }
+        }
+        const r = corrigirValor(dados.valor, periodo.fator)
+        return {
+          ...comum,
+          valor_corrigido: asShown(r.corrigido),
+          diferenca: asShown(r.diferenca),
+          perda_poder_compra_pct: asShown(r.perdaPoder * 100),
+          poder_de_compra: asShown(r.poderDeCompra),
+        }
+      },
+    }),
+  ]
+}
+
+const CASAS_FATOR_INFLACAO = 7
+
+function textoInflacaoManual(dados) {
+  return `Inflação informada por você para o período de ${mesNumerico(dados.inicio)} a ${mesNumerico(dados.fim)}, sem consulta ao Banco Central.`
 }
 
 // --- Página --------------------------------------------------------------
@@ -406,7 +601,7 @@ document.addEventListener('DOMContentLoaded', () => {
     serie = nova
     ajustarDatas()
     if (!serie) {
-      setText('ciMeta', 'Não foi possível consultar o Banco Central agora.')
+      setText('ciMeta', AVISO_FALHA_SERIE)
       return true
     }
 
@@ -457,7 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return tr
   }
 
-  const formatFator = (fator) => formatNumber(fator, 7)
+  const formatFator = (fator) => formatNumber(fator, CASAS_FATOR_INFLACAO)
 
   function exibirCorrecao(dados, periodo, nome) {
     const r = corrigirValor(dados.valor, periodo.fator)
@@ -530,9 +725,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setText(
       'ciPeriodo',
-      manual
-        ? `Inflação informada por você para o período de ${mesNumerico(dados.inicio)} a ${mesNumerico(dados.fim)}, sem consulta ao Banco Central.`
-        : textoPeriodo(periodo),
+      manual ? textoInflacaoManual(dados) : textoPeriodo(periodo),
     )
     emptyState.hidden = true
     results.style.display = 'block'
@@ -551,10 +744,7 @@ document.addEventListener('DOMContentLoaded', () => {
       })
       return undefined
     }
-    return {
-      fator: 1 + inflacao / 100,
-      meses: ordinalDoMes(dados.fim) - ordinalDoMes(dados.inicio),
-    }
+    return periodoDeInflacaoManual(dados, inflacao)
   }
 
   function rolarAteResultado() {
@@ -700,6 +890,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   })
 
+  if (typeof registerWebMCPTools === 'function') {
+    registerWebMCPTools(inflacaoWebMCPTools())
+  }
   iniciarDatas()
   trocarModo('corrigir')
   carregarSerie()
@@ -714,6 +907,7 @@ if (typeof module !== 'undefined' && module.exports) {
     buscarSerie,
     fatorAcumulado,
     corrigirValor,
+    inflacaoWebMCPTools,
     reajusteReal,
     lerPercentual,
     validarEntrada,

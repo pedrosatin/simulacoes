@@ -239,15 +239,28 @@ function toolSerieSchema() {
   )
 }
 
-async function resolverToolSerie(informada, buscar, casas) {
+/**
+ * Metadados do valor efetivamente usado, seguindo toolSerieSchema.
+ * Recebe o formato de js/financeiro.js ({ valor, data, fallback }); quando
+ * houver arredondamento, o chamador passa o valor arredondado da conta.
+ */
+function toolSerieUsada(informada, serie) {
   if (informada !== undefined)
     return { valor_pct: informada, fonte: 'informada' }
-  const serie = await buscar()
   return {
-    valor_pct: asShown(serie.valor, casas),
+    valor_pct: serie.valor,
     fonte: serie.fallback ? 'fallback' : 'bcb',
     ...(!serie.fallback && { data: serie.data }),
   }
+}
+
+async function resolverToolSerie(informada, buscar, casas) {
+  if (informada !== undefined) return toolSerieUsada(informada)
+  const serie = await buscar()
+  return toolSerieUsada(undefined, {
+    ...serie,
+    valor: asShown(serie.valor, casas),
+  })
 }
 
 /** Aplica o inputSchema antes de chamar o cálculo da ferramenta. */
@@ -276,6 +289,7 @@ if (typeof module !== 'undefined' && module.exports) {
     toolJurosFinanciamentoSchema,
     toolJurosFinanciamento,
     toolSerieSchema,
+    toolSerieUsada,
     resolverToolSerie,
     defineWebMCPTool,
     asShown,
@@ -290,6 +304,7 @@ if (typeof window !== 'undefined') {
   window.toolJurosFinanciamentoSchema = toolJurosFinanciamentoSchema
   window.toolJurosFinanciamento = toolJurosFinanciamento
   window.toolSerieSchema = toolSerieSchema
+  window.toolSerieUsada = toolSerieUsada
   window.resolverToolSerie = resolverToolSerie
   window.defineWebMCPTool = defineWebMCPTool
   window.asShown = asShown

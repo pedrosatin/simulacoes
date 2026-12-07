@@ -54,8 +54,11 @@ The calculator pages listed below register their calculations as [WebMCP](https:
 - `calcular_juros_compostos`: final balance, contributions, interest, and yearly balances in reais, with monthly contributions and a monthly or annual rate.
 - `calcular_regra_de_tres_simples`: finds X in the proportion A/B = C/X.
 - `calcular_regra_de_tres_composta`: finds X from a known value and two or more quantities that vary directly or inversely with X. This calculation is available through WebMCP.
+- `calcular_renda_fixa`: net returns for six fixed-income products after tax and custody fees, with the CDI, Selic, TR, and projected IPCA rates used.
+- `calcular_a_vista_ou_parcelado`: compares paying upfront with the present cost of paying in installments, with optional early payment of the last installments.
+- `calcular_correcao_inflacao`: corrects an amount or measures a real pay or rent adjustment using IPCA, INPC, IGP-M, or a supplied cumulative rate.
 
-Tools reuse the calculations from their forms where applicable. They are marked read-only and keep form and tool inputs local. The FGTS, financing, and amortization tools look up TR if the caller omits that rate. The amortization tool also looks up CDI when omitted. Each public Banco Central request sends only the series identifier. Registration lives in `js/webmcp.js`, and in browsers without WebMCP it does nothing. As of December 2026, Chrome exposes the API only behind `chrome://flags/#enable-webmcp-testing` or on origins registered in the origin trial; the Chrome DevTools can list and run the tools.
+Tools reuse the calculations from their forms where applicable. They are marked read-only and keep form and tool inputs local. The FGTS, financing, and amortization tools look up TR if the caller omits that rate. The amortization tool also looks up CDI when omitted. Fixed income and installment tools use the page’s reference rates when a lookup fails and report which rates came from that fallback. The inflation tool requires an available monthly history or a supplied cumulative rate. Its public request uses the series identifier and a fixed date range from July 1994 through today. Other Banco Central requests send only the series identifier. Registration lives in `js/webmcp.js`, and in browsers without WebMCP it does nothing. As of December 2026, Chrome exposes the API only behind `chrome://flags/#enable-webmcp-testing` or on origins registered in the origin trial; the Chrome DevTools can list and run the tools.
 
 ## Running locally
 

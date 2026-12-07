@@ -999,6 +999,23 @@ async function fetchSerieBCBPeriodo(
   }
 }
 
+/**
+ * Divide uma consulta em andamento entre chamadas com a mesma chave.
+ * O cache de resultados e a política de retry continuam com a consulta.
+ */
+function compartilharConsulta(buscar) {
+  const pendentes = new Map()
+  return (chave) => {
+    if (!pendentes.has(chave)) {
+      pendentes.set(
+        chave,
+        buscar(chave).finally(() => pendentes.delete(chave)),
+      )
+    }
+    return pendentes.get(chave)
+  }
+}
+
 /** Esvazia o cache das séries do Banco Central (testes e recarga manual). */
 function limparCacheBCB() {
   bcbCache.clear()
@@ -1035,6 +1052,7 @@ const financeiro = {
   fetchSerieBCB,
   buscarTRFinanciamento,
   fetchSerieBCBPeriodo,
+  compartilharConsulta,
   limparCacheBCB,
 }
 

@@ -3,6 +3,8 @@ const {
   registerWebMCPTools,
   toolInput,
   validateToolSchema,
+  toolSerieSchema,
+  toolSerieUsada,
   defineWebMCPTool,
   asShown,
 } = require('./webmcp.js')
@@ -313,4 +315,22 @@ describe('limites de listas e alternativas do schema', () => {
       'oneOf',
     )
   })
+})
+
+test('toolSerieUsada preserva o valor da conta e atribui data só à taxa publicada', () => {
+  const bcb = { valor: 13.6523, data: '03/12/2026' }
+  const casos = [
+    [
+      toolSerieUsada(undefined, bcb),
+      { valor_pct: 13.6523, fonte: 'bcb', data: '03/12/2026' },
+    ],
+    [
+      toolSerieUsada(undefined, { ...bcb, fallback: true }),
+      { valor_pct: 13.6523, fonte: 'fallback' },
+    ],
+    [toolSerieUsada(0), { valor_pct: 0, fonte: 'informada' }],
+  ]
+  for (const [saida, esperada] of casos) {
+    expect(validateToolSchema(toolSerieSchema(), saida)).toEqual(esperada)
+  }
 })
