@@ -12,7 +12,6 @@ const MAXIMO_DEPENDENTES = 20
 const LIMITE_ALTAS_RENDAS = 600000
 
 // Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const SINAL_NEGATIVO = /[-−–—]/
 
 const NOMES_DOS_MODELOS = { simplificada: 'Simplificada', completa: 'Completa' }
 
@@ -25,7 +24,7 @@ const erroNoCampo = (campo, mensagem) => ({ erro: { campo, mensagem } })
 function lerValor(texto, campo, nome, { obrigatorio = false } = {}) {
   const numero = typeof texto === 'number'
   const bruto = numero ? String(texto) : String(texto ?? '')
-  if (numero ? texto < 0 : SINAL_NEGATIVO.test(bruto)) {
+  if (numero ? texto < 0 : NEGATIVE_SIGN_RE.test(bruto)) {
     return erroNoCampo(campo, `Confira ${nome}: o valor não pode ser negativo.`)
   }
   const valor = parseLocaleNumber(numero ? texto : bruto)
@@ -386,7 +385,7 @@ if (typeof document !== 'undefined') {
       const input = event.target
       if (input.getAttribute('inputmode') !== 'decimal') return
       // Com sinal negativo o texto fica como está, para a validação ver.
-      if (SINAL_NEGATIVO.test(input.value)) return
+      if (NEGATIVE_SIGN_RE.test(input.value)) return
       applyMoneyMask(input, { symbol: false })
     })
 
@@ -521,16 +520,7 @@ if (typeof document !== 'undefined') {
       empty.hidden = true
       result.style.display = 'block'
 
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     dependentes.addEventListener('input', syncInstrucao)

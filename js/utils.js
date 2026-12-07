@@ -160,30 +160,110 @@ function diffInCalendarDays(start, end) {
   return Math.round((toUTC(end) - toUTC(start)) / 86400000)
 }
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    formatCurrency,
-    formatNumber,
-    formatPercent,
-    pluralize,
-    setFitText,
-    parseLocaleNumber,
-    applyMoneyMask,
-    parseISODateLocal,
-    formatDateISOLocal,
-    diffInCalendarDays,
+const NEGATIVE_SIGN_RE = /[-−–—]/
+
+/**
+ * Lê uma taxa digitada em pt-BR ("10,99") ou com ponto decimal ("10.99").
+ * Devolve NaN para texto vazio ou que não é um número.
+ */
+function parseRate(texto) {
+  let limpo = String(texto ?? '').replace(/[%\s]/g, '')
+  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.')
+  return /^\d+(\.\d*)?$|^\.\d+$/.test(limpo) ? Number(limpo) : NaN
+}
+
+/** Taxa digitada que pode vir com sinal: vazio devolve `vazio`, o sinal fica. */
+function parseSignedRate(texto, vazio = NaN) {
+  const limpo = String(texto ?? '').trim()
+  if (limpo === '') return vazio
+  if (!NEGATIVE_SIGN_RE.test(limpo)) return parseRate(limpo)
+  return -parseRate(limpo.replace(NEGATIVE_SIGN_RE, ''))
+}
+
+/** Valor em reais digitado, preservando o sinal; vazio é zero. */
+function parseSignedMoney(texto) {
+  if (String(texto ?? '').trim() === '') return 0
+  const valor = parseLocaleNumber(texto)
+  return NEGATIVE_SIGN_RE.test(String(texto)) ? -Math.abs(valor) : valor
+}
+
+/**
+ * Em layout de uma coluna, rola até o resultado respeitando
+ * `prefers-reduced-motion`.
+ */
+function scrollToResult(element, { always = false, block = 'start' } = {}) {
+  if (!element || typeof element.scrollIntoView !== 'function') return
+  if (!always) {
+    const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
+    if (singleColumn === false) return
+  }
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  element.scrollIntoView({
+    behavior: reduce ? 'auto' : 'smooth',
+    block,
+  })
+}
+
+/**
+ * Exibe ou limpa erro de formulário, marca `aria-invalid` nos campos e
+ * abre `<details>` se o campo inválido estiver recolhido.
+ */
+function renderFormError(errorBox, fieldIds, error) {
+  if (errorBox) {
+    errorBox.textContent = error ? error.mensagem : ''
+    errorBox.hidden = !error
+  }
+  for (const id of fieldIds) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    const invalid = error?.campo === id
+    el.classList.toggle('error', invalid)
+    el.setAttribute('aria-invalid', String(invalid))
+  }
+  if (!error) return
+  const field = document.getElementById(error.campo)
+  if (!field) return
+  const details = field.closest?.('details')
+  if (details) details.open = true
+  field.focus?.()
+}
+
+/** Conecta máscara monetária sem símbolo a uma lista de IDs de inputs. */
+function bindMoneyMask(ids, { allowNegative = false } = {}) {
+  for (const id of ids) {
+    const input = document.getElementById(id)
+    if (!input) continue
+    input.addEventListener('input', () => {
+      if (allowNegative && NEGATIVE_SIGN_RE.test(input.value)) return
+      applyMoneyMask(input, { symbol: false })
+    })
   }
 }
 
+const utilsExports = {
+  formatCurrency,
+  formatNumber,
+  formatPercent,
+  pluralize,
+  setFitText,
+  parseLocaleNumber,
+  applyMoneyMask,
+  parseISODateLocal,
+  formatDateISOLocal,
+  diffInCalendarDays,
+  NEGATIVE_SIGN_RE,
+  parseRate,
+  parseSignedRate,
+  parseSignedMoney,
+  scrollToResult,
+  renderFormError,
+  bindMoneyMask,
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = utilsExports
+}
+
 if (typeof window !== 'undefined') {
-  window.formatCurrency = formatCurrency
-  window.formatNumber = formatNumber
-  window.formatPercent = formatPercent
-  window.pluralize = pluralize
-  window.setFitText = setFitText
-  window.parseLocaleNumber = parseLocaleNumber
-  window.applyMoneyMask = applyMoneyMask
-  window.parseISODateLocal = parseISODateLocal
-  window.formatDateISOLocal = formatDateISOLocal
-  window.diffInCalendarDays = diffInCalendarDays
+  Object.assign(window, utilsExports)
 }

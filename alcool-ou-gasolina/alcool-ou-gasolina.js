@@ -333,16 +333,7 @@ if (typeof document !== 'undefined') {
       result.hidden = false
 
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     form.addEventListener('reset', () => {

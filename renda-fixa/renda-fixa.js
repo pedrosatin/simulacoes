@@ -687,17 +687,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultado = calcularRendaFixa(dados, taxas)
     exibir(resultado, { ...dados, cdbPct: dados.cdbPct / 100 })
 
-    // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-    const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-    if (scroll && singleColumn !== false) {
-      const reduce = window.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches
-      resultsSection.scrollIntoView({
-        behavior: reduce ? 'auto' : 'smooth',
-        block: 'start',
-      })
-    }
+    if (scroll) scrollToResult(resultsSection)
   }
 
   form.addEventListener('submit', (event) => {

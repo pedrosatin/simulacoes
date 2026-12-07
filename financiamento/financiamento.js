@@ -8,45 +8,11 @@ const TAXA_MENSAL_MAXIMA = 0.15 // 15% ao mês: acima disso é erro de digitaç�
 const PRAZO_COM_RESUMO_ANUAL = 24 // acima deste prazo há o resumo por ano
 const TR_MENSAL_MAXIMA = 0.02 // 2% ao mês: acima disso é a TR anual ou engano
 
-// Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const SINAL_NEGATIVO = /[-\u2212\u2013\u2014]/
-
 const SISTEMAS = { sac: 'SAC', price: 'Price' }
 
-/**
- * Lê uma taxa digitada em pt-BR ("10,99") ou com ponto decimal ("10.99").
- * parseLocaleNumber trata o ponto como milhar e leria 10.99 como 1099.
- * Devolve NaN para texto vazio ou que não é um número.
- */
-function lerTaxa(texto) {
-  let limpo = String(texto ?? '').replace(/[%\s]/g, '')
-  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.')
-  return /^\d+(\.\d*)?$|^\.\d+$/.test(limpo) ? Number(limpo) : NaN
-}
-
-/** Valor em reais digitado, preservando o sinal para a validação. */
-function lerValor(texto) {
-  const valor = parseLocaleNumber(texto)
-  return SINAL_NEGATIVO.test(texto) ? -Math.abs(valor) : valor
-}
-
-/** TR presumida em % ao mês: vazio é zero e o sinal é preservado. */
-function lerTR(texto) {
-  const limpo = String(texto ?? '').trim()
-  if (limpo === '') return 0
-  if (!SINAL_NEGATIVO.test(limpo)) return lerTaxa(limpo)
-  return -lerTaxa(limpo.replace(SINAL_NEGATIVO, ''))
-}
-
-/**
- * Taxa em % para fração mensal. Ao ano, a taxa efetiva vira mensal por
- * capitalização composta e a nominal, dividida por 12.
- */
-function taxaMensalInformada(percentual, periodo, convencao = 'efetiva') {
-  const fracao = percentual / 100
-  if (periodo === 'mes') return fracao
-  return convencao === 'nominal' ? fracao / 12 : taxaMensalDeAnual(fracao)
-}
+const lerTaxa = parseRate
+const lerValor = parseSignedMoney
+const lerTR = (texto) => parseSignedRate(texto, 0)
 
 /** Primeiro problema da entrada, como { campo, mensagem }, ou null. */
 function validarEntrada({
@@ -398,13 +364,9 @@ if (typeof document !== 'undefined') {
       byId(id).textContent = text
     }
 
-    for (const id of ['assetValue', 'downPayment', 'insurance', 'adminFee']) {
-      byId(id).addEventListener('input', () => {
-        // Com sinal negativo o texto fica como está, para a validação ver.
-        if (SINAL_NEGATIVO.test(byId(id).value)) return
-        applyMoneyMask(byId(id), { symbol: false })
-      })
-    }
+    bindMoneyMask(['assetValue', 'downPayment', 'insurance', 'adminFee'], {
+      allowNegative: true,
+    })
 
     /** Convenção só vale para taxa anual; a prévia mostra as duas taxas. */
     function renderRate() {
@@ -444,20 +406,7 @@ if (typeof document !== 'undefined') {
       byId('trLast').hidden = false
     })
 
-    function showError(error) {
-      errorBox.textContent = error ? error.mensagem : ''
-      errorBox.hidden = !error
-      FIELDS.forEach((id) => {
-        const invalid = error?.campo === id
-        byId(id).classList.toggle('error', invalid)
-        byId(id).setAttribute('aria-invalid', String(invalid))
-      })
-      if (!error) return
-      const field = byId(error.campo)
-      const details = field.closest('details')
-      if (details) details.open = true
-      field.focus()
-    }
+    const showError = (error) => renderFormError(errorBox, FIELDS, error)
 
     function hideResults() {
       comparison = null
@@ -573,16 +522,7 @@ if (typeof document !== 'undefined') {
       renderTable()
 
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     tabs.forEach((tab) => {

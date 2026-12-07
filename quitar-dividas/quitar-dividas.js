@@ -9,30 +9,14 @@ const VALOR_MAXIMO = 100000000 // R$ 100 milhões: acima disso é engano
 const TAXA_MAXIMA = 50 // % ao mês: acima disso é a taxa anual ou engano
 const MESES_COM_TABELA_MENSAL = 24 // acima disso a tabela é por ano
 
-// Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const SINAL_NEGATIVO = /[-\u2212\u2013\u2014]/
-
 const NOMES = { avalanche: 'avalanche', 'bola-de-neve': 'bola de neve' }
 const PREFIXOS = { avalanche: 'avalanche', 'bola-de-neve': 'snowball' }
 
-/**
- * Lê uma taxa digitada em pt-BR ("1,8") ou com ponto decimal ("1.8"),
- * preservando o sinal. NaN para texto vazio ou que não é um número.
- */
-function lerTaxa(texto) {
-  let limpo = String(texto ?? '').replace(/[%\s]/g, '')
-  const negativo = SINAL_NEGATIVO.test(limpo.charAt(0))
-  if (negativo) limpo = limpo.slice(1)
-  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.')
-  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(limpo)) return NaN
-  return negativo ? -Number(limpo) : Number(limpo)
-}
+const lerTaxa = (texto) => parseSignedRate(texto)
 
 /** Valor em reais, preservando o sinal. NaN para campo sem dígitos. */
 function lerValor(texto) {
-  if (!/\d/.test(String(texto ?? ''))) return NaN
-  const valor = parseLocaleNumber(texto)
-  return SINAL_NEGATIVO.test(texto) ? -Math.abs(valor) : valor
+  return /\d/.test(String(texto ?? '')) ? parseSignedMoney(texto) : NaN
 }
 
 /** Linha em que nada foi digitado: fica fora da conta. */
@@ -382,7 +366,7 @@ if (typeof document !== 'undefined') {
 
     function maskMoney(input) {
       // Com sinal negativo o texto fica como está, para a validação ver.
-      if (SINAL_NEGATIVO.test(input.value)) return
+      if (NEGATIVE_SIGN_RE.test(input.value)) return
       applyMoneyMask(input, { symbol: false })
     }
 
@@ -554,16 +538,7 @@ if (typeof document !== 'undefined') {
       renderTimeline()
 
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     addButton.addEventListener('click', () => {

@@ -335,16 +335,7 @@ class JurosCompostosCalculadora {
       // Some com o texto de espera que ocupa o lugar do resultado
       const empty = el.parentElement?.querySelector('.result-empty')
       if (empty) empty.hidden = true
-      if (typeof el.scrollIntoView === 'function') {
-        // Sem rolagem animada para quem pediu menos movimento
-        const reduceMotion = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        el.scrollIntoView({
-          behavior: reduceMotion ? 'auto' : 'smooth',
-          block: 'nearest',
-        })
-      }
+      scrollToResult(el, { always: true, block: 'nearest' })
     }
   }
 

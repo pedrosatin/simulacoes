@@ -10,30 +10,8 @@ const TAXA_ANUAL_MAXIMA_PCT = ((1 + TAXA_MENSAL_MAXIMA) ** 12 - 1) * 100
 const IOF_DIARIA_MAXIMA = 0.1 // % ao dia
 const IOF_ADICIONAL_MAXIMO = 5 // %
 
-// Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const SINAL_NEGATIVO = /[-\u2212\u2013\u2014]/
-
-/**
- * Lê uma taxa digitada em pt-BR ("1,99") ou com ponto decimal ("1.99").
- * Devolve NaN para texto vazio, negativo ou que não é um número.
- */
-function lerTaxa(texto) {
-  let limpo = String(texto ?? '').replace(/[%\s]/g, '')
-  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.')
-  return /^\d+(\.\d*)?$|^\.\d+$/.test(limpo) ? Number(limpo) : NaN
-}
-
-/** Valor em reais digitado, preservando o sinal para a validação. */
-function lerValor(texto) {
-  const valor = parseLocaleNumber(texto)
-  return SINAL_NEGATIVO.test(texto) ? -Math.abs(valor) : valor
-}
-
-/** Taxa em % para fração mensal; ao ano, é tratada como efetiva. */
-function taxaMensalInformada(percentual, periodo) {
-  const fracao = percentual / 100
-  return periodo === 'ano' ? taxaMensalDeAnual(fracao) : fracao
-}
+const lerTaxa = parseRate
+const lerValor = parseSignedMoney
 
 /** Entrada da página no formato de simularEmprestimo (js/cet.js). */
 function montarEntrada(valor, proposta, aliquotas) {
@@ -371,7 +349,7 @@ if (typeof document !== 'undefined') {
     for (const input of form.querySelectorAll('[data-money]')) {
       input.addEventListener('input', () => {
         // Com sinal negativo o texto fica como está, para a validação ver.
-        if (SINAL_NEGATIVO.test(input.value)) return
+        if (NEGATIVE_SIGN_RE.test(input.value)) return
         applyMoneyMask(input, { symbol: false })
       })
     }
@@ -447,16 +425,7 @@ if (typeof document !== 'undefined') {
       result.hidden = false
 
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     compare.addEventListener('change', () => {
