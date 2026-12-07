@@ -33,6 +33,15 @@ Live site: https://pedrosatin.github.io/simulacoes/
 
 Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator; component behavior that needs JavaScript (the stepper) lives in `js/ui.js`; financial math (regressive income tax and IOF, monthly rates, poupança yield, calendar terms, present value net of tax, implied rate, SAC and Price tables with optional extra prepayments, total effective cost) and the Banco Central series lookups (latest rate and monthly history) live in `js/financeiro.js`; the debt payoff simulation lives in `js/dividas.js`; the prepay-or-invest comparison lives in `js/amortizar.js`. The FGTS rules (deposit rates, birthday-withdrawal bands, balance projection) live in `js/fgts.js`. The unemployment insurance rules and the yearly benefit table live in `js/seguro-desemprego.js`. The annual income tax tables, the annual reduction and the deduction limits live in `js/irpf.js`. The personal-credit IOF and the loan total effective cost live in `js/cet.js`. The Simples Nacional annexes, the MEI limits, the PLR table and the CLT versus PJ comparison live in `js/clt-pj.js`. Design tokens (light and dark themes, type, spacing, motion) live in `assets/tokens.css`, and `assets/global.css` holds the shared components and reads only the semantic tokens. The header shared across the home and the calculators is generated from a single source by `scripts/build-nav.js`. Reading a Portuguese sentence into form values ("6 mil", "R$ 6.000,00", "seis mil e quinhentos", "2 filhos", "sem filhos") lives in `js/frase.js`: it is rule-based, with no language model and no network, and each page lists its own keywords. It also reports where each value came from in the sentence, leaves out yearly values, and keeps out a benefit the person receives (a field marked `pago`) when the clause has a "tenho" or "recebo" and no "pago" or "descontado".
 
+## Tools for AI agents (WebMCP)
+
+The Salário Líquido page registers its calculations as [WebMCP](https://webmachinelearning.github.io/webmcp/) tools (`document.modelContext.registerTool`), so an AI agent running in the browser can call them and get structured JSON back instead of reading the screen:
+
+- `calcular_salario_liquido`: gross salary (plus dependents and optional payroll deductions) to net salary, with INSS and IRRF broken down.
+- `calcular_salario_bruto_necessario`: the reverse, the lowest gross salary that reaches a desired net.
+
+Both run the same code as the form, are marked read-only, and send nothing to a server. Registration lives in `js/webmcp.js`, and in browsers without WebMCP it does nothing. As of December 2026, Chrome exposes the API only behind `chrome://flags/#enable-webmcp-testing` or on origins registered in the origin trial; the Chrome DevTools can list and run the tools.
+
 ## Running locally
 
 ```bash
