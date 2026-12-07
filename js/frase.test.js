@@ -300,6 +300,13 @@ describe('lerFrase: origins', () => {
     expect(texto.slice(9, 14)).toBe('6 mil')
   })
 
+  it('keeps the conjunction in the source span before malformed digits', () => {
+    const texto = 'ganho mil e 1.2.3'
+    const { valores, origens } = lerFrase(texto, CAMPOS)
+    expect(valores.renda).toBe(1000)
+    expect(origens[0].numero).toEqual({ de: 6, ate: 11 })
+  })
+
   it('has no keyword for a value sent to the default field', () => {
     expect(lerFrase('6 mil, 2 filhos', CAMPOS).origens[1]).toEqual({
       campo: 'renda',

@@ -1,22 +1,18 @@
 // Amortizar o financiamento ou investir?
-
-// As tabelas com amortização extra, o CDI e o IR vêm de js/financeiro.js; a
-// comparação dos três caminhos, de js/amortizar.js; moeda e parse, de
-// js/utils.js. Os três são carregados antes deste arquivo.
+// Depende de js/utils.js, js/financeiro.js e js/amortizar.js (globais).
 
 const PRAZO_MAXIMO = 420
-const TAXA_MENSAL_MAXIMA = 0.15 // 15% ao mês: acima disso é erro de digitação
-const TR_MENSAL_MAXIMA = 0.02 // 2% ao mês: acima disso é a TR anual ou engano
-const VALOR_MAXIMO = 100_000_000 // R$ 100 milhões: acima disso é engano
-const CDI_MAXIMO = 100 // % ao ano, a mesma faixa do SGS
+const TAXA_MENSAL_MAXIMA = 0.15
+const TR_MENSAL_MAXIMA = 0.02
+const VALOR_MAXIMO = 100_000_000
+const CDI_MAXIMO = 100
 const PERCENTUAL_CDI_MAXIMO = 300
-const CDI_REFERENCIA = 13.65 // % a.a., se o Banco Central não responder
+const CDI_REFERENCIA = 13.65
 
-const lerTaxa = parseRate
-const lerTaxaComSinal = parseSignedRate
-const lerValor = parseSignedMoney
-
-/** Primeiro problema da entrada, como { campo, mensagem }, ou null. */
+/**
+ * Primeiro problema da entrada, como `{ campo, mensagem }`, ou `null`.
+ * @returns {ValidationError | null}
+ */
 function validarEntrada({
   saldo,
   taxa,
@@ -30,70 +26,76 @@ function validarEntrada({
   cdi,
   tr = 0,
 }) {
-  const erro = (campo, mensagem) => ({ campo, mensagem })
-  const negativo = [
-    ['balance', saldo, 'O saldo devedor não pode ser negativo.'],
-    ['rate', taxa, 'A taxa de juros não pode ser negativa.'],
-    ['term', prazo, 'O prazo não pode ser negativo.'],
-    ['oneOff', extraUnico, 'O valor único não pode ser negativo.'],
-    ['oneOffMonth', mesExtra, 'O mês do valor único não pode ser negativo.'],
-    ['monthly', extraMensal, 'O valor por mês não pode ser negativo.'],
-    ['cdiPercent', percentualCDI, 'A rentabilidade não pode ser negativa.'],
-    ['cdi', cdi, 'O CDI não pode ser negativo.'],
-    ['trRate', tr, 'A TR presumida não pode ser negativa.'],
-  ].find(([, valor]) => valor < 0)
-  if (negativo) return erro(negativo[0], negativo[2])
-
-  if (!(saldo > 0)) return erro('balance', 'Informe o saldo devedor.')
-  if (saldo > VALOR_MAXIMO) {
-    return erro('balance', 'Saldo acima de R$ 100 milhões. Confira o número.')
-  }
-  if (!(taxa >= 0)) {
-    return erro('rate', 'Informe a taxa de juros (use 0 se não houver).')
-  }
-  if (taxaMensalInformada(taxa, periodo, convencao) > TAXA_MENSAL_MAXIMA) {
-    return erro(
+  return primeiraFalha([
+    [saldo < 0, 'balance', 'O saldo devedor não pode ser negativo.'],
+    [taxa < 0, 'rate', 'A taxa de juros não pode ser negativa.'],
+    [prazo < 0, 'term', 'O prazo não pode ser negativo.'],
+    [extraUnico < 0, 'oneOff', 'O valor único não pode ser negativo.'],
+    [
+      mesExtra < 0,
+      'oneOffMonth',
+      'O mês do valor único não pode ser negativo.',
+    ],
+    [extraMensal < 0, 'monthly', 'O valor por mês não pode ser negativo.'],
+    [percentualCDI < 0, 'cdiPercent', 'A rentabilidade não pode ser negativa.'],
+    [cdi < 0, 'cdi', 'O CDI não pode ser negativo.'],
+    [tr < 0, 'trRate', 'A TR presumida não pode ser negativa.'],
+    [!(saldo > 0), 'balance', 'Informe o saldo devedor.'],
+    [
+      saldo > VALOR_MAXIMO,
+      'balance',
+      'Saldo acima de R$ 100 milhões. Confira o número.',
+    ],
+    [!(taxa >= 0), 'rate', 'Informe a taxa de juros (use 0 se não houver).'],
+    [
+      taxaMensalInformada(taxa, periodo, convencao) > TAXA_MENSAL_MAXIMA,
       'rate',
       'Taxa acima de 15% ao mês. Confira o número e se ela é ao mês ou ao ano.',
-    )
-  }
-  if (!(Number.isInteger(prazo) && prazo >= 1 && prazo <= PRAZO_MAXIMO)) {
-    return erro(
+    ],
+    [
+      !(Number.isInteger(prazo) && prazo >= 1 && prazo <= PRAZO_MAXIMO),
       'term',
       `Informe o prazo restante em meses, de 1 a ${PRAZO_MAXIMO}.`,
-    )
-  }
-  for (const [campo, valor] of [
-    ['oneOff', extraUnico],
-    ['monthly', extraMensal],
-  ]) {
-    if (!Number.isFinite(valor)) return erro(campo, 'Confira o valor.')
-    if (valor > VALOR_MAXIMO) {
-      return erro(campo, 'Valor acima de R$ 100 milhões. Confira o número.')
-    }
-  }
-  if (!(extraUnico > 0 || extraMensal > 0)) {
-    return erro('oneOff', 'Informe o valor único, o valor por mês ou os dois.')
-  }
-  if (
-    extraUnico > 0 &&
-    !(Number.isInteger(mesExtra) && mesExtra >= 1 && mesExtra <= prazo)
-  ) {
-    return erro('oneOffMonth', `Informe o mês do valor único, de 1 a ${prazo}.`)
-  }
-  if (!(percentualCDI > 0 && percentualCDI <= PERCENTUAL_CDI_MAXIMO)) {
-    return erro(
+    ],
+    [!Number.isFinite(extraUnico), 'oneOff', 'Confira o valor.'],
+    [
+      extraUnico > VALOR_MAXIMO,
+      'oneOff',
+      'Valor acima de R$ 100 milhões. Confira o número.',
+    ],
+    [!Number.isFinite(extraMensal), 'monthly', 'Confira o valor.'],
+    [
+      extraMensal > VALOR_MAXIMO,
+      'monthly',
+      'Valor acima de R$ 100 milhões. Confira o número.',
+    ],
+    [
+      !(extraUnico > 0 || extraMensal > 0),
+      'oneOff',
+      'Informe o valor único, o valor por mês ou os dois.',
+    ],
+    [
+      extraUnico > 0 &&
+        !(Number.isInteger(mesExtra) && mesExtra >= 1 && mesExtra <= prazo),
+      'oneOffMonth',
+      `Informe o mês do valor único, de 1 a ${prazo}.`,
+    ],
+    [
+      !(percentualCDI > 0 && percentualCDI <= PERCENTUAL_CDI_MAXIMO),
       'cdiPercent',
       `Informe a rentabilidade, acima de 0 e até ${PERCENTUAL_CDI_MAXIMO}% do CDI.`,
-    )
-  }
-  if (!(cdi > 0 && cdi <= CDI_MAXIMO)) {
-    return erro('cdi', `Informe o CDI ao ano, acima de 0 e até ${CDI_MAXIMO}%.`)
-  }
-  if (!(tr / 100 <= TR_MENSAL_MAXIMA)) {
-    return erro('trRate', 'Informe a TR presumida ao mês, de 0 a 2%.')
-  }
-  return null
+    ],
+    [
+      !(cdi > 0 && cdi <= CDI_MAXIMO),
+      'cdi',
+      `Informe o CDI ao ano, acima de 0 e até ${CDI_MAXIMO}%.`,
+    ],
+    [
+      !(tr / 100 <= TR_MENSAL_MAXIMA),
+      'trRate',
+      'Informe a TR presumida ao mês, de 0 a 2%.',
+    ],
+  ])
 }
 
 /** Os três caminhos para uma entrada já validada. */
@@ -124,19 +126,15 @@ function calcular(dados, dataBase = new Date()) {
   }
 }
 
-/** Nome do caminho começando em minúscula, para o meio da frase. */
-function minuscula(texto) {
-  return texto.charAt(0).toLowerCase() + texto.slice(1)
-}
+const minuscula = (texto) => texto.charAt(0).toLowerCase() + texto.slice(1)
 
 /** A manchete: quem vence e por quanto, contra o segundo colocado. */
 function manchete({ ranking, diferenca }) {
   const [primeiro, segundo, terceiro] = ranking
-  if (!(diferenca > 0) && terceiro.patrimonio === primeiro.patrimonio) {
-    return 'Os três caminhos empatam'
-  }
   if (!(diferenca > 0)) {
-    return `${primeiro.nome} e ${minuscula(segundo.nome)} empatam`
+    return terceiro.patrimonio === primeiro.patrimonio
+      ? 'Os três caminhos empatam'
+      : `${primeiro.nome} e ${minuscula(segundo.nome)} empatam`
   }
   return `${primeiro.nome} deixa ${formatCurrency(diferenca)} a mais que ${minuscula(segundo.nome)}`
 }
@@ -150,10 +148,7 @@ function descreverPrazo(prazoFinal, horizonte) {
   }
 }
 
-/** "0,9489% a.m." */
-function formatarTaxaMensal(fracao) {
-  return `${formatPercent(fracao * 100, 4)} a.m.`
-}
+const formatarTaxaMensal = (fracao) => `${formatPercent(fracao * 100, 4)} a.m.`
 
 function contextoComparacao(r, dados) {
   const extras = [
@@ -377,7 +372,7 @@ function amortizarWebMCPTools({
 }
 
 if (typeof document !== 'undefined') {
-  document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener('DOMContentLoaded', () => {
     const byId = (id) => document.getElementById(id)
     const form = byId('payoffForm')
     if (!form) return
@@ -397,19 +392,17 @@ if (typeof document !== 'undefined') {
       'trRate',
     ]
     let cdiEditado = false
-
     const setText = (id, text) => {
       byId(id).textContent = text
     }
 
     bindMoneyMask(['balance', 'oneOff', 'monthly'], { allowNegative: true })
 
-    /** Convenção só vale para taxa anual; a prévia mostra a taxa do mês. */
     function renderRate() {
       const periodo = byId('ratePeriod').value
       byId('conventionField').hidden = periodo !== 'ano'
       const mensal = taxaMensalInformada(
-        lerTaxa(byId('rate').value),
+        parseRate(byId('rate').value),
         periodo,
         byId('rateConvention').value,
       )
@@ -445,21 +438,19 @@ if (typeof document !== 'undefined') {
           ? 'referência, sem resposta do Banco Central'
           : `em ${cdi.data}, Banco Central`,
       )
-      // "Limpar" volta a este CDI, e não ao valor de referência do HTML.
       byId('cdi').defaultValue = formatNumber(cdi.valor, 2)
       if (!cdiEditado) byId('cdi').value = formatNumber(cdi.valor, 2)
     })
 
     const showError = (error) => renderFormError(errorBox, FIELDS, error)
-
-    function hideResults() {
+    const hideResults = () => {
       result.style.display = 'none'
       empty.hidden = false
     }
 
     function displayResults(r, dados) {
       // Na tabela de três colunas os valores vão sem o R$ (a legenda avisa).
-      const cell = (valor) => formatNumber(valor, 2)
+      const fmtCell = (valor) => formatNumber(valor, 2)
       setText('headline', manchete(r))
 
       const comTR = dados.tr > 0
@@ -467,9 +458,7 @@ if (typeof document !== 'undefined') {
       byId('trSavedRow').hidden = !comTR
       setText('horizonNote', `no mês ${r.horizonte}`)
       setText('savedNote', 'contra manter o contrato')
-
-      const comExtraAntesDoFim = r.ranking.some((c) => c.parcelaDepois !== null)
-      byId('afterRow').hidden = !comExtraAntesDoFim
+      byId('afterRow').hidden = !r.ranking.some((c) => c.parcelaDepois !== null)
 
       for (const caminho of CAMINHOS) {
         const c = r.caminhos[caminho]
@@ -478,20 +467,20 @@ if (typeof document !== 'undefined') {
         setText(`${caminho}TermNote`, prazo.antes)
         setText(
           `${caminho}After`,
-          c.parcelaDepois === null ? 'quitado' : cell(c.parcelaDepois),
+          c.parcelaDepois === null ? 'quitado' : fmtCell(c.parcelaDepois),
         )
-        setText(`${caminho}Last`, cell(c.ultimaParcela))
-        setText(`${caminho}Interest`, cell(c.jurosPagos))
-        setText(`${caminho}Saved`, cell(c.jurosEconomizados))
-        setText(`${caminho}TrSaved`, cell(c.correcaoEconomizada))
-        setText(`${caminho}Invested`, cell(c.aplicacao.aportado))
-        setText(`${caminho}Tax`, cell(c.aplicacao.ir + c.aplicacao.iof))
-        setText(`${caminho}Wealth`, cell(c.patrimonio))
+        setText(`${caminho}Last`, fmtCell(c.ultimaParcela))
+        setText(`${caminho}Interest`, fmtCell(c.jurosPagos))
+        setText(`${caminho}Saved`, fmtCell(c.jurosEconomizados))
+        setText(`${caminho}TrSaved`, fmtCell(c.correcaoEconomizada))
+        setText(`${caminho}Invested`, fmtCell(c.aplicacao.aportado))
+        setText(`${caminho}Tax`, fmtCell(c.aplicacao.ir + c.aplicacao.iof))
+        setText(`${caminho}Wealth`, fmtCell(c.patrimonio))
       }
-      result.querySelectorAll('[data-path]').forEach((cell) => {
-        cell.classList.toggle(
+      result.querySelectorAll('[data-path]').forEach((el) => {
+        el.classList.toggle(
           'is-best',
-          r.diferenca > 0 && cell.dataset.path === r.vencedor,
+          r.diferenca > 0 && el.dataset.path === r.vencedor,
         )
       })
 
@@ -505,7 +494,6 @@ if (typeof document !== 'undefined') {
     form.addEventListener('reset', () => {
       showError(null)
       hideResults()
-      // O evento vem antes de os campos voltarem ao padrão (taxa anual).
       byId('conventionField').hidden = false
       byId('ratePreview').hidden = true
       setText('ratePreview', '')
@@ -515,21 +503,20 @@ if (typeof document !== 'undefined') {
     form.addEventListener('submit', (event) => {
       event.preventDefault()
       const dados = {
-        saldo: lerValor(byId('balance').value) || NaN,
-        taxa: lerTaxaComSinal(byId('rate').value),
+        saldo: parseSignedMoney(byId('balance').value) || NaN,
+        taxa: parseSignedRate(byId('rate').value),
         periodo: byId('ratePeriod').value,
         convencao: byId('rateConvention').value,
         prazo: Number(byId('term').value || NaN),
         sistema: byId('system').value,
-        extraUnico: lerValor(byId('oneOff').value),
+        extraUnico: parseSignedMoney(byId('oneOff').value),
         mesExtra: Number(byId('oneOffMonth').value || NaN),
-        extraMensal: lerValor(byId('monthly').value),
-        percentualCDI: lerTaxaComSinal(byId('cdiPercent').value),
-        cdi: lerTaxaComSinal(byId('cdi').value),
+        extraMensal: parseSignedMoney(byId('monthly').value),
+        percentualCDI: parseSignedRate(byId('cdiPercent').value),
+        cdi: parseSignedRate(byId('cdi').value),
         isento: byId('exempt').checked,
-        tr: lerTaxaComSinal(byId('trRate').value, 0),
+        tr: parseSignedRate(byId('trRate').value, 0),
       }
-
       const error = validarEntrada(dados)
       showError(error)
       if (error) {
@@ -541,14 +528,13 @@ if (typeof document !== 'undefined') {
   })
 }
 
-// Exportar para testes (apenas se estiver em ambiente Node.js)
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PRAZO_MAXIMO,
     VALOR_MAXIMO,
-    lerTaxa,
-    lerTaxaComSinal,
-    lerValor,
+    lerTaxa: parseRate,
+    lerTaxaComSinal: parseSignedRate,
+    lerValor: parseSignedMoney,
     taxaMensalInformada,
     validarEntrada,
     calcular,

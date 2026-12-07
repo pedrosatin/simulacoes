@@ -350,9 +350,9 @@ function irpfWebMCPTools() {
             completa: {
               ...formatarModelo(completa),
               itens: Object.fromEntries(
-                Object.entries(completa.itens).map(([item, valor]) => [
+                Object.entries(completa.itens).map(([item, quantia]) => [
                   item,
-                  asShown(valor),
+                  asShown(quantia),
                 ]),
               ),
             },

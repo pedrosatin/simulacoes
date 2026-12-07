@@ -420,13 +420,13 @@ it.each([
       })
       const { cdi_anual_pct: _cdi, tr_mensal_pct: _tr, ...semTaxas } = entrada
       expect(await executar(registrada, semTaxas)).toMatchObject(esperado)
-      expect(page.fetch.mock.calls.map(([url]) => url).sort()).toEqual(
+      expect(page.fetch.mock.calls.map(([url]) => url).toSorted()).toEqual(
         series
           .map(
             (id) =>
               `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${id}/dados/ultimos/1?formato=json`,
           )
-          .sort(),
+          .toSorted(),
       )
       expect(doc.getElementById(campo).value).toBe('')
       expect(doc.getElementById(painel).style.display).toBe('none')

@@ -58,8 +58,8 @@ function escolherAlvo(abertas, estrategia) {
     estrategia === 'avalanche'
       ? (a, b) => b.juros - a.juros || a.saldoInicial - b.saldoInicial
       : (a, b) => a.saldoInicial - b.saldoInicial || b.juros - a.juros
-  // sort é estável: no empate total fica a ordem da lista.
-  return [...abertas].sort(comparar)[0]
+  // toSorted é estável: no empate total fica a ordem da lista.
+  return abertas.toSorted(comparar)[0]
 }
 
 /**
@@ -120,20 +120,21 @@ function simularQuitacao(
 
     const pagar = (conta, valor) => {
       const pagamento = Math.min(valor, conta.saldo)
-      if (pagamento <= 0) return
+      if (pagamento <= 0) return 0
       conta.saldo -= pagamento
       conta.totalPago += pagamento
-      disponivel -= pagamento
       pagoNoMes += pagamento
-      if (conta.saldo > 0) return
-      quitadas.push(conta.nome)
-      ordem.push({
-        indice: conta.indice,
-        nome: conta.nome,
-        mes,
-        juros: emReais(conta.totalJuros),
-        pago: emReais(conta.totalPago),
-      })
+      if (!(conta.saldo > 0)) {
+        quitadas.push(conta.nome)
+        ordem.push({
+          indice: conta.indice,
+          nome: conta.nome,
+          mes,
+          juros: emReais(conta.totalJuros),
+          pago: emReais(conta.totalPago),
+        })
+      }
+      return pagamento
     }
 
     for (const conta of abertas) {
@@ -143,12 +144,12 @@ function simularQuitacao(
       conta.totalJuros += juros
       jurosNoMes += juros
     }
-    for (const conta of abertas) pagar(conta, conta.minimo)
+    for (const conta of abertas) disponivel -= pagar(conta, conta.minimo)
 
     let restantes = abertas.filter((conta) => conta.saldo > 0)
     while (disponivel > 0 && restantes.length > 0) {
       if (!alvo || alvo.saldo === 0) alvo = escolherAlvo(restantes, estrategia)
-      pagar(alvo, disponivel)
+      disponivel -= pagar(alvo, disponivel)
       restantes = restantes.filter((conta) => conta.saldo > 0)
     }
     abertas = restantes

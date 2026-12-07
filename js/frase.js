@@ -217,7 +217,7 @@ function prepararCampos(campos) {
     .flatMap((campo) =>
       campo.palavras.map((palavra) => ({ campo, partes: palavra.split(' ') })),
     )
-    .sort((a, b) => b.partes.length - a.partes.length)
+    .toSorted((a, b) => b.partes.length - a.partes.length)
 }
 
 const casaAlguma = (token, partes) =>
@@ -260,98 +260,133 @@ function proximoNumeroEhDeOutroCampo(toks, inicio, chaves, campoAnterior) {
 }
 
 /**
+ * @typedef {{ kind: 'algarismo', valor: number }
+ *   | { kind: 'extenso', valor: number }
+ *   | { kind: 'multiplicador', fator: number }
+ *   | { kind: 'outro' }} TokenNumerico
+ */
+
+/** @returns {TokenNumerico} */
+function classificarTokenNumerico(token) {
+  if (!token) return { kind: 'outro' }
+  if (ehAlgarismo(token)) {
+    return { kind: 'algarismo', valor: lerAlgarismos(token) }
+  }
+  if (ehNumeroPorExtenso(token)) {
+    return { kind: 'extenso', valor: PALAVRAS_NUMERO[token] }
+  }
+  if (token in MULTIPLICADORES) {
+    return { kind: 'multiplicador', fator: MULTIPLICADORES[token] }
+  }
+  return { kind: 'outro' }
+}
+
+function ehAnual(toks, inicio) {
+  let k = inicio
+  while (MOEDA.has(toks[k])) k++
+  return (
+    toks[k] === 'anual' ||
+    toks[k] === 'anuais' ||
+    (['por', 'ao', 'no'].includes(toks[k]) && toks[k + 1] === 'ano')
+  )
+}
+
+function podeSomarValor(estado, item, toks, indice, chaves, campoAnterior) {
+  if (item.kind !== 'algarismo' && item.kind !== 'extenso') return false
+  if (estado.anterior === null) return true
+  if (item.valor >= 1000) return false
+  if (proximoNumeroEhDeOutroCampo(toks, indice, chaves, campoAnterior)) {
+    return false
+  }
+  if (estado.anterior === 'multiplicador') return true
+  return (
+    estado.anterior === 'extenso' &&
+    item.kind === 'extenso' &&
+    estado.ultimoValor >= 20 &&
+    item.valor < estado.ultimoValor
+  )
+}
+
+function avancarNumero(estado, toks, j, chaves, campoAnterior) {
+  const token = toks[j]
+  const item = classificarTokenNumerico(token)
+  if (item.kind === 'algarismo' || item.kind === 'extenso') {
+    if (
+      Number.isNaN(item.valor) ||
+      !podeSomarValor(estado, item, toks, j, chaves, campoAnterior)
+    ) {
+      return false
+    }
+    estado.grupo += item.valor
+    estado.ultimoValor = item.valor
+    estado.anterior = item.kind
+    return true
+  }
+  if (
+    item.kind === 'multiplicador' &&
+    estado.anterior !== 'multiplicador' &&
+    (estado.anterior !== null || token === 'mil')
+  ) {
+    estado.total += (estado.anterior === null ? 1 : estado.grupo) * item.fator
+    estado.grupo = 0
+    estado.usouMultiplicador = true
+    estado.anterior = 'multiplicador'
+    return true
+  }
+  return (
+    token === 'e' &&
+    estado.anterior !== null &&
+    estado.anterior !== 'algarismo' &&
+    podeSomarValor(
+      estado,
+      classificarTokenNumerico(toks[j + 1]),
+      toks,
+      j + 1,
+      chaves,
+      campoAnterior,
+    )
+  )
+}
+
+/**
  * Lê o número que começa no token i. Devolve o valor, o primeiro token
  * depois dele e se ele é uma contagem possível (inteiro, sem "mil").
  * null quando o token i não começa um número.
  */
 function lerNumero(toks, i, chaves, campoAnterior = null) {
   const primeiro = toks[i]
-  if (!ehAlgarismo(primeiro) && !ehNumeroPorExtenso(primeiro)) {
-    if (primeiro !== 'mil') return null
+  const inicio = classificarTokenNumerico(primeiro)
+  if (
+    inicio.kind === 'outro' ||
+    (inicio.kind === 'multiplicador' && primeiro !== 'mil')
+  ) {
+    return null
   }
 
-  let total = 0
-  let grupo = 0 // parte ainda sem multiplicador: "quinhentos" em "6 mil e quinhentos"
-  let usouMultiplicador = false
-  let anterior = null // 'algarismo' | 'extenso' | 'multiplicador'
-  let ultimoValor = 0
+  const estado = {
+    total: 0,
+    grupo: 0,
+    usouMultiplicador: false,
+    anterior: null,
+    ultimoValor: 0,
+  }
   let j = i
-
-  const podeSomar = (indice, valor) => {
-    if (anterior === null) return true
-    if (valor >= 1000) return false
-    // Depois de "mil": "6 mil 500", "seis mil quinhentos".
-    if (anterior === 'multiplicador') {
-      return !proximoNumeroEhDeOutroCampo(toks, indice, chaves, campoAnterior)
-    }
-    // Por extenso: "vinte e cinco", "cento e vinte", "duzentos e cinquenta".
-    return (
-      anterior === 'extenso' &&
-      ehNumeroPorExtenso(toks[indice]) &&
-      ultimoValor >= 20 &&
-      valor < ultimoValor &&
-      !proximoNumeroEhDeOutroCampo(toks, indice, chaves, campoAnterior)
-    )
+  while (
+    j < toks.length &&
+    avancarNumero(estado, toks, j, chaves, campoAnterior)
+  ) {
+    j++
   }
 
-  while (j < toks.length) {
-    const token = toks[j]
-    if (ehAlgarismo(token) || ehNumeroPorExtenso(token)) {
-      const valor = ehAlgarismo(token)
-        ? lerAlgarismos(token)
-        : PALAVRAS_NUMERO[token]
-      if (Number.isNaN(valor) || !podeSomar(j, valor)) break
-      grupo += valor
-      ultimoValor = valor
-      anterior = ehAlgarismo(token) ? 'algarismo' : 'extenso'
-      j++
-    } else if (
-      token in MULTIPLICADORES &&
-      (anterior !== null || token === 'mil')
-    ) {
-      if (anterior === 'multiplicador') break
-      grupo = (anterior === null ? 1 : grupo) * MULTIPLICADORES[token]
-      total += grupo
-      grupo = 0
-      usouMultiplicador = true
-      anterior = 'multiplicador'
-      j++
-    } else if (
-      token === 'e' &&
-      anterior !== null &&
-      anterior !== 'algarismo' &&
-      j + 1 < toks.length &&
-      (ehAlgarismo(toks[j + 1]) || ehNumeroPorExtenso(toks[j + 1])) &&
-      podeSomar(
-        j + 1,
-        ehAlgarismo(toks[j + 1])
-          ? lerAlgarismos(toks[j + 1])
-          : PALAVRAS_NUMERO[toks[j + 1]],
-      )
-    ) {
-      j++
-    } else {
-      break
-    }
-  }
-
-  if (anterior === null) return null
-  const valor = Math.round((total + grupo) * 100) / 100
-  const percentual =
-    toks[j] === '%' || (toks[j] === 'por' && toks[j + 1] === 'cento')
-  // "72 mil por ano", "72 mil reais ao ano", "72 mil anuais": não é mensal.
-  let k = j
-  while (MOEDA.has(toks[k])) k++
-  const anual =
-    toks[k] === 'anual' ||
-    toks[k] === 'anuais' ||
-    (['por', 'ao', 'no'].includes(toks[k]) && toks[k + 1] === 'ano')
+  if (estado.anterior === null) return null
+  const valor = Math.round((estado.total + estado.grupo) * 100) / 100
   return {
     valor,
     fim: j,
-    contagem: !usouMultiplicador && Number.isInteger(valor),
-    percentual,
-    anual,
+    contagem: !estado.usouMultiplicador && Number.isInteger(valor),
+    percentual:
+      toks[j] === '%' || (toks[j] === 'por' && toks[j + 1] === 'cento'),
+    anual: ehAnual(toks, j),
     prazo: PRAZOS.has(toks[j]),
     // "um" e "uma" sozinhos podem ser artigo: "ganho um salário de 6 mil".
     artigo: j === i + 1 && (primeiro === 'um' || primeiro === 'uma'),

@@ -222,7 +222,11 @@ describe('Quitar dívidas', () => {
 
   it('aceita dez dívidas no teto de saldo e juros', async () => {
     const saida = await executar(dividas, {
-      dividas: Array(10).fill({ saldo: 100000000, juros: 50, minimo: 0 }),
+      dividas: Array.from({ length: 10 }, () => ({
+        saldo: 100000000,
+        juros: 50,
+        minimo: 0,
+      })),
       orcamento: 0.01,
     })
     expect(saida.avalanche).toMatchObject({

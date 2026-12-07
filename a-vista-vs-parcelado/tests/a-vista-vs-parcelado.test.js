@@ -330,7 +330,9 @@ describe('FinancialCalculator', () => {
       for (let k = 1; k <= 12; k++) {
         gross += 100 / Math.pow(1 + i, k)
         // 31..151 dias: 22,5%; 182..335 dias: 20%; 365 dias: 17,5%
-        const ir = k <= 5 ? 0.225 : k <= 11 ? 0.2 : 0.175
+        let ir = 0.175
+        if (k <= 5) ir = 0.225
+        else if (k <= 11) ir = 0.2
         net += 100 / (1 + (Math.pow(1 + i, k) - 1) * (1 - ir))
       }
 
