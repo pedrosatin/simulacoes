@@ -151,12 +151,24 @@ function validateToolSchema(schema, value, path = '$') {
     }
   }
   if (type === 'object') return validateToolObject(schema, value, path)
-  if (type === 'array' && schema.items) {
-    return value.map((item, index) =>
-      validateToolSchema(schema.items, item, `${path}[${index}]`),
-    )
+  if (type === 'array') {
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) {
+      throw new RangeError(
+        `${path} aceita até ${schema.maxItems} itens (maxItems).`,
+      )
+    }
+    if (schema.items) {
+      return value.map((item, index) =>
+        validateToolSchema(schema.items, item, `${path}[${index}]`),
+      )
+    }
   }
   return value
+}
+
+/** Objeto fechado, com todos os campos obrigatórios por padrão. */
+function toolObjectSchema(properties, required = Object.keys(properties)) {
+  return { type: 'object', properties, required, additionalProperties: false }
 }
 
 /** Aplica o inputSchema antes de chamar o cálculo da ferramenta. */
@@ -181,6 +193,7 @@ if (typeof module !== 'undefined' && module.exports) {
     registerWebMCPTools,
     toolInput,
     validateToolSchema,
+    toolObjectSchema,
     defineWebMCPTool,
     asShown,
   }
@@ -190,6 +203,7 @@ if (typeof window !== 'undefined') {
   window.registerWebMCPTools = registerWebMCPTools
   window.toolInput = toolInput
   window.validateToolSchema = validateToolSchema
+  window.toolObjectSchema = toolObjectSchema
   window.defineWebMCPTool = defineWebMCPTool
   window.asShown = asShown
 }

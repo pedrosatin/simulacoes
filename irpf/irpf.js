@@ -212,6 +212,158 @@ function linhasDosLimites() {
   ]
 }
 
+function irpfWebMCPTools() {
+  const dinheiro = { type: 'number' }
+  const valor = {
+    ...dinheiro,
+    minimum: 0,
+    maximum: VALOR_MAXIMO_IRPF,
+    description: 'Em reais no ano.',
+  }
+  const texto = { type: 'string' }
+  const booleano = { type: 'boolean' }
+  const apuracao = {
+    rendimentos: dinheiro,
+    deducoes: dinheiro,
+    base: dinheiro,
+    imposto_tabela: dinheiro,
+    redutor: dinheiro,
+    imposto_devido: dinheiro,
+    saldo: {
+      ...dinheiro,
+      description: 'Positivo = restituição. Negativo = imposto a pagar.',
+    },
+  }
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_irpf',
+      title: 'Comparar declarações do IRPF',
+      description:
+        'Compara a declaração completa e a simplificada de 2027, ano-calendário 2026. Calcula o imposto devido e o saldo a pagar ou restituir em reais.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          rendimentos: {
+            ...valor,
+            exclusiveMinimum: 0,
+            description: 'Rendimentos tributáveis em reais no ano.',
+          },
+          previdencia_oficial: valor,
+          irrf: valor,
+          dependentes: {
+            type: 'integer',
+            minimum: 0,
+            maximum: MAXIMO_DEPENDENTES,
+            default: 0,
+          },
+          despesas_medicas: valor,
+          instrucao: {
+            type: 'array',
+            items: valor,
+            maxItems: MAXIMO_DEPENDENTES + 1,
+            description:
+              'Despesa de instrução do titular, seguida da de cada dependente, em reais no ano. Use zero para uma pessoa sem despesa. A lista pode ter até 1 + dependentes itens.',
+          },
+          pensao_alimenticia: valor,
+          pgbl: valor,
+          aposentado_ou_pensionista: {
+            ...booleano,
+            default: false,
+            description:
+              'Recebe aposentadoria ou pensão do INSS ou de regime próprio.',
+          },
+        },
+        ['rendimentos'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          aviso: texto,
+          resultado: toolObjectSchema({
+            recomendado: { type: 'string', enum: ['simplificada', 'completa'] },
+            empate: booleano,
+            economia: dinheiro,
+            irrf: dinheiro,
+            saldo: apuracao.saldo,
+            simplificada: toolObjectSchema({
+              ...apuracao,
+              desconto_no_limite: booleano,
+            }),
+            completa: toolObjectSchema({
+              ...apuracao,
+              itens: toolObjectSchema({
+                previdencia: dinheiro,
+                dependentes: dinheiro,
+                medicas: dinheiro,
+                instrucao: dinheiro,
+                pensao: dinheiro,
+                pgbl: dinheiro,
+              }),
+            }),
+            avisos: { type: 'array', items: texto },
+          }),
+        },
+        [],
+      ),
+      execute(input) {
+        const { dependentes = 0, instrucao = [] } = input
+        if (instrucao.length > dependentes + 1) {
+          return {
+            aviso:
+              'Informe uma despesa de instrução por pessoa, começando pelo titular e seguida pelos dependentes informados.',
+          }
+        }
+        const s = simularIRPF({
+          rendimentos: input.rendimentos,
+          previdencia: input.previdencia_oficial,
+          irrf: input.irrf,
+          dependentes,
+          medicas: input.despesas_medicas,
+          instrucao,
+          pensao: input.pensao_alimenticia,
+          pgbl: input.pgbl,
+          aposentado: input.aposentado_ou_pensionista,
+        })
+        if (s.erro) return { aviso: s.erro.mensagem }
+
+        const formatarModelo = (modelo) => ({
+          rendimentos: asShown(modelo.rendimentos),
+          deducoes: asShown(modelo.deducoes),
+          base: asShown(modelo.base),
+          imposto_tabela: asShown(modelo.impostoTabela),
+          redutor: asShown(modelo.redutor),
+          imposto_devido: asShown(modelo.impostoDevido),
+          saldo: asShown(modelo.saldo),
+        })
+        const { completa, simplificada } = s
+        return {
+          resultado: {
+            recomendado: s.recomendado,
+            empate: s.empate,
+            economia: asShown(s.economia),
+            irrf: asShown(s.irrf),
+            saldo: asShown(s.saldo),
+            simplificada: {
+              ...formatarModelo(simplificada),
+              desconto_no_limite: simplificada.descontoNoLimite,
+            },
+            completa: {
+              ...formatarModelo(completa),
+              itens: Object.fromEntries(
+                Object.entries(completa.itens).map(([item, valor]) => [
+                  item,
+                  asShown(valor),
+                ]),
+              ),
+            },
+            avisos: s.avisos,
+          },
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
@@ -434,11 +586,15 @@ if (typeof document !== 'undefined') {
 
     if (typeof initSteppers === 'function') initSteppers(form)
     syncInstrucao()
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(irpfWebMCPTools())
+    }
   })
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    irpfWebMCPTools,
     simularIRPF,
     formatarSaldo,
     manchete,

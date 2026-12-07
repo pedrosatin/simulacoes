@@ -235,6 +235,233 @@ function mesDeHoje() {
   return { mes: hoje.getMonth() + 1, ano: hoje.getFullYear() }
 }
 
+function buscarTRFGTS() {
+  return fetchSerieBCB(SERIES_BCB.TR, {
+    fallback: 0,
+    faixa: { min: -0.001, max: FGTS_TR_MAXIMA },
+  })
+}
+
+const FGTS_TR_FALLBACK =
+  'API do Banco Central indisponível: a conta usa TR zero'
+
+function fgtsWebMCPTools(hoje = mesDeHoje(), buscarTR = buscarTRFGTS) {
+  const valor = { type: 'number', minimum: 0, maximum: FGTS_VALOR_MAXIMO }
+  const dinheiro = { type: 'number' }
+  const texto = { type: 'string' }
+  const mes = { type: 'integer', minimum: 1, maximum: 12 }
+  const ano = { type: 'integer' }
+  const modalidade = toolObjectSchema({
+    saldo: dinheiro,
+    sacavel: dinheiro,
+    retido: dinheiro,
+  })
+  const linha = toolObjectSchema({
+    mes,
+    ano,
+    saque: dinheiro,
+    saldo_aniversario: dinheiro,
+    saldo_rescisao: dinheiro,
+    multa_ou_indenizacao: dinheiro,
+  })
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_fgts',
+      title: 'Calcular FGTS',
+      description:
+        'Calcula o depósito mensal e compara as projeções de saque-aniversário e saque-rescisão em reais, com as regras vigentes em 2026. A TR mensal é opcional.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          salario: {
+            ...valor,
+            exclusiveMinimum: 0,
+            description: 'Salário bruto mensal em reais.',
+          },
+          vinculo: {
+            type: 'string',
+            enum: Object.keys(VINCULOS),
+            default: 'clt',
+          },
+          saldo: {
+            ...valor,
+            description: 'Saldo da conta do emprego atual, em reais.',
+          },
+          saldo_outras_contas: {
+            ...valor,
+            default: 0,
+            description: 'Saldo de empregos anteriores, em reais.',
+          },
+          base_rescisoria: {
+            ...valor,
+            description:
+              'Valor para fins rescisórios, em reais. Se omitido, usa o saldo atual.',
+          },
+          mes_aniversario: {
+            ...mes,
+            description: 'Janeiro = 1. Se omitido, usa o mês atual.',
+          },
+          anos: {
+            type: 'integer',
+            minimum: 1,
+            maximum: FGTS_ANOS_MAXIMOS,
+            default: 5,
+          },
+          optante: {
+            type: 'boolean',
+            default: false,
+            description: 'Já aderiu ao saque-aniversário.',
+          },
+          tr_mensal_pct: {
+            type: 'number',
+            minimum: 0,
+            maximum: FGTS_TR_MAXIMA,
+            description:
+              'TR em % ao mês (0,17% = 0.17). Se omitida, consulta a série 7811 do Banco Central.',
+          },
+          distribuicao_anual_pct: {
+            type: 'number',
+            minimum: 0,
+            maximum: FGTS_DISTRIBUICAO_MAXIMA,
+            default: 0,
+            description: 'Distribuição de resultado em % ao ano.',
+          },
+        },
+        ['salario', 'saldo'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          deposito_mensal: dinheiro,
+          indenizacao_mensal: dinheiro,
+          tr: toolObjectSchema(
+            {
+              valor_pct: dinheiro,
+              fonte: { type: 'string', enum: ['informada', 'bcb', 'fallback'] },
+              data: { type: 'string', pattern: '^\\d{2}/\\d{2}/\\d{4}$' },
+            },
+            ['valor_pct', 'fonte'],
+          ),
+          demissao: toolObjectSchema({
+            mes,
+            ano,
+            sacado_antes: dinheiro,
+            multa_ou_indenizacao: dinheiro,
+            rescisao: modalidade,
+            aniversario: modalidade,
+          }),
+          projecao_anual: { type: 'array', items: linha },
+          adesao: linha,
+          proximo_saque: toolObjectSchema({
+            mes,
+            ano,
+            valor: dinheiro,
+            aliquota_pct: dinheiro,
+            adicional: dinheiro,
+            prazo: toolObjectSchema({ mes, ano }),
+          }),
+          avisos: { type: 'array', items: texto },
+        },
+        [
+          'deposito_mensal',
+          'indenizacao_mensal',
+          'tr',
+          'demissao',
+          'projecao_anual',
+          'avisos',
+        ],
+      ),
+      async execute(input) {
+        const {
+          salario,
+          vinculo = 'clt',
+          saldo,
+          saldo_outras_contas = 0,
+          base_rescisoria = null,
+          mes_aniversario = hoje.mes,
+          anos = 5,
+          optante = false,
+          tr_mensal_pct,
+          distribuicao_anual_pct = 0,
+        } = input
+        const serie = tr_mensal_pct === undefined ? await buscarTR() : null
+        // A página também usa as quatro casas exibidas para a TR do BCB.
+        const tr = serie ? asShown(serie.valor, 4) : tr_mensal_pct
+        const entrada = {
+          salario,
+          vinculo,
+          saldo,
+          saldoOutras: saldo_outras_contas,
+          baseRescisoria: base_rescisoria,
+          mesAniversario: mes_aniversario,
+          anos,
+          optante,
+          tr,
+          distribuicao: distribuicao_anual_pct,
+        }
+        const comparacao = simularFGTS(entrada, hoje)
+        const { deposito, final, porAno, adesao, proximoSaque } = comparacao
+        const textos = textosDoResultado(comparacao, entrada, hoje)
+        const formatarModalidade = ({ saldo, sacavel, retido }) => ({
+          saldo: asShown(saldo),
+          sacavel: asShown(sacavel),
+          retido: asShown(retido),
+        })
+        const formatarLinha = (linha, ano) => ({
+          mes: linha.mes,
+          ano,
+          saque: asShown(linha.saque),
+          saldo_aniversario: asShown(linha.saldoAniversario),
+          saldo_rescisao: asShown(linha.saldoRescisao),
+          multa_ou_indenizacao: asShown(linha.demissao.multa),
+        })
+        const avisos = [
+          textos.depositoNota,
+          textos.resumo,
+          textos.carencia,
+          textos.legenda,
+        ]
+        if (textos.saque) avisos.push(textos.saque)
+        if (serie?.fallback) avisos.push(FGTS_TR_FALLBACK)
+        return {
+          deposito_mensal: asShown(deposito.fgts),
+          indenizacao_mensal: asShown(deposito.indenizacao),
+          tr: {
+            valor_pct: tr,
+            fonte: serie ? (serie.fallback ? 'fallback' : 'bcb') : 'informada',
+            ...(serie && !serie.fallback ? { data: serie.data } : {}),
+          },
+          demissao: {
+            mes: final.mes,
+            ano: final.ano,
+            sacado_antes: asShown(final.sacadoAntes),
+            multa_ou_indenizacao: asShown(final.multa),
+            rescisao: formatarModalidade(final.rescisao),
+            aniversario: formatarModalidade(final.aniversario),
+          },
+          projecao_anual: porAno.map((linha) =>
+            formatarLinha(linha, linha.anoCalendario),
+          ),
+          ...(adesao ? { adesao: formatarLinha(adesao, adesao.ano) } : {}),
+          ...(proximoSaque
+            ? {
+                proximo_saque: {
+                  mes: proximoSaque.mes,
+                  ano: proximoSaque.ano,
+                  valor: asShown(proximoSaque.valor),
+                  aliquota_pct: asShown(proximoSaque.aliquota * 100, 0),
+                  adicional: asShown(proximoSaque.adicional),
+                  prazo: proximoSaque.prazo,
+                },
+              }
+            : {}),
+          avisos,
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
@@ -408,17 +635,16 @@ if (typeof document !== 'undefined') {
       trEditada = true
     })
     if (typeof fetchSerieBCB === 'function') {
-      fetchSerieBCB(SERIES_BCB.TR, {
-        fallback: 0,
-        faixa: { min: -0.001, max: FGTS_TR_MAXIMA },
-      }).then((tr) => {
+      const consultaTR = buscarTRFGTS()
+      if (typeof registerWebMCPTools === 'function') {
+        registerWebMCPTools(fgtsWebMCPTools(hoje, () => consultaTR))
+      }
+      consultaTR.then((tr) => {
         setText('fgtsTr', `${formatPercent(tr.valor, 4)} a.m.`)
         setText('fgtsTrData', tr.fallback ? 'zero' : tr.data)
         setText(
           'fgtsFonte',
-          tr.fallback
-            ? 'API do Banco Central indisponível: a conta usa TR zero'
-            : 'Banco Central (SGS, série 7811)',
+          tr.fallback ? FGTS_TR_FALLBACK : 'Banco Central (SGS, série 7811)',
         )
         trPadrao = formatNumber(tr.valor, 4)
         if (trEditada) return
@@ -478,5 +704,6 @@ if (typeof module !== 'undefined' && module.exports) {
     validarEntradaFGTS,
     simularFGTS,
     textosDoResultado,
+    fgtsWebMCPTools,
   }
 }

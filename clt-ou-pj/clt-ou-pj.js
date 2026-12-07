@@ -326,6 +326,243 @@ const signed = (valor) =>
 const plus = (valor) =>
   valor > 0 ? `+ ${formatCurrency(valor)}` : formatCurrency(0)
 
+function cltPjWebMCPTools() {
+  const mensal = {
+    type: 'number',
+    minimum: 0,
+    maximum: MAXIMO_MENSAL,
+    description: 'Em reais por mês.',
+  }
+  const dinheiro = { type: 'number' }
+  const texto = { type: 'string' }
+  const inteiro = { type: 'integer' }
+  const booleano = { type: 'boolean' }
+  const anexo = { type: 'string', enum: ['III', 'V'] }
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_clt_ou_pj',
+      title: 'Comparar CLT, PJ e MEI',
+      description:
+        'Compara CLT, PJ no Simples e MEI em reais, com as tabelas de 2026. Calcula a diferença de renda e o faturamento PJ de equilíbrio.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          salario_bruto_mensal: { ...mensal, exclusiveMinimum: 0 },
+          faturamento_anual: {
+            type: 'number',
+            exclusiveMinimum: 0,
+            maximum: SIMPLES_NACIONAL.limite,
+            description: 'Faturamento anual da empresa em reais.',
+          },
+          dependentes: {
+            ...inteiro,
+            minimum: 0,
+            maximum: MAXIMO_DEPENDENTES_CLTPJ,
+            default: 0,
+          },
+          beneficios_mensais: {
+            ...mensal,
+            description: 'Vale-refeição ou alimentação em reais por mês.',
+          },
+          plano_saude_clt_mensal: mensal,
+          plr_anual: {
+            type: 'number',
+            minimum: 0,
+            maximum: MAXIMO_PLR,
+            description: 'PLR em reais por ano.',
+          },
+          incluir_fgts: {
+            ...booleano,
+            default: true,
+            description: 'Inclui o FGTS no total CLT da comparação.',
+          },
+          pro_labore_mensal: {
+            ...mensal,
+            minimum: SALARIO_MINIMO,
+            description:
+              'Em reais por mês. O total anual deve caber no faturamento. Se omitido, usa a sugestão da calculadora.',
+          },
+          contador_mensal: { ...mensal, default: CONTADOR_PADRAO },
+          plano_saude_pj_mensal: mensal,
+          previdencia_pj_mensal: mensal,
+          anexo: {
+            type: 'string',
+            enum: ANEXOS_ACEITOS,
+            default: 'auto',
+            description: 'Auto escolhe o anexo pelo fator R.',
+          },
+          atividade_mei: {
+            type: 'string',
+            enum: ATIVIDADES_MEI,
+            default: 'servicos',
+          },
+          mes_abertura_mei: {
+            ...inteiro,
+            minimum: 1,
+            maximum: 12,
+            description:
+              'Mês de abertura em 2026. Janeiro = 1. Omita se abriu antes de 2026.',
+          },
+        },
+        ['salario_bruto_mensal', 'faturamento_anual'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          aviso: texto,
+          resultado: toolObjectSchema({
+            melhor: { type: 'string', enum: ['clt', 'pj', 'empate'] },
+            diferenca_anual_pj_menos_clt: dinheiro,
+            diferenca_mensal_pj_menos_clt: dinheiro,
+            clt: toolObjectSchema({
+              total_anual: dinheiro,
+              liquido_sem_fgts: dinheiro,
+              fgts: dinheiro,
+              inclui_fgts: booleano,
+              salarios_liquidos: dinheiro,
+              ferias_liquidas: dinheiro,
+              decimo_terceiro_liquido: dinheiro,
+              plr_liquida: dinheiro,
+              beneficios: dinheiro,
+            }),
+            pj: toolObjectSchema({
+              faturamento_anual: dinheiro,
+              liquido_anual: dinheiro,
+              anexo,
+              das: dinheiro,
+              aliquota_efetiva_pct: dinheiro,
+              fator_r_pct: dinheiro,
+              pro_labore_mensal: dinheiro,
+              pro_labore_sugerido: booleano,
+              pro_labore_liquido_anual: dinheiro,
+              lucro: dinheiro,
+              retencao_dividendos: dinheiro,
+              contador: dinheiro,
+              custos_pessoais: dinheiro,
+            }),
+            mei: toolObjectSchema(
+              {
+                cabe: booleano,
+                meses: inteiro,
+                limite_anual: dinheiro,
+                das_mensal: dinheiro,
+                das: dinheiro,
+                custos_pessoais: dinheiro,
+                liquido_anual: dinheiro,
+                aviso: texto,
+              },
+              ['cabe', 'meses', 'limite_anual'],
+            ),
+            equilibrio: toolObjectSchema(
+              {
+                faturamento_anual: dinheiro,
+                faturamento_mensal: dinheiro,
+                nota: texto,
+              },
+              ['nota'],
+            ),
+            direitos_clt: toolObjectSchema({
+              decimo_terceiro: dinheiro,
+              ferias: dinheiro,
+              fgts: dinheiro,
+              multa: dinheiro,
+              parcela_seguro_desemprego: dinheiro,
+            }),
+            avisos: { type: 'array', items: texto },
+          }),
+        },
+        [],
+      ),
+      execute(input) {
+        const s = simularCLTPJ({
+          salario: input.salario_bruto_mensal,
+          faturamento: input.faturamento_anual,
+          dependentes: input.dependentes,
+          beneficios: input.beneficios_mensais,
+          planoCLT: input.plano_saude_clt_mensal,
+          plr: input.plr_anual,
+          incluirFGTS: input.incluir_fgts,
+          proLabore: input.pro_labore_mensal,
+          contador: input.contador_mensal ?? CONTADOR_PADRAO,
+          planoPJ: input.plano_saude_pj_mensal,
+          previdencia: input.previdencia_pj_mensal,
+          anexo: input.anexo,
+          atividade: input.atividade_mei,
+          abertura: input.mes_abertura_mei,
+        })
+        if (s.erro) return { aviso: s.erro.mensagem }
+
+        const { clt, pj, mei, perdas } = s
+        return {
+          resultado: {
+            melhor: s.melhor,
+            diferenca_anual_pj_menos_clt: asShown(s.diferenca),
+            diferenca_mensal_pj_menos_clt: asShown(s.diferencaMensal),
+            clt: {
+              total_anual: asShown(s.totalCLT),
+              liquido_sem_fgts: asShown(clt.liquido),
+              fgts: asShown(clt.fgts),
+              inclui_fgts: s.incluirFGTS,
+              salarios_liquidos: asShown(clt.salarios.totalLiquido),
+              ferias_liquidas: asShown(clt.ferias.totalLiquido),
+              decimo_terceiro_liquido: asShown(clt.decimoTerceiro.totalLiquido),
+              plr_liquida: asShown(clt.plr.totalLiquido),
+              beneficios: asShown(clt.beneficios.total),
+            },
+            pj: {
+              faturamento_anual: asShown(pj.faturamento),
+              liquido_anual: asShown(pj.liquido),
+              anexo: pj.simples.anexo,
+              das: asShown(pj.simples.das),
+              aliquota_efetiva_pct: asShown(pj.simples.aliquotaEfetiva * 100),
+              fator_r_pct: asShown(pj.fatorR * 100),
+              pro_labore_mensal: asShown(pj.proLabore),
+              pro_labore_sugerido: pj.usouSugerido,
+              pro_labore_liquido_anual: asShown(pj.proLaboreAno.totalLiquido),
+              lucro: asShown(pj.lucro),
+              retencao_dividendos: asShown(pj.retencaoDividendos),
+              contador: asShown(pj.contador),
+              custos_pessoais: asShown(pj.custosPessoais.total),
+            },
+            mei: {
+              cabe: mei.cabe,
+              meses: mei.meses,
+              limite_anual: asShown(mei.limite),
+              ...(mei.cabe
+                ? {
+                    das_mensal: asShown(mei.dasMensal),
+                    das: asShown(mei.das),
+                    custos_pessoais: asShown(mei.custosPessoais),
+                    liquido_anual: asShown(mei.liquido),
+                  }
+                : { aviso: textoExcessoMEI(mei) }),
+            },
+            equilibrio: {
+              ...(s.equilibrio === null
+                ? {}
+                : {
+                    faturamento_anual: asShown(s.equilibrio),
+                    faturamento_mensal: asShown(
+                      Math.round((s.equilibrio / 12) * 100) / 100,
+                    ),
+                  }),
+              nota: textoEquilibrio(s.equilibrio, pj.faturamento).nota,
+            },
+            direitos_clt: {
+              decimo_terceiro: asShown(perdas.decimoTerceiro),
+              ferias: asShown(perdas.ferias),
+              fgts: asShown(perdas.fgts),
+              multa: asShown(perdas.multa),
+              parcela_seguro_desemprego: asShown(perdas.seguroDesemprego),
+            },
+            avisos: s.avisos,
+          },
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
@@ -610,11 +847,15 @@ if (typeof document !== 'undefined') {
 
     if (typeof initSteppers === 'function') initSteppers(form)
     syncSugestao()
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(cltPjWebMCPTools())
+    }
   })
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    cltPjWebMCPTools,
     simularCLTPJ,
     perdasComoPJ,
     avisosCLTPJ,

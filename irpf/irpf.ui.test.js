@@ -43,6 +43,7 @@ describe('IRPF UI', () => {
       '../js/ui.js',
       '../js/folha.js',
       '../js/irpf.js',
+      '../js/webmcp.js',
       'irpf.js',
     ])
   })

@@ -277,6 +277,14 @@ describe('validateToolSchema com listas', () => {
     )
   })
 
+  it('aplica maxItems inclusive quando a lista não define items', () => {
+    const limitada = { type: 'array', maxItems: 1 }
+    expect(validateToolSchema(limitada, ['aviso'])).toEqual(['aviso'])
+    expect(() => validateToolSchema(limitada, ['a', 'b'])).toThrow(
+      '$ aceita até 1 itens (maxItems).',
+    )
+  })
+
   it('identifica o índice cujo item está fora do schema', () => {
     expect(() => validateToolSchema(schema, ['aviso', 1])).toThrow(
       '$[1] precisa ter o tipo string (type).',
