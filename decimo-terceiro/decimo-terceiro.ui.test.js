@@ -45,6 +45,7 @@ describe('13º salário UI', () => {
       '../js/utils.js',
       '../js/ui.js',
       '../js/folha.js',
+      '../js/webmcp.js',
       'decimo-terceiro.js',
     ])
   })
