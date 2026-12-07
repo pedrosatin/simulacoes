@@ -4,6 +4,112 @@
  * Data: 2025
  */
 
+const AVISO_REGRA_DE_TRES_ZERO = 'A precisa ser diferente de zero.'
+
+function calcularRegraDeTresSimples(a, b, c) {
+  if (!a) return { aviso: AVISO_REGRA_DE_TRES_ZERO }
+  return { x: (b * c) / a }
+}
+
+function calcularRegraDeTresComposta(valorBase, grandezas) {
+  return grandezas.reduce((resultado, { base, alvo, relacao }) => {
+    const fator = relacao === 'direta' ? alvo / base : base / alvo
+    return resultado * fator
+  }, valorBase)
+}
+
+function formatarProporcao(a, b, c) {
+  return `(${formatNumber(b, 2)} × ${formatNumber(c, 2)}) ÷ ${formatNumber(a, 2)}`
+}
+
+function regraDeTresWebMCPTools() {
+  const valor = { type: 'number', minimum: 0 }
+  const divisor = { type: 'number', exclusiveMinimum: 0 }
+  const aviso = { type: 'string' }
+  const x = { type: 'number' }
+  const explicacao = { type: 'string' }
+  const resultadoForaDaFaixa = { aviso: 'Resultado fora da faixa numérica.' }
+  return [
+    defineWebMCPTool({
+      name: 'calcular_regra_de_tres_simples',
+      title: 'Calcular regra de três simples',
+      description:
+        'Resolve A está para B assim como C está para X. X tem a mesma unidade de B.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema({ a: valor, b: valor, c: valor }),
+      outputSchema: {
+        type: 'object',
+        properties: { x, explicacao, aviso },
+        additionalProperties: false,
+        oneOf: [
+          toolObjectSchema({ x, explicacao }),
+          toolObjectSchema({ aviso }),
+        ],
+      },
+      execute({ a, b, c }) {
+        const resultado = calcularRegraDeTresSimples(a, b, c)
+        if (resultado.aviso) return resultado
+        if (!Number.isFinite(resultado.x)) return resultadoForaDaFaixa
+        return {
+          x: asShown(resultado.x),
+          explicacao: formatarProporcao(a, b, c),
+        }
+      },
+    }),
+    defineWebMCPTool({
+      name: 'calcular_regra_de_tres_composta',
+      title: 'Calcular regra de três composta',
+      description:
+        'Projeta um valor conhecido com pelo menos duas grandezas diretas ou inversas. X tem a unidade do valor conhecido.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema({
+        valor_base: {
+          ...valor,
+          description: 'Valor conhecido no cenário base.',
+        },
+        grandezas: {
+          type: 'array',
+          minItems: 2,
+          items: {
+            ...toolObjectSchema({
+              base: { ...valor, description: 'Medida no cenário base.' },
+              alvo: {
+                ...valor,
+                description: 'Medida no cenário que se quer calcular.',
+              },
+              relacao: { type: 'string', enum: ['direta', 'inversa'] },
+            }),
+            oneOf: [
+              toolObjectSchema({
+                base: divisor,
+                alvo: valor,
+                relacao: { type: 'string', enum: ['direta'] },
+              }),
+              toolObjectSchema({
+                base: valor,
+                alvo: divisor,
+                relacao: { type: 'string', enum: ['inversa'] },
+              }),
+            ],
+          },
+        },
+      }),
+      outputSchema: {
+        type: 'object',
+        properties: { x, aviso },
+        additionalProperties: false,
+        oneOf: [toolObjectSchema({ x }), toolObjectSchema({ aviso })],
+      },
+      execute({ valor_base, grandezas }) {
+        const resultado = calcularRegraDeTresComposta(valor_base, grandezas)
+        return Number.isFinite(resultado)
+          ? { x: asShown(resultado) }
+          : resultadoForaDaFaixa
+      },
+    }),
+  ]
+}
+
 class RegraDeTresCalculadora {
   constructor() {
     this.init()
@@ -202,27 +308,19 @@ class RegraDeTresCalculadora {
 
     const resultadoInput = this.elements.valorX
 
-    if (valorA === 0 || !valorA) {
+    const { x, aviso } = calcularRegraDeTresSimples(valorA, valorB, valorC)
+    if (aviso) {
       resultadoInput.value = ''
       // Com A preenchido como zero, explica por que não há resultado
       const aZerado = Boolean(this.elements.valorA?.value)
-      this.mostrarResultadoX(
-        '—',
-        aZerado ? 'A precisa ser diferente de zero.' : 'Preencha A, B e C.',
-      )
+      this.mostrarResultadoX('—', aZerado ? aviso : 'Preencha A, B e C.')
       return
     }
 
-    // Fórmula: X = (B * C) / A
-    const resultado = (valorB * valorC) / valorA
-
     // Exibir resultado formatado
-    const formatado = this.formatNumber(resultado)
+    const formatado = this.formatNumber(x)
     resultadoInput.value = formatado
-    this.mostrarResultadoX(
-      formatado,
-      `(${this.formatNumber(valorB)} × ${this.formatNumber(valorC)}) ÷ ${this.formatNumber(valorA)}`,
-    )
+    this.mostrarResultadoX(formatado, formatarProporcao(valorA, valorB, valorC))
   }
 
   /** Escreve X na manchete do resultado e a conta logo abaixo. */
@@ -338,11 +436,19 @@ class RegraDeTresCalculadora {
 }
 
 // Inicializar quando o DOM estiver carregado
-document.addEventListener('DOMContentLoaded', () => {
-  new RegraDeTresCalculadora()
-})
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => {
+    new RegraDeTresCalculadora()
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(regraDeTresWebMCPTools())
+    }
+  })
+}
 
 // Exportar para uso em outros scripts se necessário
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = RegraDeTresCalculadora
+  module.exports.calcularRegraDeTresSimples = calcularRegraDeTresSimples
+  module.exports.calcularRegraDeTresComposta = calcularRegraDeTresComposta
+  module.exports.regraDeTresWebMCPTools = regraDeTresWebMCPTools
 }

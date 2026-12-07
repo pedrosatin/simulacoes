@@ -13,6 +13,8 @@
 /* =====================================================================
    MOTOR MATEMÁTICO (funções puras, testáveis)
    ===================================================================== */
+const MAX_JUROS_MONTHS = 1200
+
 const JurosMath = {
   /**
    * Converte taxa anual (%) para taxa mensal equivalente (decimal).
@@ -95,8 +97,7 @@ const JurosMath = {
    * Evolução ano a ano do patrimônio. Retorna array de objetos por ano.
    */
   buildYearlyEvolution(principal, monthlyContribution, monthlyRate, months) {
-    const MAX_MONTHS = 1200 // Limite defensivo de 100 anos para prevenir OOM DoS
-    const clampedMonths = Math.min(Math.max(0, months), MAX_MONTHS)
+    const clampedMonths = Math.min(Math.max(0, months), MAX_JUROS_MONTHS)
     const totalYears = Math.ceil(clampedMonths / 12)
     const rows = Array.from({ length: totalYears })
     for (let year = 1; year <= totalYears; year++) {
@@ -118,6 +119,110 @@ const JurosMath = {
     }
     return rows
   },
+}
+
+function taxaMensal(taxa, periodo) {
+  return periodo === 'mensal' ? taxa / 100 : JurosMath.annualToMonthly(taxa)
+}
+
+function projetarJurosCompostos(principal, aporte, taxa, months) {
+  const montante = JurosMath.futureValue(principal, aporte, taxa, months)
+  const investido = principal + aporte * months
+  return {
+    montante,
+    investido,
+    juros: montante - investido,
+    evolucao: JurosMath.buildYearlyEvolution(principal, aporte, taxa, months),
+  }
+}
+
+function jurosCompostosWebMCPTools() {
+  const numero = { type: 'number' }
+  const aporte = { ...numero, minimum: 0 }
+  const resultado = toolObjectSchema({
+    montante: numero,
+    investido: numero,
+    juros: numero,
+    taxa_mensal_pct: numero,
+    evolucao_anual: {
+      type: 'array',
+      minItems: 1,
+      maxItems: MAX_JUROS_MONTHS / 12,
+      items: toolObjectSchema({
+        ano: { type: 'integer' },
+        investido: numero,
+        juros: numero,
+        saldo: numero,
+      }),
+    },
+  })
+  return [
+    defineWebMCPTool({
+      name: 'calcular_juros_compostos',
+      title: 'Calcular juros compostos',
+      description:
+        'Projeta em reais o montante, os juros e a evolução anual com aportes no fim de cada mês.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          aporte_inicial: { ...aporte, description: 'Valor inicial em reais.' },
+          aporte_mensal: { ...aporte, description: 'Aporte mensal em reais.' },
+          taxa_pct: { ...numero, minimum: 0, description: 'Taxa em percentual.' },
+          periodo_taxa: { type: 'string', enum: ['anual', 'mensal'] },
+          prazo_meses: {
+            ...numero,
+            exclusiveMinimum: 0,
+            maximum: MAX_JUROS_MONTHS,
+          },
+        },
+        ['taxa_pct', 'periodo_taxa', 'prazo_meses'],
+      ),
+      outputSchema: {
+        type: 'object',
+        properties: { ...resultado.properties, aviso: { type: 'string' } },
+        additionalProperties: false,
+        oneOf: [resultado, toolObjectSchema({ aviso: { type: 'string' } })],
+      },
+      execute({
+        aporte_inicial = 0,
+        aporte_mensal = 0,
+        taxa_pct,
+        periodo_taxa,
+        prazo_meses,
+      }) {
+        const taxa = taxaMensal(taxa_pct, periodo_taxa)
+        const { montante, investido, juros, evolucao } = projetarJurosCompostos(
+          aporte_inicial,
+          aporte_mensal,
+          taxa,
+          prazo_meses,
+        )
+        if (
+          ![montante, investido, juros, taxa * 100].every(Number.isFinite) ||
+          evolucao.some(
+            ({ invested, interest, balance }) =>
+              ![invested, interest, balance].every(Number.isFinite),
+          )
+        ) {
+          return { aviso: 'A projeção ficou fora da faixa numérica.' }
+        }
+        return {
+          montante: asShown(montante),
+          investido: asShown(investido),
+          juros: asShown(juros),
+          taxa_mensal_pct: asShown(taxa * 100, 3),
+          evolucao_anual: evolucao.map(
+            ({ year, invested, interest, balance }) => ({
+              ano: year,
+              investido: asShown(invested),
+              juros: asShown(interest),
+              saldo: asShown(balance),
+            }),
+          ),
+        }
+      },
+    }),
+  ]
 }
 
 /* =====================================================================
@@ -205,7 +310,7 @@ class JurosCompostosCalculadora {
   monthlyRateFrom(inputId, periodId) {
     const rate = this.val(inputId)
     const period = document.getElementById(periodId)?.value || 'anual'
-    return period === 'mensal' ? rate / 100 : JurosMath.annualToMonthly(rate)
+    return taxaMensal(rate, period)
   }
 
   /** Lê tempo de um par input+select e devolve total de meses. */
@@ -251,30 +356,30 @@ class JurosCompostosCalculadora {
       return
     }
 
-    const MAX_MONTHS = 1200 // 100 anos
-    if (months > MAX_MONTHS) {
+    if (months > MAX_JUROS_MONTHS) {
       alert(
         'O período máximo permitido para simulação é de 100 anos (1.200 meses).',
       )
       return
     }
 
-    const total = JurosMath.futureValue(principal, monthly, rate, months)
-    const invested = principal + monthly * months
-    const interest = total - invested
+    const { montante, investido, juros, evolucao } = projetarJurosCompostos(
+      principal,
+      monthly,
+      rate,
+      months,
+    )
 
-    this.setText('jurosMontante', Format.currency(total))
-    this.setText('jurosInvestido', Format.currency(invested))
-    this.setText('jurosJuros', Format.currency(interest))
-    this.setText('jurosLedgerTotal', Format.currency(total))
+    this.setText('jurosMontante', Format.currency(montante))
+    this.setText('jurosInvestido', Format.currency(investido))
+    this.setText('jurosJuros', Format.currency(juros))
+    this.setText('jurosLedgerTotal', Format.currency(montante))
     this.setText(
       'jurosTaxaMensalInfo',
       `Taxa mensal equivalente: ${Format.number(rate * 100, 3)}%`,
     )
 
-    this.renderEvolution(
-      JurosMath.buildYearlyEvolution(principal, monthly, rate, months),
-    )
+    this.renderEvolution(evolucao)
     this.show('jurosResultado')
   }
 
@@ -363,8 +468,7 @@ class JurosCompostosCalculadora {
       return
     }
 
-    const MAX_MONTHS = 1200 // 100 anos
-    if (months > MAX_MONTHS) {
+    if (months > MAX_JUROS_MONTHS) {
       alert(
         'O período máximo permitido para simulação é de 100 anos (1.200 meses).',
       )
@@ -499,10 +603,20 @@ class JurosCompostosCalculadora {
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', () => {
     new JurosCompostosCalculadora()
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(jurosCompostosWebMCPTools())
+    }
   })
 }
 
 // Exportar para testes (CommonJS)
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { JurosMath, Format, JurosCompostosCalculadora }
+  module.exports = {
+    JurosMath,
+    Format,
+    JurosCompostosCalculadora,
+    taxaMensal,
+    projetarJurosCompostos,
+    jurosCompostosWebMCPTools,
+  }
 }
