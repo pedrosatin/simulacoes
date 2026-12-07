@@ -922,7 +922,7 @@ const SimulationController = {
 function parcelamentoWebMCPTools() {
   const numero = { type: 'number' }
   const texto = { type: 'string' }
-  const reais = { ...numero, minimum: 0.01 }
+  const reais = { ...numero, minimum: 0.01, maximum: 1e9 }
   const parcelas = {
     type: 'integer',
     minimum: 1,

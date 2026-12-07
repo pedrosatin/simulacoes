@@ -363,7 +363,7 @@ function rendaFixaWebMCPTools() {
           ),
           tr_mensal_pct: taxaBCB(
             'TR em % ao mês',
-            taxa(TAXAS_BCB_RENDA_FIXA.tr.min, TAXAS_BCB_RENDA_FIXA.tr.max),
+            taxa(0, TAXAS_BCB_RENDA_FIXA.tr.max),
           ),
           ipca_anual_pct: taxaBCB(
             'IPCA projetado em % ao ano',

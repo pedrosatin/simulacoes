@@ -299,6 +299,7 @@ test.each([
   [rendaFixaWebMCPTools, renda, { prazo: { meses: 361 } }, 'maximum'],
   [rendaFixaWebMCPTools, renda, { prazo: { meses: 1, dias: 1 } }, 'oneOf'],
   [rendaFixaWebMCPTools, renda, { cdi_anual_pct: -200 }, 'exclusiveMinimum'],
+  [rendaFixaWebMCPTools, renda, { tr_mensal_pct: -0.001 }, 'minimum'],
   [rendaFixaWebMCPTools, renda, { selic_meta_anual_pct: -200 }, 'minimum'],
   [rendaFixaWebMCPTools, renda, { selic_over_anual_pct: -200 }, 'minimum'],
   [rendaFixaWebMCPTools, renda, { tr_mensal_pct: -200 }, 'minimum'],
@@ -309,6 +310,7 @@ test.each([
   [parcelamentoWebMCPTools, parcela, { cdi_anual_pct: -200 }, 'minimum'],
   [parcelamentoWebMCPTools, parcela, { valor_parcelado: '3.000' }, 'type'],
   [parcelamentoWebMCPTools, parcela, { outro: 1 }, 'additionalProperties'],
+  [parcelamentoWebMCPTools, parcela, { valor_parcelado: 1.5e308 }, 'maximum'],
   [
     parcelamentoWebMCPTools,
     parcela,
