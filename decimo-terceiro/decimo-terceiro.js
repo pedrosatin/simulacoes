@@ -94,6 +94,70 @@ function summarizeThirteenth(result) {
   }
 }
 
+function thirteenthWebMCPTools() {
+  const money = { type: 'number', description: 'Em reais.' }
+  return [
+    defineWebMCPTool({
+      name: 'calcular_decimo_terceiro',
+      title: 'Calcular 13º salário',
+      description: `Calcula as duas parcelas do 13º salário por avos, em reais, com as tabelas de INSS e IRRF de ${REFERENCE_YEAR}.`,
+      annotations: { readOnlyHint: true },
+      inputSchema: payrollToolInputSchema(
+        {
+          meses_trabalhados: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 12,
+            description:
+              'Avos do 13º. Se omitido, usa a data de admissão informada ou 12 meses.',
+          },
+          data_admissao: {
+            type: 'string',
+            format: 'date',
+            pattern: `^${REFERENCE_YEAR}-`,
+            description: `Data de admissão em ${REFERENCE_YEAR}, em AAAA-MM-DD. Calcula os avos quando os meses não são informados. O mês de admissão conta com pelo menos 15 dias trabalhados.`,
+          },
+        },
+        'Média mensal de horas extras, comissões e adicionais no ano, em reais.',
+      ),
+      outputSchema: payrollToolOutputSchema({
+        avos: { type: 'integer', minimum: 1, maximum: 12 },
+        valor_bruto: money,
+        primeira_parcela: money,
+        segunda_parcela: money,
+        total_liquido: money,
+      }),
+      execute(input) {
+        const data = {
+          salary: asShown(input.salario_bruto),
+          variables: asShown(input.media_variaveis ?? 0),
+          dependents: input.dependentes,
+          months:
+            input.meses_trabalhados ??
+            (input.data_admissao
+              ? monthsFromAdmission(input.data_admissao)
+              : 12),
+        }
+        const warning = validateThirteenthInput(data)
+        if (warning) return { aviso: warning }
+
+        const result = calculateThirteenth(data)
+        return {
+          aviso: '',
+          resultado: {
+            avos: result.months,
+            valor_bruto: asShown(result.gross),
+            primeira_parcela: asShown(result.firstInstallment),
+            segunda_parcela: asShown(result.secondInstallment),
+            total_liquido: asShown(result.net),
+            ...payrollToolTaxes(result, summarizeThirteenth(result)),
+          },
+        }
+      },
+    }),
+  ]
+}
+
 // Notas de rodapé das tabelas de referência, ajustadas ao 13º.
 const THIRTEENTH_TABLE_NOTES = {
   inss: 'Incide sobre o valor total do 13º, em separado do salário de dezembro, e sai na 2ª parcela.',
@@ -213,6 +277,9 @@ if (typeof document !== 'undefined') {
     })
 
     renderTaxTables(document, THIRTEENTH_TABLE_NOTES)
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(thirteenthWebMCPTools())
+    }
   })
 }
 
@@ -223,6 +290,7 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateThirteenth,
     validateThirteenthInput,
     summarizeThirteenth,
+    thirteenthWebMCPTools,
     THIRTEENTH_TABLE_NOTES,
   }
 }

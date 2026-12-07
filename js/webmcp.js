@@ -106,7 +106,7 @@ function validateToolObject(schema, value, path) {
  * valor validado, com campos opcionais vazios removidos, sem alterar a entrada.
  */
 function validateToolSchema(schema, value, path = '$') {
-  const { type, minimum, maximum, exclusiveMinimum, format } = schema
+  const { type, minimum, maximum, exclusiveMinimum, format, pattern } = schema
   if (type && !TOOL_SCHEMA_TYPES[type](value)) {
     throw new TypeError(`${path} precisa ter o tipo ${type} (type).`)
   }
@@ -131,6 +131,13 @@ function validateToolSchema(schema, value, path = '$') {
         `${path} precisa ser maior que ${exclusiveMinimum} (exclusiveMinimum).`,
       )
     }
+  }
+  if (
+    pattern &&
+    typeof value === 'string' &&
+    !new RegExp(pattern).test(value)
+  ) {
+    throw new RangeError(`${path} precisa corresponder a ${pattern} (pattern).`)
   }
   if (format === 'date' && typeof value === 'string') {
     if (

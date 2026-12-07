@@ -515,6 +515,90 @@ function formatDeduction(value) {
   return value > 0 ? `− ${formatCurrency(value)}` : formatCurrency(value)
 }
 
+// Campos de folha comuns às ferramentas de férias e 13º salário.
+function payrollToolInputSchema(properties, variableDescription) {
+  return {
+    type: 'object',
+    properties: {
+      salario_bruto: {
+        type: 'number',
+        minimum: 0.01,
+        maximum: MAX_TARGET_NET,
+        description: 'Salário bruto mensal, em reais.',
+      },
+      media_variaveis: {
+        type: 'number',
+        minimum: 0,
+        maximum: MAX_TARGET_NET,
+        default: 0,
+        description: variableDescription,
+      },
+      dependentes: {
+        type: 'integer',
+        minimum: 0,
+        maximum: 20,
+        default: 0,
+        description: 'Dependentes para o IRRF.',
+      },
+      ...properties,
+    },
+    required: ['salario_bruto'],
+    additionalProperties: false,
+  }
+}
+
+function payrollToolOutputSchema(properties) {
+  const number = { type: 'number' }
+  const object = (fields) => ({
+    type: 'object',
+    properties: fields,
+    required: Object.keys(fields),
+    additionalProperties: false,
+  })
+  const tax = (flag) =>
+    object({
+      valor: { ...number, description: 'Desconto em reais.' },
+      aliquota_efetiva_percentual: number,
+      detalhe: { type: 'string' },
+      [flag]: { type: 'boolean' },
+    })
+  return {
+    type: 'object',
+    properties: {
+      aviso: {
+        type: 'string',
+        description: 'Mensagem do formulário. Vazia quando há cálculo.',
+      },
+      resultado: object({
+        ...properties,
+        inss: tax('no_teto'),
+        irrf: tax('isento_pelo_redutor'),
+        total_descontos: { ...number, description: 'INSS e IRRF em reais.' },
+      }),
+    },
+    required: ['aviso'],
+    additionalProperties: false,
+  }
+}
+
+function payrollToolTaxes(result, summary) {
+  return {
+    inss: {
+      valor: asShown(result.inss.value),
+      aliquota_efetiva_percentual: asShown(summary.inssEffectiveRate),
+      detalhe: summary.inssNote,
+      no_teto: result.inss.atCeiling,
+    },
+    irrf: {
+      valor: asShown(result.irrf.value),
+      aliquota_efetiva_percentual: asShown(summary.irrfEffectiveRate),
+      detalhe: summary.irrfNote,
+      isento_pelo_redutor: result.irrf.exemptByReduction,
+    },
+    total_descontos: asShown(result.totalDeductions),
+  }
+}
+
 const folha = {
   inssTable,
   inssCeiling,
@@ -548,6 +632,9 @@ const folha = {
   formatDeduction,
   ABSENCE_BRACKETS,
   diasDeFeriasPorFaltas,
+  payrollToolInputSchema,
+  payrollToolOutputSchema,
+  payrollToolTaxes,
 }
 
 if (typeof module !== 'undefined' && module.exports) {

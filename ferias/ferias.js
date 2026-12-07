@@ -109,6 +109,95 @@ function summarizeVacation(result) {
   }
 }
 
+function vacationWebMCPTools() {
+  const money = { type: 'number', description: 'Em reais.' }
+  const days = { type: 'integer', minimum: 0 }
+  return [
+    defineWebMCPTool({
+      name: 'calcular_ferias',
+      title: 'Calcular férias',
+      description:
+        'Calcula férias com 1/3 constitucional, abono e adiantamento do 13º, em reais, com as tabelas de INSS e IRRF de 2026.',
+      annotations: { readOnlyHint: true },
+      inputSchema: payrollToolInputSchema(
+        {
+          faltas_injustificadas: {
+            type: 'integer',
+            minimum: 0,
+            maximum: 40,
+            default: 0,
+            description:
+              'Faltas no período aquisitivo. Acima de 32, não há direito a férias.',
+          },
+          dias_vendidos: {
+            type: 'integer',
+            minimum: 0,
+            maximum: maxSoldDays(diasDeFeriasPorFaltas(0)),
+            default: 0,
+            description:
+              'Dias de abono. O cálculo limita a venda a 1/3 dos dias de direito, arredondado para baixo.',
+          },
+          adiantar_decimo_terceiro: {
+            type: 'boolean',
+            default: false,
+            description: 'Inclui a primeira parcela do 13º nas férias.',
+          },
+        },
+        'Média mensal de horas extras, comissões e adicionais no período aquisitivo, em reais.',
+      ),
+      outputSchema: payrollToolOutputSchema({
+        dias_de_direito: days,
+        dias_gozados: days,
+        dias_vendidos: days,
+        maximo_dias_vendidos: days,
+        abono_limitado: {
+          type: 'boolean',
+          description: 'A venda foi limitada pelo número de dias de direito.',
+        },
+        valor_ferias: money,
+        terco_constitucional: money,
+        abono_pecuniario: money,
+        terco_abono: money,
+        adiantamento_decimo_terceiro: money,
+        total_bruto: money,
+        total_liquido: money,
+      }),
+      execute(input) {
+        const data = {
+          salary: asShown(input.salario_bruto),
+          variables: asShown(input.media_variaveis ?? 0),
+          dependents: input.dependentes,
+          absences: input.faltas_injustificadas,
+          soldDays: input.dias_vendidos,
+          advance13: input.adiantar_decimo_terceiro,
+        }
+        const warning = validateVacationInput(data)
+        if (warning) return { aviso: warning }
+
+        const result = calculateVacation(data)
+        return {
+          aviso: '',
+          resultado: {
+            dias_de_direito: result.entitledDays,
+            dias_gozados: result.vacationDays,
+            dias_vendidos: result.soldDays,
+            maximo_dias_vendidos: result.maxSoldDays,
+            abono_limitado: result.soldDaysCapped,
+            valor_ferias: asShown(result.vacationPay),
+            terco_constitucional: asShown(result.vacationThird),
+            abono_pecuniario: asShown(result.allowance),
+            terco_abono: asShown(result.allowanceThird),
+            adiantamento_decimo_terceiro: asShown(result.advance13),
+            total_bruto: asShown(result.totalGross),
+            total_liquido: asShown(result.net),
+            ...payrollToolTaxes(result, summarizeVacation(result)),
+          },
+        }
+      },
+    }),
+  ]
+}
+
 // Notas de rodapé das tabelas de referência, ajustadas às férias.
 const VACATION_TABLE_NOTES = {
   inss: 'Incide sobre férias + 1/3, por faixas, até o teto. O abono pecuniário e o 1/3 sobre ele ficam de fora.',
@@ -250,6 +339,9 @@ if (typeof document !== 'undefined') {
 
     syncSoldMax()
     renderTaxTables(document, VACATION_TABLE_NOTES)
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(vacationWebMCPTools())
+    }
   })
 }
 
@@ -259,6 +351,7 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateVacation,
     validateVacationInput,
     summarizeVacation,
+    vacationWebMCPTools,
     VACATION_TABLE_NOTES,
   }
 }
