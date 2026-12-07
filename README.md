@@ -35,7 +35,7 @@ Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `
 
 ## Tools for AI agents (WebMCP)
 
-The Salário Líquido, Férias, 13º Salário, Rescisão Trabalhista, and Seguro-desemprego pages register their calculations as [WebMCP](https://webmachinelearning.github.io/webmcp/) tools (`document.modelContext.registerTool`), so an AI agent running in the browser can call them and get structured JSON back instead of reading the screen:
+The calculator pages listed below register their calculations as [WebMCP](https://webmachinelearning.github.io/webmcp/) tools (`document.modelContext.registerTool`), so an AI agent running in the browser can call them and get structured JSON back instead of reading the screen:
 
 - `calcular_salario_liquido`: gross salary (plus dependents and optional payroll deductions) to net salary, with INSS and IRRF broken down.
 - `calcular_salario_bruto_necessario`: the reverse, the lowest gross salary that reaches a desired net.
@@ -43,8 +43,11 @@ The Salário Líquido, Férias, 13º Salário, Rescisão Trabalhista, and Seguro
 - `calcular_decimo_terceiro`: proportional 13th salary, both installments, INSS and IRRF, with months worked or a 2026 admission date.
 - `calcular_rescisao_trabalhista`: gross termination pay, with notice, vacation pay, proportional 13th salary, and the FGTS penalty. Dates use `YYYY-MM-DD`.
 - `calcular_seguro_desemprego`: unemployment insurance eligibility, installment count and value, using the last three salaries or their average.
+- `calcular_fgts`: monthly deposit and projection by withdrawal type, with the TR rate used and its reference date when available.
+- `calcular_clt_ou_pj`: annual comparison of CLT, PJ under Simples Nacional, and MEI, with the PJ break-even revenue.
+- `calcular_irpf`: comparison of the full and simplified 2027 income tax returns (2026 income), with the tax due and the amount to pay or receive.
 
-Each tool runs the same code as its form, is marked read-only, and sends nothing to a server. Registration lives in `js/webmcp.js`, and in browsers without WebMCP it does nothing. As of December 2026, Chrome exposes the API only behind `chrome://flags/#enable-webmcp-testing` or on origins registered in the origin trial; the Chrome DevTools can list and run the tools.
+Each tool runs the same code as its form, is marked read-only, and keeps form and tool inputs local. If the FGTS tool is called without a TR rate, it uses the page’s public Banco Central lookup, which sends only the series identifier. Registration lives in `js/webmcp.js`, and in browsers without WebMCP it does nothing. As of December 2026, Chrome exposes the API only behind `chrome://flags/#enable-webmcp-testing` or on origins registered in the origin trial; the Chrome DevTools can list and run the tools.
 
 ## Running locally
 
