@@ -291,3 +291,26 @@ describe('validateToolSchema com listas', () => {
     )
   })
 })
+
+describe('limites de listas e alternativas do schema', () => {
+  it('aplica minItems inclusive sem esquema para os itens', () => {
+    const schema = { type: 'array', minItems: 1 }
+    expect(() => validateToolSchema(schema, [])).toThrow('minItems')
+    expect(validateToolSchema(schema, [1])).toEqual([1])
+  })
+
+  it('exige que exatamente uma das opções de oneOf seja satisfeita', () => {
+    const schema = {
+      type: 'object',
+      oneOf: [
+        { type: 'object', required: ['mensal'] },
+        { type: 'object', required: ['anual'] },
+      ],
+    }
+    expect(validateToolSchema(schema, { mensal: 0 })).toEqual({ mensal: 0 })
+    expect(() => validateToolSchema(schema, {})).toThrow('oneOf')
+    expect(() => validateToolSchema(schema, { mensal: 1, anual: 2 })).toThrow(
+      'oneOf',
+    )
+  })
+})

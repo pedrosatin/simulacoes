@@ -60,6 +60,7 @@ describe('Quitar dívidas UI', () => {
     expect(scripts).toEqual([
       '../js/utils.js',
       '../js/dividas.js',
+      '../js/webmcp.js',
       'quitar-dividas.js',
     ])
   })

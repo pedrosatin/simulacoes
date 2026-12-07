@@ -46,6 +46,9 @@ The calculator pages listed below register their calculations as [WebMCP](https:
 - `calcular_fgts`: monthly deposit and projection by withdrawal type, with the TR rate used and its reference date when available.
 - `calcular_clt_ou_pj`: annual comparison of CLT, PJ under Simples Nacional, and MEI, with the PJ break-even revenue.
 - `calcular_irpf`: comparison of the full and simplified 2027 income tax returns (2026 income), with the tax due and the amount to pay or receive.
+- `calcular_cet_emprestimo`: upfront costs, installments, and the monthly and annual CET for one loan offer or a comparison of two offers.
+- `calcular_quitacao_dividas`: compares avalanche and snowball repayment for up to ten debts on the same monthly budget.
+- `calcular_alcool_ou_gasolina`: compares ethanol and gasoline by the car’s fuel economy or the 70% price reference.
 
 Each tool runs the same code as its form, is marked read-only, and keeps form and tool inputs local. If the FGTS tool is called without a TR rate, it uses the page’s public Banco Central lookup, which sends only the series identifier. Registration lives in `js/webmcp.js`, and in browsers without WebMCP it does nothing. As of December 2026, Chrome exposes the API only behind `chrome://flags/#enable-webmcp-testing` or on origins registered in the origin trial; the Chrome DevTools can list and run the tools.
 
