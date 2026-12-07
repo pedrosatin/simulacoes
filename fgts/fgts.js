@@ -9,7 +9,6 @@ const FGTS_TR_MAXIMA = 5 // % ao mês
 const FGTS_DISTRIBUICAO_MAXIMA = 20 // % ao ano
 
 // Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const FGTS_SINAL_NEGATIVO = /[-−–—]/
 
 const NOMES_DOS_MESES = [
   'janeiro',
@@ -36,7 +35,7 @@ const primeiroDia = ({ mes, ano }) =>
 function lerReais(texto) {
   if (!/\d/.test(String(texto ?? ''))) return NaN
   const valor = parseLocaleNumber(texto)
-  return FGTS_SINAL_NEGATIVO.test(texto) ? -Math.abs(valor) : valor
+  return NEGATIVE_SIGN_RE.test(texto) ? -Math.abs(valor) : valor
 }
 
 /**
@@ -45,7 +44,7 @@ function lerReais(texto) {
  */
 function lerPercentual(texto) {
   let limpo = String(texto ?? '').replace(/[%\s]/g, '')
-  const negativo = FGTS_SINAL_NEGATIVO.test(limpo.charAt(0))
+  const negativo = NEGATIVE_SIGN_RE.test(limpo.charAt(0))
   if (negativo) limpo = limpo.slice(1)
   if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.')
   if (!/^\d+(\.\d*)?$|^\.\d+$/.test(limpo)) return NaN
@@ -488,7 +487,7 @@ if (typeof document !== 'undefined') {
 
     function maskMoney(input) {
       // Com sinal negativo o texto fica como está, para a validação ver.
-      if (FGTS_SINAL_NEGATIVO.test(input.value)) return
+      if (NEGATIVE_SIGN_RE.test(input.value)) return
       applyMoneyMask(input, { symbol: false })
     }
 
@@ -613,16 +612,7 @@ if (typeof document !== 'undefined') {
 
       if (!scroll) return
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     // Última entrada calculada, para refazer a conta quando a TR chegar.

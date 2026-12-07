@@ -104,31 +104,6 @@ const Utils = {
     return formatPercent(value, decimals)
   },
 
-  // Formatar data
-  formatDate(dateString) {
-    if (!dateString) return 'Data não disponível'
-
-    // A API do Banco Central retorna no formato dd/mm/aaaa
-    if (dateString.includes('/')) {
-      const [day, month, year] = dateString.split('/')
-      const date = new Date(year, month - 1, day) // month é 0-indexed no JS
-
-      if (isNaN(date.getTime())) {
-        return 'Data inválida'
-      }
-
-      return date.toLocaleDateString('pt-BR')
-    }
-
-    // Fallback para formato ISO
-    const date = new Date(dateString)
-    if (isNaN(date.getTime())) {
-      return 'Data inválida'
-    }
-
-    return date.toLocaleDateString('pt-BR')
-  },
-
   // Validar número positivo
   isValidPositiveNumber(value) {
     const numericValue =
@@ -808,19 +783,7 @@ const SimulationController = {
     if (elements.resultsEmpty) elements.resultsEmpty.hidden = true
     elements.results.style.display = 'block'
 
-    // Em uma coluna o resultado fica abaixo do botão: rola até ele, sem
-    // animação para quem pediu menos movimento. Em duas colunas ele já está
-    // à vista, ao lado do formulário.
-    const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-    if (context.scroll !== false && singleColumn !== false) {
-      const reduceMotion = window.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches
-      elements.results.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start',
-      })
-    }
+    if (context.scroll !== false) scrollToResult(elements.results)
   },
 
   // Bloco da antecipação: oferta, ponto de equilíbrio, taxas e o plano

@@ -400,16 +400,7 @@ if (typeof document !== 'undefined') {
       empty.hidden = true
       result.style.display = 'block'
 
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     solicitacao.addEventListener('change', () => {

@@ -55,7 +55,6 @@
   --color-control-border: var(--ink-3);
   --color-control-bg: var(--paper-0);
   --color-accent: var(--pen-500);
-  --color-accent-contrast: var(--paper-0);
   --color-focus: var(--pen-500);
   /* Botão primário: sólido na cor da tinta. */
   --color-primary: var(--ink-8);
@@ -101,7 +100,6 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
-  --space-20: 5rem;
 
   /* --- Forma ------------------------------------------------------- */
   --radius-sm: 4px;
@@ -127,20 +125,14 @@
   --duration-press: 160ms;
   --duration-state: 150ms;
   --duration-enter: 240ms;
-  --duration-exit: 200ms;
   --press-scale: 0.98;
-  --press-scale-card: 0.98;
   --enter-distance: 6px;
   --nudge-distance: 4px;
-  /* Legado das páginas ainda não migradas: o novo design não tem lift. */
-  --hover-lift: 0px;
-  --hover-lift-card: 0px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --press-scale: 1;
-    --press-scale-card: 1;
     --enter-distance: 0px;
     --nudge-distance: 0px;
   }
@@ -161,7 +153,6 @@
     --color-control-border: var(--ink-3);
     --color-control-bg: var(--ink-9);
     --color-accent: var(--pen-300);
-    --color-accent-contrast: var(--ink-8);
     --color-focus: var(--pen-300);
     --color-primary: var(--ink-0);
     --color-primary-hover: var(--ink-1);
@@ -184,7 +175,6 @@
   --color-control-border: var(--ink-3);
   --color-control-bg: var(--ink-9);
   --color-accent: var(--pen-300);
-  --color-accent-contrast: var(--ink-8);
   --color-focus: var(--pen-300);
   --color-primary: var(--ink-0);
   --color-primary-hover: var(--ink-1);

@@ -34,7 +34,6 @@ document.addEventListener('DOMContentLoaded', function () {
   initializeCalculator()
   setupEventListeners()
   updateCurrentDate()
-  setDefaultDates()
   if (typeof registerWebMCPTools === 'function') {
     registerWebMCPTools(rescisionWebMCPTools())
   }
@@ -44,16 +43,9 @@ document.addEventListener('DOMContentLoaded', function () {
  * Inicializa a calculadora definindo valores padrão
  */
 function initializeCalculator() {
-  // Define data atual para a data de rescisão
-  const today = new Date()
-  const dataRescisaoInput = document.getElementById('dataRescisao')
-  dataRescisaoInput.value = formatDateISOLocal(today)
-
-  // Define data de admissão como 1 ano atrás por padrão
-  const oneYearAgo = new Date(today)
-  oneYearAgo.setFullYear(today.getFullYear() - 1)
-  const dataAdmissaoInput = document.getElementById('dataAdmissao')
-  dataAdmissaoInput.value = formatDateISOLocal(oneYearAgo)
+  document.getElementById('dataRescisao').value = ''
+  document.getElementById('dataAdmissao').value = ''
+  setDefaultDates()
 }
 
 /**
@@ -696,19 +688,7 @@ function displayResults(verbas, periodo, dados) {
   // Atualiza observações específicas do tipo de rescisão
   updateObservations(dados)
 
-  // Em uma coluna o resultado fica abaixo do botão: rola até ele, sem
-  // animação para quem pediu menos movimento. Em duas colunas ele já está à
-  // vista, ao lado do formulário.
-  const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-  if (singleColumn !== false) {
-    const reduceMotion = window.matchMedia?.(
-      '(prefers-reduced-motion: reduce)',
-    ).matches
-    resultSection.scrollIntoView({
-      behavior: reduceMotion ? 'auto' : 'smooth',
-      block: 'start',
-    })
-  }
+  scrollToResult(resultSection)
 }
 
 // Vale para demissão sem justa causa e acordo, as saídas que pagam multa

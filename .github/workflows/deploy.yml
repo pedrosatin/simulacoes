@@ -63,7 +63,7 @@ jobs:
       # Monta o diretório publicado usando LISTA DE PERMISSÃO: só entra no
       # _site/ o que é conteúdo do site. Artefatos de desenvolvimento
       # (package*.json, configs de jest/oxlint/oxfmt, *.test.js, benchmarks,
-      # README, favicon-data.txt) ficam de fora.
+      # README) ficam de fora.
       # O `set -e` + `cp` explícito faz o build FALHAR caso um arquivo do site
       # seja renomeado ou removido, em vez de publicar um site quebrado.
       - name: Monta o diretório _site

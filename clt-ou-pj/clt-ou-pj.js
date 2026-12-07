@@ -17,7 +17,6 @@ const MAXIMO_DEPENDENTES_CLTPJ = 20
 const LIMITE_IRPFM = 600000
 
 // Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const SINAL_NEGATIVO_CLTPJ = /[-−–—]/
 
 const MESES_DO_ANO = [
   'janeiro',
@@ -48,7 +47,7 @@ function lerReais(texto, campo, nome, opcoes = {}) {
   const { obrigatorio = false, maximo = MAXIMO_MENSAL, vazio = 0 } = opcoes
   const numero = typeof texto === 'number'
   const bruto = numero ? String(texto) : String(texto ?? '')
-  if (numero ? texto < 0 : SINAL_NEGATIVO_CLTPJ.test(bruto)) {
+  if (numero ? texto < 0 : NEGATIVE_SIGN_RE.test(bruto)) {
     return erroCampo(campo, `Confira ${nome}: o valor não pode ser negativo.`)
   }
   if (bruto.trim() === '' && !obrigatorio) return { valor: vazio }
@@ -106,7 +105,7 @@ function simularCLTPJ(entrada) {
     if (lido.erro) {
       const acimaDoSimples =
         chave === 'faturamento' &&
-        !SINAL_NEGATIVO_CLTPJ.test(String(entrada[chave] ?? '')) &&
+        !NEGATIVE_SIGN_RE.test(String(entrada[chave] ?? '')) &&
         parseLocaleNumber(entrada[chave]) > SIMPLES_NACIONAL.limite
       if (acimaDoSimples) {
         return erroCampo(
@@ -601,7 +600,7 @@ if (typeof document !== 'undefined') {
       const input = event.target
       if (input.getAttribute('inputmode') !== 'decimal') return
       // Com sinal negativo o texto fica como está, para a validação ver.
-      if (!SINAL_NEGATIVO_CLTPJ.test(input.value)) {
+      if (!NEGATIVE_SIGN_RE.test(input.value)) {
         applyMoneyMask(input, { symbol: false })
       }
       if (input === faturamento) syncSugestao()
@@ -784,16 +783,7 @@ if (typeof document !== 'undefined') {
       empty.hidden = true
       result.style.display = 'block'
 
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     form.addEventListener('reset', () => {

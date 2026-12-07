@@ -772,16 +772,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Em uma coluna o resultado fica abaixo do botão: rola até ele. Em duas
     // colunas ele já está à vista, ao lado do formulário.
-    const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-    if (singleColumn !== false) {
-      const reduce = window.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches
-      resultsSection.scrollIntoView({
-        behavior: reduce ? 'auto' : 'smooth',
-        block: 'start',
-      })
-    }
+    scrollToResult(resultsSection)
   }
 
   // "Limpar" volta o formulário e o resultado ao estado inicial.

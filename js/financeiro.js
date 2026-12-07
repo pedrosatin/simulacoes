@@ -1004,8 +1004,19 @@ function limparCacheBCB() {
   bcbCache.clear()
 }
 
+/**
+ * Taxa em % para fração mensal. Ao ano, a taxa efetiva vira mensal por
+ * capitalização composta e a nominal, dividida por 12.
+ */
+function taxaMensalInformada(percentual, periodo, convencao = 'efetiva') {
+  const fracao = percentual / 100
+  if (periodo === 'mes') return fracao
+  return convencao === 'nominal' ? fracao / 12 : taxaMensalDeAnual(fracao)
+}
+
 const financeiro = {
   SERIES_BCB,
+  taxaMensalInformada,
   aliquotaIRRegressivo,
   aliquotaIOFRegressivo,
   diasUteisDeCorridos,

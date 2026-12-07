@@ -557,17 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function rolarAteResultado() {
-    // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-    if (window.matchMedia?.('(max-width: 959px)').matches === false) return
-    const reduce = window.matchMedia?.(
-      '(prefers-reduced-motion: reduce)',
-    ).matches
-    results.scrollIntoView({
-      behavior: reduce ? 'auto' : 'smooth',
-      block: 'start',
-    })
-  }
+  const rolarAteResultado = () => scrollToResult(results)
 
   async function calcular({ scroll = true } = {}) {
     const falhar = (erro) => {
