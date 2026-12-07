@@ -190,6 +190,227 @@ function formatarTaxaMensal(fracao) {
   return `${formatPercent(fracao * 100, 4)} a.m.`
 }
 
+function contextoComparacao(r, dados) {
+  const extras = [
+    dados.extraUnico > 0 &&
+      `${formatCurrency(dados.extraUnico)} no mês ${dados.mesExtra}`,
+    dados.extraMensal > 0 && `${formatCurrency(dados.extraMensal)} por mês`,
+  ].filter(Boolean)
+  const comTR = dados.tr > 0
+  const tr = comTR
+    ? ` O saldo é corrigido pela TR presumida de ${formatPercent(dados.tr, 4)} ao mês.`
+    : ''
+  return `${formatCurrency(dados.saldo)} a ${formatarTaxaMensal(r.taxaMensal)} em ${pluralize(r.horizonte, 'mês', 'meses')}, ${dados.sistema === 'price' ? 'Price' : 'SAC'}, com ${extras.join(' e ')}.${tr} A aplicação rende ${formatarTaxaMensal(r.taxaInvestimento)} ${dados.isento ? '(isenta de IR)' : 'antes do IR'}.`
+}
+
+function buscarCDIAmortizacao() {
+  return fetchSerieBCB(SERIES_BCB.CDI, { fallback: CDI_REFERENCIA })
+}
+
+function amortizarWebMCPTools({
+  buscarCDI = buscarCDIAmortizacao,
+  buscarTR = buscarTRFinanciamento,
+  hoje = () => new Date(),
+} = {}) {
+  const numero = { type: 'number' }
+  const texto = { type: 'string' }
+  const reais = { ...numero, minimum: 0, maximum: VALOR_MAXIMO }
+  const mes = { type: 'integer', minimum: 1, maximum: PRAZO_MAXIMO }
+  const caminho = toolObjectSchema(
+    {
+      mes_quitacao: mes,
+      parcela_apos_extra: {
+        ...numero,
+        description:
+          'Parcela após o primeiro extra, omitida quando não há parcela depois dele.',
+      },
+      ultima_parcela: numero,
+      juros_pagos: numero,
+      juros_economizados: numero,
+      correcao_economizada: numero,
+      aportado: numero,
+      impostos: numero,
+      patrimonio: numero,
+    },
+    [
+      'mes_quitacao',
+      'ultima_parcela',
+      'juros_pagos',
+      'juros_economizados',
+      'correcao_economizada',
+      'aportado',
+      'impostos',
+      'patrimonio',
+    ],
+  )
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_amortizar_ou_investir',
+      title: 'Comparar amortização e investimento',
+      description:
+        'Compara o patrimônio líquido em reais ao reduzir prazo, reduzir parcela ou investir o extra, com as regras de IR e IOF vigentes em 2026.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          saldo_devedor: { ...reais, exclusiveMinimum: 0 },
+          juros: toolJurosFinanciamentoSchema(TAXA_MENSAL_MAXIMA),
+          prazo_meses: mes,
+          sistema: { type: 'string', enum: ['sac', 'price'], default: 'sac' },
+          extra_unico: {
+            ...reais,
+            default: 0,
+            description:
+              'Valor único em reais. Pelo menos um dos extras deve ser positivo.',
+          },
+          mes_extra: {
+            ...mes,
+            default: 1,
+            description:
+              'Mês do extra único. Se houver extra único, deve estar dentro do prazo restante.',
+          },
+          extra_mensal: {
+            ...reais,
+            default: 0,
+            description:
+              'Valor mensal em reais. Pelo menos um dos extras deve ser positivo.',
+          },
+          percentual_cdi: {
+            ...numero,
+            exclusiveMinimum: 0,
+            maximum: PERCENTUAL_CDI_MAXIMO,
+            default: 100,
+            description:
+              'Rentabilidade em percentual do CDI (100 = 100% do CDI).',
+          },
+          cdi_anual_pct: {
+            ...numero,
+            exclusiveMinimum: 0,
+            maximum: CDI_MAXIMO,
+            description:
+              'CDI em % ao ano. Se omitido, consulta a série 4389 do Banco Central.',
+          },
+          isento: {
+            type: 'boolean',
+            default: false,
+            description: 'Aplicação isenta de IR e IOF.',
+          },
+          tr_mensal_pct: {
+            ...numero,
+            minimum: 0,
+            maximum: TR_MENSAL_MAXIMA * 100,
+            description:
+              'TR presumida em % ao mês. Se omitida, consulta a série 7811 do Banco Central.',
+          },
+        },
+        ['saldo_devedor', 'juros', 'prazo_meses'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          aviso: texto,
+          manchete: texto,
+          contexto: texto,
+          avisos: { type: 'array', items: texto },
+          horizonte_meses: mes,
+          taxa_mensal_pct: numero,
+          taxa_investimento_mensal_pct: numero,
+          cdi: toolSerieSchema(),
+          tr: toolSerieSchema(),
+          vencedor: { type: 'string', enum: CAMINHOS },
+          diferenca_patrimonio: numero,
+          caminhos: toolObjectSchema({
+            prazo: caminho,
+            parcela: caminho,
+            investir: caminho,
+          }),
+        },
+        [],
+      ),
+      async execute({
+        saldo_devedor,
+        juros,
+        prazo_meses,
+        sistema = 'sac',
+        extra_unico = 0,
+        mes_extra = 1,
+        extra_mensal = 0,
+        percentual_cdi = 100,
+        cdi_anual_pct,
+        isento = false,
+        tr_mensal_pct,
+      }) {
+        const dados = {
+          saldo: saldo_devedor,
+          ...toolJurosFinanciamento(juros),
+          prazo: prazo_meses,
+          sistema,
+          extraUnico: extra_unico,
+          mesExtra: mes_extra,
+          extraMensal: extra_mensal,
+          percentualCDI: percentual_cdi,
+          cdi: cdi_anual_pct ?? CDI_REFERENCIA,
+          isento,
+          tr: tr_mensal_pct,
+        }
+        const erro = validarEntrada(dados)
+        if (erro) return { aviso: erro.mensagem }
+
+        const [cdi, tr] = await Promise.all([
+          resolverToolSerie(cdi_anual_pct, buscarCDI, 2),
+          resolverToolSerie(dados.tr, buscarTR, 4),
+        ])
+        dados.cdi = cdi.valor_pct
+        dados.tr = tr.valor_pct
+        const erroSeries = validarEntrada(dados)
+        if (erroSeries) return { aviso: erroSeries.mensagem, cdi, tr }
+
+        const r = calcular(dados, hoje())
+        const caminhos = Object.fromEntries(
+          CAMINHOS.map((chave) => {
+            const c = r.caminhos[chave]
+            return [
+              chave,
+              {
+                mes_quitacao: c.prazoFinal,
+                ...(c.parcelaDepois !== null && {
+                  parcela_apos_extra: asShown(c.parcelaDepois),
+                }),
+                ultima_parcela: asShown(c.ultimaParcela),
+                juros_pagos: asShown(c.jurosPagos),
+                juros_economizados: asShown(c.jurosEconomizados),
+                correcao_economizada: asShown(c.correcaoEconomizada),
+                aportado: asShown(c.aplicacao.aportado),
+                impostos: asShown(c.aplicacao.ir + c.aplicacao.iof),
+                patrimonio: asShown(c.patrimonio),
+              },
+            ]
+          }),
+        )
+        return {
+          manchete: manchete(r),
+          contexto: contextoComparacao(r, dados),
+          avisos: [
+            ...(cdi.fonte === 'fallback'
+              ? ['CDI de referência, sem resposta do Banco Central.']
+              : []),
+            ...(tr.fonte === 'fallback'
+              ? ['Banco Central indisponível. A conta usa TR zero.']
+              : []),
+          ],
+          horizonte_meses: r.horizonte,
+          taxa_mensal_pct: asShown(r.taxaMensal * 100, 4),
+          taxa_investimento_mensal_pct: asShown(r.taxaInvestimento * 100, 4),
+          cdi,
+          tr,
+          ...(r.diferenca > 0 && { vencedor: r.vencedor }),
+          diferenca_patrimonio: asShown(r.diferenca),
+          caminhos,
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
@@ -251,7 +472,13 @@ if (typeof document !== 'undefined') {
     })
 
     // O último CDI preenche o campo, se a pessoa ainda não mexeu nele.
-    fetchSerieBCB(SERIES_BCB.CDI, { fallback: CDI_REFERENCIA }).then((cdi) => {
+    const consultaCDI = buscarCDIAmortizacao()
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(
+        amortizarWebMCPTools({ buscarCDI: () => consultaCDI }),
+      )
+    }
+    consultaCDI.then((cdi) => {
       setText('cdiLast', `${formatPercent(cdi.valor, 2)} a.a.`)
       setText(
         'cdiLastDate',
@@ -285,24 +512,12 @@ if (typeof document !== 'undefined') {
     }
 
     function displayResults(r, dados) {
-      const money = (valor) => formatCurrency(valor)
       // Na tabela de três colunas os valores vão sem o R$ (a legenda avisa).
       const cell = (valor) => formatNumber(valor, 2)
       setText('headline', manchete(r))
 
-      const extras = [
-        dados.extraUnico > 0 &&
-          `${money(dados.extraUnico)} no mês ${dados.mesExtra}`,
-        dados.extraMensal > 0 && `${money(dados.extraMensal)} por mês`,
-      ].filter(Boolean)
       const comTR = dados.tr > 0
-      const tr = comTR
-        ? ` O saldo é corrigido pela TR presumida de ${formatPercent(dados.tr, 4)} ao mês.`
-        : ''
-      setText(
-        'context',
-        `${money(dados.saldo)} a ${formatarTaxaMensal(r.taxaMensal)} em ${pluralize(r.horizonte, 'mês', 'meses')}, ${dados.sistema === 'price' ? 'Price' : 'SAC'}, com ${extras.join(' e ')}.${tr} A aplicação rende ${formatarTaxaMensal(r.taxaInvestimento)} ${dados.isento ? '(isenta de IR)' : 'antes do IR'}.`,
-      )
+      setText('context', contextoComparacao(r, dados))
       byId('trSavedRow').hidden = !comTR
       setText('horizonNote', `no mês ${r.horizonte}`)
       setText('savedNote', 'contra manter o contrato')
@@ -402,5 +617,6 @@ if (typeof module !== 'undefined' && module.exports) {
     calcular,
     manchete,
     descreverPrazo,
+    amortizarWebMCPTools,
   }
 }

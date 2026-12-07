@@ -83,6 +83,7 @@ describe('Amortizar ou investir UI', () => {
       '../js/utils.js',
       '../js/financeiro.js',
       '../js/amortizar.js',
+      '../js/webmcp.js',
       'amortizar-ou-investir.js',
     ])
   })

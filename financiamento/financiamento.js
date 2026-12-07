@@ -7,8 +7,6 @@ const PRAZO_MAXIMO = 420
 const TAXA_MENSAL_MAXIMA = 0.15 // 15% ao mês: acima disso é erro de digitação
 const PRAZO_COM_RESUMO_ANUAL = 24 // acima deste prazo há o resumo por ano
 const TR_MENSAL_MAXIMA = 0.02 // 2% ao mês: acima disso é a TR anual ou engano
-// A TR pode ser zero (e foi, por anos), mas nunca negativa.
-const FAIXA_TR = { min: -1e-9, max: 5 }
 
 // Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
 const SINAL_NEGATIVO = /[-\u2212\u2013\u2014]/
@@ -204,6 +202,174 @@ function notaTR(trMensal) {
     : 'A conta só inclui a TR se você informar uma TR presumida junto dos custos mensais. Sem ela, em um contrato com TR positiva as parcelas e o total ficam maiores que os daqui.'
 }
 
+function financiamentoWebMCPTools(buscarTR = buscarTRFinanciamento) {
+  const numero = { type: 'number' }
+  const texto = { type: 'string' }
+  const reais = { ...numero, minimum: 0 }
+  const valoresLinha = {
+    juros: numero,
+    amortizacao: numero,
+    saldo: numero,
+    correcao: numero,
+  }
+  const linhaMensal = toolObjectSchema(
+    {
+      mes: { type: 'integer' },
+      parcela: numero,
+      custo: numero,
+      ...valoresLinha,
+    },
+    ['mes', 'parcela', 'juros', 'amortizacao', 'saldo'],
+  )
+  const linhaAnual = toolObjectSchema(
+    { ano: { type: 'integer' }, pago: numero, ...valoresLinha },
+    ['ano', 'pago', 'juros', 'amortizacao', 'saldo'],
+  )
+  const sistema = toolObjectSchema(
+    {
+      primeira_parcela: numero,
+      ultima_parcela: numero,
+      total_pago: numero,
+      total_juros: numero,
+      total_custos: numero,
+      total_correcao: numero,
+      cet_mensal_pct: numero,
+      cet_anual_pct: numero,
+      por_mes: {
+        type: 'array',
+        items: linhaMensal,
+        maxItems: PRAZO_COM_RESUMO_ANUAL,
+        description: 'Parcelas mês a mês para prazos de até 24 meses.',
+      },
+      por_ano: {
+        type: 'array',
+        items: linhaAnual,
+        maxItems: Math.ceil(PRAZO_MAXIMO / 12),
+        description:
+          'Totais por ano de contrato para prazos acima de 24 meses.',
+      },
+    },
+    [
+      'primeira_parcela',
+      'ultima_parcela',
+      'total_pago',
+      'total_juros',
+      'total_custos',
+      'total_correcao',
+    ],
+  )
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_financiamento',
+      title: 'Comparar financiamento SAC e Price',
+      description:
+        'Compara parcelas, juros, CET e amortização de SAC e Price em reais, com taxas em percentual.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          valor_bem: {
+            ...numero,
+            exclusiveMinimum: 0,
+            description: 'Valor do bem em reais.',
+          },
+          entrada: {
+            ...reais,
+            default: 0,
+            description: 'Valor da entrada em reais, menor que o valor do bem.',
+          },
+          juros: toolJurosFinanciamentoSchema(TAXA_MENSAL_MAXIMA),
+          prazo_meses: { type: 'integer', minimum: 1, maximum: PRAZO_MAXIMO },
+          seguros_mensais: { ...reais, default: 0 },
+          administracao_mensal: { ...reais, default: 0 },
+          tr_mensal_pct: {
+            ...reais,
+            maximum: TR_MENSAL_MAXIMA * 100,
+            description:
+              'TR presumida em % ao mês. Se omitida, consulta a série 7811 do Banco Central.',
+          },
+        },
+        ['valor_bem', 'juros', 'prazo_meses'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          aviso: texto,
+          manchete: texto,
+          nota_parcelas: texto,
+          avisos: { type: 'array', items: texto },
+          valor_financiado: numero,
+          prazo_meses: { type: 'integer' },
+          taxa_mensal_pct: numero,
+          taxa_anual_pct: numero,
+          tr: toolSerieSchema(),
+          sac: sistema,
+          price: sistema,
+        },
+        [],
+      ),
+      async execute(input) {
+        const dados = {
+          valorBem: input.valor_bem,
+          entrada: input.entrada,
+          ...toolJurosFinanciamento(input.juros),
+          prazo: input.prazo_meses,
+          seguros: input.seguros_mensais,
+          administracao: input.administracao_mensal,
+          tr: input.tr_mensal_pct,
+        }
+        const erro = validarEntrada(dados)
+        if (erro) return { aviso: erro.mensagem }
+
+        const tr = await resolverToolSerie(dados.tr, buscarTR, 4)
+        const erroTR = validarEntrada({ ...dados, tr: tr.valor_pct })
+        if (erroTR) return { aviso: erroTR.mensagem, tr }
+
+        const comparacao = compararSistemas({ ...dados, tr: tr.valor_pct })
+        const resumo = resumirComparacao(comparacao)
+        const resumir = (tabela) => ({
+          primeira_parcela: asShown(tabela.primeira),
+          ultima_parcela: asShown(tabela.ultima),
+          total_pago: asShown(tabela.totalPago),
+          total_juros: asShown(tabela.totalJuros),
+          total_custos: asShown(tabela.totalCustos),
+          total_correcao: asShown(tabela.totalCorrecao ?? 0),
+          ...(Number.isFinite(tabela.cet.mensal) && {
+            cet_mensal_pct: asShown(tabela.cet.mensal * 100, 4),
+            cet_anual_pct: asShown(tabela.cet.anual * 100),
+          }),
+          ...(comparacao.prazo > PRAZO_COM_RESUMO_ANUAL
+            ? { por_ano: resumirPorAno(tabela.parcelas) }
+            : {
+                por_mes: tabela.parcelas.map(
+                  ({ prestacao: _prestacao, custo, ...linha }) => ({
+                    ...linha,
+                    ...(comparacao.custoMensal > 0 && { custo }),
+                  }),
+                ),
+              }),
+        })
+        return {
+          manchete: resumo.manchete,
+          nota_parcelas: resumo.parcelas,
+          avisos: [
+            notaTR(comparacao.trMensal),
+            ...(tr.fonte === 'fallback'
+              ? ['Banco Central indisponível. A conta usa TR zero.']
+              : []),
+          ],
+          valor_financiado: asShown(comparacao.financiado),
+          prazo_meses: comparacao.prazo,
+          taxa_mensal_pct: asShown(comparacao.taxaMensal * 100, 4),
+          taxa_anual_pct: asShown(comparacao.taxaAnual * 100),
+          tr,
+          sac: resumir(comparacao.sac),
+          price: resumir(comparacao.price),
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
@@ -265,7 +431,11 @@ if (typeof document !== 'undefined') {
     byId('rateConvention').addEventListener('change', renderRate)
 
     // A última TR publicada é só referência: o campo continua em zero.
-    fetchSerieBCB(SERIES_BCB.TR, { faixa: FAIXA_TR }).then((tr) => {
+    const consultaTR = buscarTRFinanciamento()
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(financiamentoWebMCPTools(() => consultaTR))
+    }
+    consultaTR.then((tr) => {
       if (tr.fallback) return
       setText(
         'trLast',
@@ -470,5 +640,6 @@ if (typeof module !== 'undefined' && module.exports) {
     compararSistemas,
     resumirComparacao,
     resumirPorAno,
+    financiamentoWebMCPTools,
   }
 }

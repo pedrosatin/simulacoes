@@ -194,6 +194,62 @@ function toolObjectSchema(properties, required = Object.keys(properties)) {
   return { type: 'object', properties, required, additionalProperties: false }
 }
 
+/** Uma única taxa percentual, com o mesmo teto mensal do formulário. */
+function toolJurosFinanciamentoSchema(tetoMensal) {
+  const percentual = { type: 'number', minimum: 0 }
+  const propriedades = {
+    mensal_pct: { ...percentual, maximum: tetoMensal * 100 },
+    anual_efetiva_pct: {
+      ...percentual,
+      maximum: taxaAnualDeMensal(tetoMensal) * 100,
+    },
+    anual_nominal_pct: { ...percentual, maximum: tetoMensal * 1200 },
+  }
+  return {
+    ...toolObjectSchema(propriedades, []),
+    description: 'Informe apenas uma das taxas de juros, em percentual.',
+    oneOf: Object.keys(propriedades).map((campo) => ({
+      type: 'object',
+      required: [campo],
+    })),
+  }
+}
+
+function toolJurosFinanciamento({
+  mensal_pct,
+  anual_efetiva_pct,
+  anual_nominal_pct,
+}) {
+  if (mensal_pct !== undefined) return { taxa: mensal_pct, periodo: 'mes' }
+  return {
+    taxa: anual_efetiva_pct ?? anual_nominal_pct,
+    periodo: 'ano',
+    convencao: anual_efetiva_pct === undefined ? 'nominal' : 'efetiva',
+  }
+}
+
+function toolSerieSchema() {
+  return toolObjectSchema(
+    {
+      valor_pct: { type: 'number' },
+      fonte: { type: 'string', enum: ['informada', 'bcb', 'fallback'] },
+      data: { type: 'string', pattern: '^\\d{2}/\\d{2}/\\d{4}$' },
+    },
+    ['valor_pct', 'fonte'],
+  )
+}
+
+async function resolverToolSerie(informada, buscar, casas) {
+  if (informada !== undefined)
+    return { valor_pct: informada, fonte: 'informada' }
+  const serie = await buscar()
+  return {
+    valor_pct: asShown(serie.valor, casas),
+    fonte: serie.fallback ? 'fallback' : 'bcb',
+    ...(!serie.fallback && { data: serie.data }),
+  }
+}
+
 /** Aplica o inputSchema antes de chamar o cálculo da ferramenta. */
 function defineWebMCPTool(tool) {
   return {
@@ -217,6 +273,10 @@ if (typeof module !== 'undefined' && module.exports) {
     toolInput,
     validateToolSchema,
     toolObjectSchema,
+    toolJurosFinanciamentoSchema,
+    toolJurosFinanciamento,
+    toolSerieSchema,
+    resolverToolSerie,
     defineWebMCPTool,
     asShown,
   }
@@ -227,6 +287,10 @@ if (typeof window !== 'undefined') {
   window.toolInput = toolInput
   window.validateToolSchema = validateToolSchema
   window.toolObjectSchema = toolObjectSchema
+  window.toolJurosFinanciamentoSchema = toolJurosFinanciamentoSchema
+  window.toolJurosFinanciamento = toolJurosFinanciamento
+  window.toolSerieSchema = toolSerieSchema
+  window.resolverToolSerie = resolverToolSerie
   window.defineWebMCPTool = defineWebMCPTool
   window.asShown = asShown
 }

@@ -58,6 +58,7 @@ describe('Financiamento UI', () => {
     expect(scripts).toEqual([
       '../js/utils.js',
       '../js/financeiro.js',
+      '../js/webmcp.js',
       'financiamento.js',
     ])
   })
