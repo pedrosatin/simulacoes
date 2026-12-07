@@ -38,7 +38,11 @@ describe('Álcool ou gasolina UI', () => {
     const scripts = [...HTML.matchAll(/<script src="([^"]+)"/g)].map(
       (m) => m[1],
     )
-    expect(scripts).toEqual(['../js/utils.js', 'alcool-ou-gasolina.js'])
+    expect(scripts).toEqual([
+      '../js/utils.js',
+      '../js/webmcp.js',
+      'alcool-ou-gasolina.js',
+    ])
   })
 
   it('não usa emoji nem cor literal', () => {

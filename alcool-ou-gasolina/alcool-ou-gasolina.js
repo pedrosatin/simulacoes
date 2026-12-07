@@ -158,11 +158,99 @@ function resumir(r) {
   return { manchete, nota: paridade + diferenca }
 }
 
+function combustiveisWebMCPTools() {
+  const numero = { type: 'number' }
+  const positivo = { ...numero, exclusiveMinimum: 0 }
+  const preco = { ...positivo, maximum: PRECO_MAXIMO }
+  const consumo = { ...positivo, maximum: CONSUMO_MAXIMO }
+  const texto = { type: 'string' }
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_alcool_ou_gasolina',
+      title: 'Comparar etanol e gasolina',
+      description:
+        'Compara preços em reais por litro e consumos em km/l, ou usa a referência de 70%. Com consumo, calcula a economia com o tanque em litros ou a distância mensal em km.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          preco_etanol: preco,
+          preco_gasolina: preco,
+          consumo_etanol: consumo,
+          consumo_gasolina: consumo,
+          tanque: { ...positivo, maximum: TANQUE_MAXIMO },
+          km_mes: { ...positivo, maximum: KM_MES_MAXIMO },
+        },
+        ['preco_etanol', 'preco_gasolina'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          aviso: texto,
+          manchete: texto,
+          nota: texto,
+          melhor: { type: 'string', enum: ['etanol', 'gasolina'] },
+          por_consumo: { type: 'boolean' },
+          paridade_pct: numero,
+          preco_equilibrio: numero,
+          custo_etanol_por_km: numero,
+          custo_gasolina_por_km: numero,
+          autonomia_km: numero,
+          economia_por_tanque: numero,
+          economia_por_mes: numero,
+        },
+        [],
+      ),
+      execute({
+        preco_etanol,
+        preco_gasolina,
+        consumo_etanol = null,
+        consumo_gasolina = null,
+        tanque = null,
+        km_mes = null,
+      }) {
+        const dados = {
+          precoEtanol: preco_etanol,
+          precoGasolina: preco_gasolina,
+          consumoEtanol: consumo_etanol,
+          consumoGasolina: consumo_gasolina,
+          tanque,
+          kmMes: km_mes,
+        }
+        const erro = validarEntrada(dados)
+        if (erro) return { aviso: erro.mensagem }
+
+        const r = compararCombustiveis(dados)
+        const saida = {
+          ...resumir(r),
+          ...(r.melhor ? { melhor: r.melhor } : {}),
+          por_consumo: r.porConsumo,
+        }
+        const medidas = [
+          ['paridade_pct', r.paridade * 100, 1],
+          ['preco_equilibrio', r.equilibrio, 2],
+          ['custo_etanol_por_km', r.custo?.etanol, 3],
+          ['custo_gasolina_por_km', r.custo?.gasolina, 3],
+          ['autonomia_km', r.economia?.autonomia, 0],
+          ['economia_por_tanque', r.economia?.porTanque, 2],
+          ['economia_por_mes', r.economia?.porMes, 2],
+        ]
+        for (const [campo, valor, casas] of medidas) {
+          if (Number.isFinite(valor)) saida[campo] = asShown(valor, casas)
+        }
+        return saida
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
     const form = byId('fuelForm')
     if (!form) return
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(combustiveisWebMCPTools())
+    }
 
     const result = byId('fuelResults')
     const empty = byId('fuelEmpty')
@@ -279,6 +367,7 @@ if (typeof document !== 'undefined') {
 // Exportar para testes (apenas se estiver em ambiente Node.js)
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    combustiveisWebMCPTools,
     PARIDADE_REFERENCIA,
     lerNumero,
     custoPorKm,

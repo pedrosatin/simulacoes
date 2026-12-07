@@ -150,8 +150,31 @@ function validateToolSchema(schema, value, path = '$') {
       )
     }
   }
+  if (schema.oneOf) {
+    const matches = schema.oneOf.filter((choice) => {
+      try {
+        validateToolSchema(choice, value, path)
+        return true
+      } catch (error) {
+        if (!(error instanceof TypeError || error instanceof RangeError)) {
+          throw error
+        }
+        return false
+      }
+    })
+    if (matches.length !== 1) {
+      throw new TypeError(
+        `${path} precisa corresponder a uma única opção (oneOf).`,
+      )
+    }
+  }
   if (type === 'object') return validateToolObject(schema, value, path)
   if (type === 'array') {
+    if (schema.minItems !== undefined && value.length < schema.minItems) {
+      throw new RangeError(
+        `${path} precisa de ao menos ${schema.minItems} itens (minItems).`,
+      )
+    }
     if (schema.maxItems !== undefined && value.length > schema.maxItems) {
       throw new RangeError(
         `${path} aceita até ${schema.maxItems} itens (maxItems).`,
