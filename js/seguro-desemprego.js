@@ -66,7 +66,7 @@ const MOTIVOS_SEM_DIREITO = {
   pdv: 'A adesão a plano de demissão voluntária não é demissão involuntária e não dá direito ao seguro-desemprego.',
 }
 
-const TIPOS_COM_DIREITO = ['sem-justa-causa', 'rescisao-indireta']
+const TIPOS_COM_DIREITO = new Set(['sem-justa-causa', 'rescisao-indireta'])
 
 /** Posição da solicitação nas tabelas: 0, 1 ou 2 (3ª em diante); -1 se inválida. */
 function indiceDaSolicitacao(solicitacao) {
@@ -90,7 +90,7 @@ function carenciaDaSolicitacao(solicitacao) {
 function temDireito({ tipo, solicitacao, ...meses }) {
   const negar = (motivo) => ({ direito: false, motivo })
 
-  if (!TIPOS_COM_DIREITO.includes(tipo)) {
+  if (!TIPOS_COM_DIREITO.has(tipo)) {
     return negar(
       MOTIVOS_SEM_DIREITO[tipo] ??
         'Só a demissão sem justa causa, inclusive a indireta, dá direito.',

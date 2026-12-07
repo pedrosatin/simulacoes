@@ -207,7 +207,7 @@ function compararAmortizarOuInvestir({
   }
 
   const caminhos = Object.fromEntries(CAMINHOS.map((c) => [c, montar(c)]))
-  const ranking = CAMINHOS.map((c) => caminhos[c]).sort(
+  const ranking = CAMINHOS.map((c) => caminhos[c]).toSorted(
     (a, b) => b.patrimonio - a.patrimonio,
   )
   const [primeiro, segundo] = ranking

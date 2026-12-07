@@ -78,11 +78,7 @@ function lerDependentesCLTPJ(texto) {
   return { valor }
 }
 
-/**
- * Do texto do formulário à comparação. Devolve `{ erro }` ou o resultado de
- * compararCLTePJ() com os avisos e o que a pessoa perde como PJ.
- */
-function simularCLTPJ(entrada) {
+function lerValoresCLTPJ(entrada) {
   const campos = [
     ['salario', 'cltSalario', 'o salário bruto mensal', { obrigatorio: true }],
     ['beneficios', 'cltBeneficios', 'o vale-refeição ou alimentação'],
@@ -99,7 +95,7 @@ function simularCLTPJ(entrada) {
     ['planoPJ', 'pjPlano', 'o plano de saúde próprio'],
     ['previdencia', 'pjPrevidencia', 'a previdência'],
   ]
-  const v = {}
+  const valores = {}
   for (const [chave, campo, nome, opcoes] of campos) {
     const lido = lerReais(entrada[chave], campo, nome, opcoes)
     if (lido.erro) {
@@ -107,32 +103,43 @@ function simularCLTPJ(entrada) {
         chave === 'faturamento' &&
         !NEGATIVE_SIGN_RE.test(String(entrada[chave] ?? '')) &&
         parseLocaleNumber(entrada[chave]) > SIMPLES_NACIONAL.limite
-      if (acimaDoSimples) {
-        return erroCampo(
-          campo,
-          `O faturamento passa do limite do Simples Nacional, ${formatCurrency(SIMPLES_NACIONAL.limite)} por ano. Acima dele, a empresa vai para o Lucro Presumido ou o Real, que a calculadora não cobre.`,
-        )
-      }
-      return lido
+      return acimaDoSimples
+        ? erroCampo(
+            campo,
+            `O faturamento passa do limite do Simples Nacional, ${formatCurrency(SIMPLES_NACIONAL.limite)} por ano. Acima dele, a empresa vai para o Lucro Presumido ou o Real, que a calculadora não cobre.`,
+          )
+        : lido
     }
-    v[chave] = lido.valor
+    valores[chave] = lido.valor
   }
+  return { valores }
+}
+
+/**
+ * Do texto do formulário à comparação. Devolve `{ erro }` ou o resultado de
+ * compararCLTePJ() com os avisos e o que a pessoa perde como PJ.
+ */
+function simularCLTPJ(entrada) {
+  const leitura = lerValoresCLTPJ(entrada)
+  if (leitura.erro) return leitura
+  const v = leitura.valores
 
   const dependentes = lerDependentesCLTPJ(entrada.dependentes)
   if (dependentes.erro) return dependentes
 
-  if (v.proLabore !== null && v.proLabore < SALARIO_MINIMO) {
-    return erroCampo(
+  const erroProLabore = primeiraFalha([
+    [
+      v.proLabore !== null && v.proLabore < SALARIO_MINIMO,
       'pjProLabore',
       `O pró-labore não pode ficar abaixo do salário mínimo, ${formatCurrency(SALARIO_MINIMO)}: é o piso da contribuição ao INSS. Deixe vazio para usar a sugestão.`,
-    )
-  }
-  if (v.proLabore !== null && v.proLabore * 12 > v.faturamento) {
-    return erroCampo(
+    ],
+    [
+      v.proLabore !== null && v.proLabore * 12 > v.faturamento,
       'pjProLabore',
       'O pró-labore do ano passa do faturamento. Diminua o pró-labore ou deixe vazio para usar a sugestão.',
-    )
-  }
+    ],
+  ])
+  if (erroProLabore) return { erro: erroProLabore }
 
   const anexo = ANEXOS_ACEITOS.includes(entrada.anexo) ? entrada.anexo : 'auto'
   const atividade = ATIVIDADES_MEI.includes(entrada.atividade)

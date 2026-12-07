@@ -10,11 +10,10 @@ const TR_MENSAL_MAXIMA = 0.02 // 2% ao mês: acima disso é a TR anual ou engano
 
 const SISTEMAS = { sac: 'SAC', price: 'Price' }
 
-const lerTaxa = parseRate
-const lerValor = parseSignedMoney
+/** TR presumida em % ao mês: vazio é zero e o sinal é preservado. */
 const lerTR = (texto) => parseSignedRate(texto, 0)
 
-/** Primeiro problema da entrada, como { campo, mensagem }, ou null. */
+/** Primeiro problema da entrada, como `{ campo, mensagem }`, ou `null`. */
 function validarEntrada({
   valorBem,
   entrada = 0,
@@ -26,43 +25,40 @@ function validarEntrada({
   administracao = 0,
   tr = 0,
 }) {
-  const erro = (campo, mensagem) => ({ campo, mensagem })
-  const negativo = [
-    ['assetValue', valorBem, 'O valor do bem não pode ser negativo.'],
-    ['downPayment', entrada, 'A entrada não pode ser negativa.'],
-    ['term', prazo, 'O prazo não pode ser negativo.'],
-    ['insurance', seguros, 'Os seguros não podem ser negativos.'],
+  return primeiraFalha([
+    [valorBem < 0, 'assetValue', 'O valor do bem não pode ser negativo.'],
+    [entrada < 0, 'downPayment', 'A entrada não pode ser negativa.'],
+    [prazo < 0, 'term', 'O prazo não pode ser negativo.'],
+    [seguros < 0, 'insurance', 'Os seguros não podem ser negativos.'],
     [
+      administracao < 0,
       'adminFee',
-      administracao,
       'A taxa de administração não pode ser negativa.',
     ],
-    ['trRate', tr, 'A TR presumida não pode ser negativa.'],
-  ].find(([, valor]) => valor < 0)
-  if (negativo) return erro(negativo[0], negativo[2])
-  if (!(valorBem > 0)) return erro('assetValue', 'Informe o valor do bem.')
-  if (entrada >= valorBem) {
-    return erro(
+    [tr < 0, 'trRate', 'A TR presumida não pode ser negativa.'],
+    [!(valorBem > 0), 'assetValue', 'Informe o valor do bem.'],
+    [
+      entrada >= valorBem,
       'downPayment',
       'A entrada precisa ser menor que o valor do bem.',
-    )
-  }
-  if (!(taxa >= 0)) {
-    return erro('rate', 'Informe a taxa de juros (use 0 se não houver).')
-  }
-  if (taxaMensalInformada(taxa, periodo, convencao) > TAXA_MENSAL_MAXIMA) {
-    return erro(
+    ],
+    [!(taxa >= 0), 'rate', 'Informe a taxa de juros (use 0 se não houver).'],
+    [
+      taxaMensalInformada(taxa, periodo, convencao) > TAXA_MENSAL_MAXIMA,
       'rate',
       'Taxa acima de 15% ao mês. Confira o número e se ela é ao mês ou ao ano.',
-    )
-  }
-  if (!(Number.isInteger(prazo) && prazo >= 1 && prazo <= PRAZO_MAXIMO)) {
-    return erro('term', `Informe o prazo em meses, de 1 a ${PRAZO_MAXIMO}.`)
-  }
-  if (!(tr / 100 <= TR_MENSAL_MAXIMA)) {
-    return erro('trRate', 'Informe a TR presumida ao mês, de 0 a 2%.')
-  }
-  return null
+    ],
+    [
+      !(Number.isInteger(prazo) && prazo >= 1 && prazo <= PRAZO_MAXIMO),
+      'term',
+      `Informe o prazo em meses, de 1 a ${PRAZO_MAXIMO}.`,
+    ],
+    [
+      !(tr / 100 <= TR_MENSAL_MAXIMA),
+      'trRate',
+      'Informe a TR presumida ao mês, de 0 a 2%.',
+    ],
+  ])
 }
 
 /** Calcula os dois sistemas para a mesma entrada já validada. */
@@ -372,7 +368,7 @@ if (typeof document !== 'undefined') {
     function renderRate() {
       const periodo = byId('ratePeriod').value
       byId('conventionField').hidden = periodo !== 'ano'
-      const taxa = lerTaxa(byId('rate').value)
+      const taxa = parseRate(byId('rate').value)
       const mensal = taxaMensalInformada(
         taxa,
         periodo,
@@ -457,14 +453,17 @@ if (typeof document !== 'undefined') {
       fillRows(
         byId('yearlyBody'),
         long
-          ? resumirPorAno(table.parcelas).map((a) => [
-              `${a.ano}º`,
-              money(a.pago),
-              money(a.juros),
-              money(a.amortizacao),
-              ...(withTR ? [money(a.correcao)] : []),
-              money(a.saldo),
-            ])
+          ? resumirPorAno(table.parcelas).map((a) => {
+              const row = [
+                `${a.ano}º`,
+                money(a.pago),
+                money(a.juros),
+                money(a.amortizacao),
+              ]
+              if (withTR) row.push(money(a.correcao))
+              row.push(money(a.saldo))
+              return row
+            })
           : [],
       )
 
@@ -473,15 +472,18 @@ if (typeof document !== 'undefined') {
       byId('trHeader').hidden = !withTR
       fillRows(
         byId('monthlyBody'),
-        table.parcelas.map((p) => [
-          String(p.mes),
-          money(p.parcela),
-          money(p.juros),
-          money(p.amortizacao),
-          ...(withCosts ? [money(p.custo)] : []),
-          ...(withTR ? [money(p.correcao)] : []),
-          money(p.saldo),
-        ]),
+        table.parcelas.map((p) => {
+          const row = [
+            String(p.mes),
+            money(p.parcela),
+            money(p.juros),
+            money(p.amortizacao),
+          ]
+          if (withCosts) row.push(money(p.custo))
+          if (withTR) row.push(money(p.correcao))
+          row.push(money(p.saldo))
+          return row
+        }),
       )
       byId('monthlyScroll').scrollTop = 0
     }
@@ -544,14 +546,14 @@ if (typeof document !== 'undefined') {
     form.addEventListener('submit', (event) => {
       event.preventDefault()
       const data = {
-        valorBem: lerValor(byId('assetValue').value),
-        entrada: lerValor(byId('downPayment').value),
-        taxa: lerTaxa(byId('rate').value),
+        valorBem: parseSignedMoney(byId('assetValue').value),
+        entrada: parseSignedMoney(byId('downPayment').value),
+        taxa: parseRate(byId('rate').value),
         periodo: byId('ratePeriod').value,
         convencao: byId('rateConvention').value,
         prazo: Number(byId('term').value || NaN),
-        seguros: lerValor(byId('insurance').value),
-        administracao: lerValor(byId('adminFee').value),
+        seguros: parseSignedMoney(byId('insurance').value),
+        administracao: parseSignedMoney(byId('adminFee').value),
         tr: lerTR(byId('trRate').value),
       }
 
@@ -572,8 +574,8 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PRAZO_MAXIMO,
     PRAZO_COM_RESUMO_ANUAL,
-    lerTaxa,
-    lerValor,
+    lerTaxa: parseRate,
+    lerValor: parseSignedMoney,
     lerTR,
     taxaMensalInformada,
     validarEntrada,

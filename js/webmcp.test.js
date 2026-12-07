@@ -236,7 +236,7 @@ describe('validateToolSchema', () => {
 describe('defineWebMCPTool', () => {
   it('validates the input before execution and forwards the context', async () => {
     const execute = jest.fn(async (input) => input)
-    const tool = defineWebMCPTool({
+    const wrapped = defineWebMCPTool({
       inputSchema: {
         type: 'object',
         required: ['valor'],
@@ -246,13 +246,13 @@ describe('defineWebMCPTool', () => {
     })
     const context = { signal: undefined }
 
-    await expect(tool.execute({ valor: '10' }, context)).rejects.toThrow(
+    await expect(wrapped.execute({ valor: '10' }, context)).rejects.toThrow(
       '$.valor precisa ter o tipo number (type).',
     )
     expect(execute).not.toHaveBeenCalled()
 
     await expect(
-      tool.execute('{"valor":10,"abono":null}', context),
+      wrapped.execute('{"valor":10,"abono":null}', context),
     ).resolves.toEqual({ valor: 10 })
     expect(execute).toHaveBeenCalledWith({ valor: 10 }, context)
   })

@@ -160,11 +160,19 @@ function diffInCalendarDays(start, end) {
   return Math.round((toUTC(end) - toUTC(start)) / 86400000)
 }
 
+/**
+ * @typedef {{ campo: string, mensagem: string }} ValidationError
+ * @typedef {{ ok: true } | { ok: false, campo: string, mensagem: string }} ValidationResult
+ * @typedef {[boolean, string, string]} ValidationRule
+ */
+
 const NEGATIVE_SIGN_RE = /[-−–—]/
 
 /**
  * Lê uma taxa digitada em pt-BR ("10,99") ou com ponto decimal ("10.99").
  * Devolve NaN para texto vazio ou que não é um número.
+ * @param {string | number | null | undefined} texto
+ * @returns {number}
  */
 function parseRate(texto) {
   let limpo = String(texto ?? '').replace(/[%\s]/g, '')
@@ -172,7 +180,12 @@ function parseRate(texto) {
   return /^\d+(\.\d*)?$|^\.\d+$/.test(limpo) ? Number(limpo) : NaN
 }
 
-/** Taxa digitada que pode vir com sinal: vazio devolve `vazio`, o sinal fica. */
+/**
+ * Taxa digitada que pode vir com sinal: vazio devolve `vazio`, o sinal fica.
+ * @param {string | number | null | undefined} texto
+ * @param {number} [vazio=NaN]
+ * @returns {number}
+ */
 function parseSignedRate(texto, vazio = NaN) {
   const limpo = String(texto ?? '').trim()
   if (limpo === '') return vazio
@@ -180,11 +193,36 @@ function parseSignedRate(texto, vazio = NaN) {
   return -parseRate(limpo.replace(NEGATIVE_SIGN_RE, ''))
 }
 
-/** Valor em reais digitado, preservando o sinal; vazio é zero. */
+/**
+ * Valor em reais digitado, preservando o sinal; vazio é zero.
+ * @param {string | number | null | undefined} texto
+ * @returns {number}
+ */
 function parseSignedMoney(texto) {
   if (String(texto ?? '').trim() === '') return 0
   const valor = parseLocaleNumber(texto)
   return NEGATIVE_SIGN_RE.test(String(texto)) ? -Math.abs(valor) : valor
+}
+
+/**
+ * Avalia regras `[falhou, campo, mensagem]` em ordem e devolve a primeira
+ * falha ou `null`. Reduz cadeias longas de `if` a tabelas declarativas.
+ * @param {ValidationRule[]} regras
+ * @returns {ValidationError | null}
+ */
+function primeiraFalha(regras) {
+  const falha = regras.find(([invalido]) => invalido)
+  return falha ? { campo: falha[1], mensagem: falha[2] } : null
+}
+
+/**
+ * Versão com união discriminada de `primeiraFalha`.
+ * @param {ValidationRule[]} regras
+ * @returns {ValidationResult}
+ */
+function validarRegras(regras) {
+  const erro = primeiraFalha(regras)
+  return erro ? { ok: false, ...erro } : { ok: true }
 }
 
 /**
@@ -207,6 +245,9 @@ function scrollToResult(element, { always = false, block = 'start' } = {}) {
 /**
  * Exibe ou limpa erro de formulário, marca `aria-invalid` nos campos e
  * abre `<details>` se o campo inválido estiver recolhido.
+ * @param {HTMLElement | null} errorBox
+ * @param {string[]} fieldIds
+ * @param {ValidationError | null} error
  */
 function renderFormError(errorBox, fieldIds, error) {
   if (errorBox) {
@@ -228,7 +269,11 @@ function renderFormError(errorBox, fieldIds, error) {
   field.focus?.()
 }
 
-/** Conecta máscara monetária sem símbolo a uma lista de IDs de inputs. */
+/**
+ * Conecta máscara monetária sem símbolo a uma lista de IDs de inputs.
+ * @param {string[]} ids
+ * @param {{ allowNegative?: boolean }} [options]
+ */
 function bindMoneyMask(ids, { allowNegative = false } = {}) {
   for (const id of ids) {
     const input = document.getElementById(id)
@@ -255,6 +300,8 @@ const utilsExports = {
   parseRate,
   parseSignedRate,
   parseSignedMoney,
+  primeiraFalha,
+  validarRegras,
   scrollToResult,
   renderFormError,
   bindMoneyMask,

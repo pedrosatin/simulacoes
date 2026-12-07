@@ -478,7 +478,7 @@ function validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal) {
   if (!naoNegativo(trMensal)) throw new RangeError('TR mensal inválida')
 }
 
-const MODOS_AMORTIZACAO = ['prazo', 'parcela']
+const MODOS_AMORTIZACAO = new Set(['prazo', 'parcela'])
 
 /**
  * Amortizações extras agrupadas por mês, em centavos: Map(mes → [{ valor,
@@ -497,7 +497,7 @@ function extrasPorMes(amortizacoesExtras) {
     if (!(Number.isFinite(valor) && valor >= 0)) {
       throw new RangeError('valor da amortização extra inválido')
     }
-    if (!MODOS_AMORTIZACAO.includes(modo)) {
+    if (!MODOS_AMORTIZACAO.has(modo)) {
       throw new RangeError('modo da amortização extra inválido')
     }
     if (!porMes.has(mes)) porMes.set(mes, [])
@@ -948,7 +948,7 @@ const BCB_FAIXA_VARIACAO = { min: -100, max: 100 }
 
 /** "31/12/2025" como número 20251231, que ordena como a data. */
 function ordemDaData(texto) {
-  return Number(texto.split('/').reverse().join(''))
+  return Number(texto.split('/').toReversed().join(''))
 }
 
 /**
@@ -974,7 +974,10 @@ async function fetchSerieBCBPeriodo(
   const chave = `${codigo}:${inicio}:${fim}`
   const cache = bcbCache.get(chave)
   if (cache && Date.now() - cache.timestamp < BCB_CACHE_MS) {
-    return cache.resultado.map((item) => ({ ...item }))
+    return cache.resultado.map((item) => ({
+      valor: item.valor,
+      data: item.data,
+    }))
   }
 
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigo}/dados?formato=json&dataInicial=${inicio}&dataFinal=${fim}`
@@ -989,7 +992,7 @@ async function fetchSerieBCBPeriodo(
     if (!emOrdem) throw new Error('Datas fora de ordem na resposta da API')
 
     bcbCache.set(chave, { resultado, timestamp: Date.now() })
-    return resultado.map((item) => ({ ...item }))
+    return resultado.map((item) => ({ valor: item.valor, data: item.data }))
   } catch (error) {
     console.warn(
       `Erro ao buscar a série ${codigo} do Banco Central:`,

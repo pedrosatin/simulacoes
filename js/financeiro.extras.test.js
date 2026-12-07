@@ -393,32 +393,42 @@ describe('amortização extra: o contrato acaba quando o saldo zera', () => {
   })
 
   it('nenhuma linha começa com saldo zero, numa grade de casos', () => {
+    const conferirCaso = (
+      tabela,
+      principal,
+      taxa,
+      n,
+      trMensal,
+      modo,
+      valor,
+    ) => {
+      const t = tabela(principal, taxa, n, {
+        custoMensal: 50,
+        trMensal,
+        amortizacoesExtras: [
+          { mes: 3, valor: valor * 10, modo },
+          ...Array.from({ length: n }, (_, k) => ({
+            mes: k + 1,
+            valor,
+            modo,
+          })),
+        ],
+      })
+      const anteriores = [principal, ...t.parcelas.map((p) => p.saldo)]
+      expect(anteriores.slice(0, -1).every((s) => s > 0)).toBe(true)
+      expect(t.parcelas.at(-1).saldo).toBe(0)
+    }
+    const modosEValores = ['prazo', 'parcela'].flatMap((modo) =>
+      [1, 99.99, 499.93, 1234.56].map((valor) => [modo, valor]),
+    )
     for (const tabela of [tabelaSAC, tabelaPrice])
       for (const principal of [1000, 10000, 250000])
         for (const taxa of [0, 0.005, 0.01, 0.03])
           for (const n of [6, 12, 60])
             for (const trMensal of [0, 0.001])
-              for (const modo of ['prazo', 'parcela'])
-                for (const valor of [1, 99.99, 499.93, 1234.56]) {
-                  const t = tabela(principal, taxa, n, {
-                    custoMensal: 50,
-                    trMensal,
-                    amortizacoesExtras: [
-                      { mes: 3, valor: valor * 10, modo },
-                      ...Array.from({ length: n }, (_, k) => ({
-                        mes: k + 1,
-                        valor,
-                        modo,
-                      })),
-                    ],
-                  })
-                  const anteriores = [
-                    principal,
-                    ...t.parcelas.map((p) => p.saldo),
-                  ]
-                  expect(anteriores.slice(0, -1).every((s) => s > 0)).toBe(true)
-                  expect(t.parcelas.at(-1).saldo).toBe(0)
-                }
+              for (const [modo, valor] of modosEValores) {
+                conferirCaso(tabela, principal, taxa, n, trMensal, modo, valor)
+              }
   })
 })
 

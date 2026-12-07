@@ -204,36 +204,53 @@ function validarEntrada({
   ipca,
   lciPct,
 }) {
-  const erro = (campo, mensagem) => ({ campo, mensagem })
-  if (valor < 0) return erro('rfValor', 'O valor não pode ser negativo.')
-  if (!(valor > 0)) return erro('rfValor', 'Informe o valor a aplicar.')
-  if (valor > VALOR_MAXIMO)
-    return erro('rfValor', 'Use um valor de até R$ 1 bilhão.')
   const emMeses = prazo.meses !== undefined
   const n = emMeses ? prazo.meses : prazo.dias
-  if (!(n >= 1))
-    return erro(
+  return primeiraFalha([
+    [valor < 0, 'rfValor', 'O valor não pode ser negativo.'],
+    [!(valor > 0), 'rfValor', 'Informe o valor a aplicar.'],
+    [valor > VALOR_MAXIMO, 'rfValor', 'Use um valor de até R$ 1 bilhão.'],
+    [
+      !(n >= 1),
       'rfPrazo',
       `Informe o prazo, de pelo menos 1 ${emMeses ? 'mês' : 'dia'}.`,
-    )
-  if (n > (emMeses ? PRAZO_MAXIMO_MESES : PRAZO_MAXIMO_DIAS))
-    return erro('rfPrazo', 'Use um prazo de até 30 anos.')
-  if (!(cdbPct > 0 && cdbPct <= 300))
-    return erro('rfCdbPct', 'O CDB precisa render entre 0% e 300% do CDI.')
-  if (!(lciPct > 0 && lciPct <= 300))
-    return erro('rfLciPct', 'A LCI precisa render entre 0% e 300% do CDI.')
-  if (!(prefixado >= 0 && prefixado <= 100))
-    return erro('rfPrefixado', 'Use uma taxa prefixada entre 0% e 100% ao ano.')
-  if (!(ipcaReal >= -10 && ipcaReal <= 50))
-    return erro('rfIpcaReal', 'Use uma taxa real entre −10% e 50% ao ano.')
-  if (!(ipca >= -20 && ipca <= 100))
-    return erro('rfIpca', 'Use um IPCA projetado entre −20% e 100% ao ano.')
-  return null
+    ],
+    [
+      n > (emMeses ? PRAZO_MAXIMO_MESES : PRAZO_MAXIMO_DIAS),
+      'rfPrazo',
+      'Use um prazo de até 30 anos.',
+    ],
+    [
+      !(cdbPct > 0 && cdbPct <= 300),
+      'rfCdbPct',
+      'O CDB precisa render entre 0% e 300% do CDI.',
+    ],
+    [
+      !(lciPct > 0 && lciPct <= 300),
+      'rfLciPct',
+      'A LCI precisa render entre 0% e 300% do CDI.',
+    ],
+    [
+      !(prefixado >= 0 && prefixado <= 100),
+      'rfPrefixado',
+      'Use uma taxa prefixada entre 0% e 100% ao ano.',
+    ],
+    [
+      !(ipcaReal >= -10 && ipcaReal <= 50),
+      'rfIpcaReal',
+      'Use uma taxa real entre −10% e 50% ao ano.',
+    ],
+    [
+      !(ipca >= -20 && ipca <= 100),
+      'rfIpca',
+      'Use um IPCA projetado entre −20% e 100% ao ano.',
+    ],
+  ])
 }
 
 /** Data em dd/mm/aaaa, pelo calendário local. */
 function dataBR(data) {
-  return formatDateISOLocal(data).split('-').reverse().join('/')
+  return formatDateISOLocal(data).split('-').toReversed().join('/')
 }
 
 // A Selic over usa a série 11 (diária). A série 1178, anualizada,
@@ -613,7 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
     )
 
     // Resumo: produtos por líquido, do maior para o menor
-    const ordenados = [...produtos].sort((a, b) => {
+    const ordenados = produtos.toSorted((a, b) => {
       if (a.disponivel !== b.disponivel) return a.disponivel ? -1 : 1
       return b.liquido - a.liquido
     })

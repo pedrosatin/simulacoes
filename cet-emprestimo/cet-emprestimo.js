@@ -305,23 +305,26 @@ function cetWebMCPTools() {
         return {
           ...resumo,
           ...(melhor ? { mais_barata: melhor } : {}),
-          propostas: simulacoes.map((s) => ({
-            parcela: asShown(s.parcela),
-            liberado: asShown(s.liberado),
-            principal: asShown(s.principal),
-            iof: asShown(s.iof),
-            tarifas: asShown(s.tarifas),
-            seguro_total: asShown(s.seguroTotal),
-            taxa_mensal_pct: asShown(s.taxaMensal * 100),
-            taxa_anual_pct: asShown(s.taxaAnual * 100),
-            ...(Number.isFinite(s.cet.mensal)
-              ? { cet_mensal_pct: asShown(s.cet.mensal * 100) }
-              : {}),
-            ...(Number.isFinite(s.cet.anual)
-              ? { cet_anual_pct: asShown(s.cet.anual * 100) }
-              : {}),
-            total_pago: asShown(s.totalPago),
-          })),
+          propostas: simulacoes.map((s) => {
+            const item = {
+              parcela: asShown(s.parcela),
+              liberado: asShown(s.liberado),
+              principal: asShown(s.principal),
+              iof: asShown(s.iof),
+              tarifas: asShown(s.tarifas),
+              seguro_total: asShown(s.seguroTotal),
+              taxa_mensal_pct: asShown(s.taxaMensal * 100),
+              taxa_anual_pct: asShown(s.taxaAnual * 100),
+            }
+            if (Number.isFinite(s.cet.mensal)) {
+              item.cet_mensal_pct = asShown(s.cet.mensal * 100)
+            }
+            if (Number.isFinite(s.cet.anual)) {
+              item.cet_anual_pct = asShown(s.cet.anual * 100)
+            }
+            item.total_pago = asShown(s.totalPago)
+            return item
+          }),
         }
       },
     }),

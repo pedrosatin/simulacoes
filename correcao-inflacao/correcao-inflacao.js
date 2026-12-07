@@ -55,7 +55,7 @@ function somarMeses(mes, quantidade) {
 
 /** '2025-02' -> '02/2025'. */
 function mesNumerico(mes) {
-  return mes.split('-').reverse().join('/')
+  return mes.split('-').toReversed().join('/')
 }
 
 /** '2025-02' -> 'fev/2025'. */
@@ -80,12 +80,12 @@ function montarSerie(itens) {
       return [`${ano}-${mes}`, valor]
     }),
   )
-  return { variacoes, ultimo: [...variacoes.keys()].sort().at(-1) }
+  return { variacoes, ultimo: [...variacoes.keys()].toSorted().at(-1) }
 }
 
 /** Série mensal de um índice desde o início do Real. */
 const buscarSerie = compartilharConsulta(async (indice) => {
-  const hoje = formatDateISOLocal(new Date()).split('-').reverse().join('/')
+  const hoje = formatDateISOLocal(new Date()).split('-').toReversed().join('/')
   const itens = await fetchSerieBCBPeriodo(
     SERIES_BCB[INDICES[indice].serie],
     `01/${mesNumerico(MES_MINIMO)}`,
@@ -147,13 +147,16 @@ function reajusteReal(antigo, novo, fator) {
   const reposicao = antigo * fator
   const ganhoReal = novo / antigo / fator - 1
   const empate = Math.round(novo * 100) === Math.round(reposicao * 100)
+  /** @type {'empate' | 'ganho' | 'perda'} */
+  let situacao = 'empate'
+  if (!empate) situacao = ganhoReal > 0 ? 'ganho' : 'perda'
   return {
     reposicao,
     diferenca: novo - reposicao,
     nominal: novo / antigo - 1,
     inflacao: fator - 1,
     ganhoReal: empate ? 0 : ganhoReal,
-    situacao: empate ? 'empate' : ganhoReal > 0 ? 'ganho' : 'perda',
+    situacao,
   }
 }
 

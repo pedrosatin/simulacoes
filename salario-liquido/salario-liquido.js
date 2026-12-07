@@ -519,7 +519,9 @@ function doubtOf(origin) {
 function interpretSalaryPhrase(text) {
   // Valores até o teto do cálculo inverso (R$ 100 milhões).
   const fields = PHRASE_FIELDS.map((field) =>
-    field.tipo === 'valor' ? { ...field, maximo: MAX_TARGET_NET } : field,
+    field.tipo === 'valor'
+      ? Object.assign({}, field, { maximo: MAX_TARGET_NET })
+      : field,
   )
   const { valores, naoUsados, origens } = lerFrase(text, fields)
   const inverse = valores.liquido !== undefined
@@ -531,7 +533,7 @@ function interpretSalaryPhrase(text) {
   const doubts = origens
     .map(doubtOf)
     .filter(Boolean)
-    .sort((a, b) => a.number.de - b.number.de)
+    .toSorted((a, b) => a.number.de - b.number.de)
   return {
     mode: inverse ? 'inverso' : 'direto',
     main: inverse ? valores.liquido : valores.bruto,

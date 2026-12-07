@@ -130,7 +130,7 @@ test('Renda fixa consulta só taxas omitidas e preserva a precisão usada pela p
   expect(r.taxas.ipca_anual_pct.valor_pct).toBe(4.63)
   expect(r.taxas.tr_mensal_pct).toEqual({ valor_pct: 0.14, fonte: 'informada' })
   expect(
-    fetch.mock.calls.map(([url]) => url.match(/sgs\.(\d+)\//)[1]).sort(),
+    fetch.mock.calls.map(([url]) => url.match(/sgs\.(\d+)\//)[1]).toSorted(),
   ).toEqual(['11', '13522', '432', '4389'])
 })
 
@@ -403,7 +403,7 @@ test.each([
       expect(
         page.fetch.mock.calls
           .map(([url]) => Number(url.match(/sgs\.(\d+)\//)[1]))
-          .sort((a, b) => a - b),
+          .toSorted((a, b) => a - b),
       ).toEqual(series)
     } finally {
       frame.remove()

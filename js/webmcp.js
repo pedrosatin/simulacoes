@@ -63,6 +63,16 @@ function toolInput(input) {
   return input
 }
 
+/**
+ * @typedef {{ description?: string, oneOf?: ToolSchema[] }} SchemaOptions
+ * @typedef {SchemaOptions & { type: 'object', properties?: Record<string, ToolSchema>, required?: string[], additionalProperties?: boolean }} ObjectSchema
+ * @typedef {SchemaOptions & { type: 'array', items?: ToolSchema, minItems?: number, maxItems?: number }} ArraySchema
+ * @typedef {SchemaOptions & { type: 'number' | 'integer', minimum?: number, maximum?: number, exclusiveMinimum?: number, enum?: number[], default?: number }} NumberSchema
+ * @typedef {SchemaOptions & { type: 'string', format?: 'date', pattern?: string, enum?: string[], default?: string }} StringSchema
+ * @typedef {SchemaOptions & { type: 'boolean', enum?: boolean[], default?: boolean }} BooleanSchema
+ * @typedef {ObjectSchema | ArraySchema | NumberSchema | StringSchema | BooleanSchema} ToolSchema
+ */
+
 const TOOL_SCHEMA_TYPES = {
   object: (value) =>
     value !== null && typeof value === 'object' && !Array.isArray(value),
@@ -73,10 +83,12 @@ const TOOL_SCHEMA_TYPES = {
   boolean: (value) => typeof value === 'boolean',
 }
 
+const isNullish = (value) => value === null || value === undefined
+
 function validateToolObject(schema, value, path) {
   const { properties = {}, required = [], additionalProperties } = schema
   for (const field of required) {
-    if (!Object.hasOwn(value, field) || value[field] == null) {
+    if (!Object.hasOwn(value, field) || isNullish(value[field])) {
       throw new TypeError(`${path}.${field} é obrigatório (required).`)
     }
   }
@@ -84,30 +96,108 @@ function validateToolObject(schema, value, path) {
   const validated = { ...value }
   for (const [field, fieldValue] of Object.entries(value)) {
     const fieldPath = `${path}.${field}`
-    if (Object.hasOwn(properties, field)) {
-      // Campos opcionais vazios têm o mesmo efeito que campos omitidos.
-      if (fieldValue == null) delete validated[field]
-      else
-        validated[field] = validateToolSchema(
-          properties[field],
-          fieldValue,
-          fieldPath,
+    if (!Object.hasOwn(properties, field)) {
+      if (additionalProperties === false) {
+        throw new TypeError(
+          `${fieldPath} é um campo desconhecido (additionalProperties).`,
         )
-    } else if (additionalProperties === false) {
-      throw new TypeError(
-        `${fieldPath} é um campo desconhecido (additionalProperties).`,
+      }
+      continue
+    }
+    // Campos opcionais vazios têm o mesmo efeito que campos omitidos.
+    if (isNullish(fieldValue)) delete validated[field]
+    else {
+      validated[field] = validateToolSchema(
+        properties[field],
+        fieldValue,
+        fieldPath,
       )
     }
   }
   return validated
 }
 
+function validateNumberConstraints(schema, value, path) {
+  const bounds = [
+    [
+      schema.minimum !== undefined && value < schema.minimum,
+      `maior ou igual a ${schema.minimum} (minimum)`,
+    ],
+    [
+      schema.maximum !== undefined && value > schema.maximum,
+      `menor ou igual a ${schema.maximum} (maximum)`,
+    ],
+    [
+      schema.exclusiveMinimum !== undefined && value <= schema.exclusiveMinimum,
+      `maior que ${schema.exclusiveMinimum} (exclusiveMinimum)`,
+    ],
+  ]
+  const failed = bounds.find(([bad]) => bad)
+  if (failed) throw new RangeError(`${path} precisa ser ${failed[1]}.`)
+}
+
+function validateStringConstraints(schema, value, path) {
+  if (schema.pattern && !new RegExp(schema.pattern).test(value)) {
+    throw new RangeError(
+      `${path} precisa corresponder a ${schema.pattern} (pattern).`,
+    )
+  }
+  if (
+    schema.format === 'date' &&
+    (value.length !== 10 || Number.isNaN(parseISODateLocal(value).getTime()))
+  ) {
+    throw new RangeError(
+      `${path} precisa ser uma data válida no formato YYYY-MM-DD (format: date).`,
+    )
+  }
+}
+
+function validateArraySchema(schema, value, path) {
+  if (schema.minItems !== undefined && value.length < schema.minItems) {
+    throw new RangeError(
+      `${path} precisa de ao menos ${schema.minItems} itens (minItems).`,
+    )
+  }
+  if (schema.maxItems !== undefined && value.length > schema.maxItems) {
+    throw new RangeError(
+      `${path} aceita até ${schema.maxItems} itens (maxItems).`,
+    )
+  }
+  return schema.items
+    ? value.map((item, index) =>
+        validateToolSchema(schema.items, item, `${path}[${index}]`),
+      )
+    : value
+}
+
+function validateOneOf(choices, value, path) {
+  let matches = 0
+  for (const choice of choices) {
+    try {
+      validateToolSchema(choice, value, path)
+      matches++
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof RangeError)) {
+        throw error
+      }
+    }
+  }
+  if (matches !== 1) {
+    throw new TypeError(
+      `${path} precisa corresponder a uma única opção (oneOf).`,
+    )
+  }
+}
+
 /**
  * Valida o subconjunto de JSON Schema usado pelas ferramentas. Devolve o
  * valor validado, com campos opcionais vazios removidos, sem alterar a entrada.
+ * @param {ToolSchema} schema
+ * @param {unknown} value
+ * @param {string} [path='$']
  */
 function validateToolSchema(schema, value, path = '$') {
-  const { type, minimum, maximum, exclusiveMinimum, format, pattern } = schema
+  const { type } = schema
   if (type && !TOOL_SCHEMA_TYPES[type](value)) {
     throw new TypeError(`${path} precisa ter o tipo ${type} (type).`)
   }
@@ -116,76 +206,11 @@ function validateToolSchema(schema, value, path = '$') {
       `${path} precisa ser um de ${JSON.stringify(schema.enum)} (enum).`,
     )
   }
-  if (typeof value === 'number') {
-    if (minimum !== undefined && value < minimum) {
-      throw new RangeError(
-        `${path} precisa ser maior ou igual a ${minimum} (minimum).`,
-      )
-    }
-    if (maximum !== undefined && value > maximum) {
-      throw new RangeError(
-        `${path} precisa ser menor ou igual a ${maximum} (maximum).`,
-      )
-    }
-    if (exclusiveMinimum !== undefined && value <= exclusiveMinimum) {
-      throw new RangeError(
-        `${path} precisa ser maior que ${exclusiveMinimum} (exclusiveMinimum).`,
-      )
-    }
-  }
-  if (
-    pattern &&
-    typeof value === 'string' &&
-    !new RegExp(pattern).test(value)
-  ) {
-    throw new RangeError(`${path} precisa corresponder a ${pattern} (pattern).`)
-  }
-  if (format === 'date' && typeof value === 'string') {
-    if (
-      value.length !== 10 ||
-      Number.isNaN(parseISODateLocal(value).getTime())
-    ) {
-      throw new RangeError(
-        `${path} precisa ser uma data válida no formato YYYY-MM-DD (format: date).`,
-      )
-    }
-  }
-  if (schema.oneOf) {
-    const matches = schema.oneOf.filter((choice) => {
-      try {
-        validateToolSchema(choice, value, path)
-        return true
-      } catch (error) {
-        if (!(error instanceof TypeError || error instanceof RangeError)) {
-          throw error
-        }
-        return false
-      }
-    })
-    if (matches.length !== 1) {
-      throw new TypeError(
-        `${path} precisa corresponder a uma única opção (oneOf).`,
-      )
-    }
-  }
+  if (typeof value === 'number') validateNumberConstraints(schema, value, path)
+  if (typeof value === 'string') validateStringConstraints(schema, value, path)
+  if (schema.oneOf) validateOneOf(schema.oneOf, value, path)
   if (type === 'object') return validateToolObject(schema, value, path)
-  if (type === 'array') {
-    if (schema.minItems !== undefined && value.length < schema.minItems) {
-      throw new RangeError(
-        `${path} precisa de ao menos ${schema.minItems} itens (minItems).`,
-      )
-    }
-    if (schema.maxItems !== undefined && value.length > schema.maxItems) {
-      throw new RangeError(
-        `${path} aceita até ${schema.maxItems} itens (maxItems).`,
-      )
-    }
-    if (schema.items) {
-      return value.map((item, index) =>
-        validateToolSchema(schema.items, item, `${path}[${index}]`),
-      )
-    }
-  }
+  if (type === 'array') return validateArraySchema(schema, value, path)
   return value
 }
 

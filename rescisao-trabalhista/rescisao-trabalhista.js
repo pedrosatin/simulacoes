@@ -440,7 +440,7 @@ function calculateWorkPeriod(dataAdmissao, dataRescisao) {
 }
 
 // Saídas com aviso indenizado pelo empregador, que projeta o contrato
-const TIPOS_AVISO_PROJETADO = ['demissao-sem-justa-causa', 'acordo']
+const TIPOS_AVISO_PROJETADO = new Set(['demissao-sem-justa-causa', 'acordo'])
 
 /**
  * Dias que o aviso indenizado soma ao tempo de serviço (CLT, art. 487, § 1º):
@@ -451,7 +451,7 @@ const TIPOS_AVISO_PROJETADO = ['demissao-sem-justa-causa', 'acordo']
  * Há quem projete o aviso inteiro no acordo; aqui fica a metade.
  */
 function diasProjecaoAviso(dados, anosCompletos) {
-  if (!TIPOS_AVISO_PROJETADO.includes(dados.tipoRescisao)) return 0
+  if (!TIPOS_AVISO_PROJETADO.has(dados.tipoRescisao)) return 0
   return Math.ceil(diasAvisoIndenizado(dados, anosCompletos))
 }
 

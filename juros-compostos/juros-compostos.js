@@ -476,7 +476,9 @@ class JurosCompostosCalculadora {
     const totalA = JurosMath.futureValue(principal, monthly, rateA, months)
     const totalB = JurosMath.futureValue(principal, monthly, rateB, months)
     const diff = Math.abs(totalA - totalB)
-    const winner = totalA === totalB ? null : totalA > totalB ? 'A' : 'B'
+    /** @type {'A' | 'B' | null} */
+    let winner = null
+    if (totalA !== totalB) winner = totalA > totalB ? 'A' : 'B'
 
     this.setText('compararMontanteA', Format.currency(totalA))
     this.setText('compararMontanteB', Format.currency(totalB))
@@ -597,7 +599,7 @@ class JurosCompostosCalculadora {
 // Inicializar quando o DOM estiver carregado
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', () => {
-    new JurosCompostosCalculadora()
+    void new JurosCompostosCalculadora()
     if (typeof registerWebMCPTools === 'function') {
       registerWebMCPTools(jurosCompostosWebMCPTools())
     }

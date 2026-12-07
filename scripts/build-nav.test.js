@@ -43,7 +43,7 @@ describe('renderNav', () => {
         expect(part).toContain(`>${label}</a>`)
       }
       const order = ROUTES.map(({ dir }) => part.indexOf(`href="../${dir}/"`))
-      expect(order).toEqual([...order].sort((a, b) => a - b))
+      expect(order).toEqual(order.toSorted((a, b) => a - b))
     }
   })
 
