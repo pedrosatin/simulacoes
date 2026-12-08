@@ -5,22 +5,24 @@ name: Prévia da PR
 # branch e atualiza o mesmo comentário a cada push.
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
 
-# Fila em vez de cancelamento: um run cortado no meio do POST poderia
-# deixar dois comentários. O GitHub mantém só o run pendente mais novo.
+# O push novo cancela o run anterior. O run seguinte reaproveita o comentário
+# marcado em vez de criar outro.
 concurrency:
   group: previa-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   comentar:
     name: Link de prévia
     # PR de fork recebe token só de leitura e não consegue comentar.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.draft != true &&
+      github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       pull-requests: write

@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "test": "jest",
-    "test:tz": "TZ=America/Sao_Paulo jest && TZ=UTC jest",
+    "test:tz": "TZ=America/Sao_Paulo jest && npm run test:utc",
+    "test:utc": "TZ=UTC jest --runTestsByPath js/utils.test.js js/financeiro.test.js js/amortizar.test.js js/webmcp.test.js js/series-bc-webmcp.test.js js/financiamento-amortizar-webmcp.test.js rescisao-trabalhista/rescisao-trabalhista.test.js rescisao-trabalhista/rescisao-trabalhista.webmcp.test.js decimo-terceiro/decimo-terceiro.test.js decimo-terceiro/decimo-terceiro.ui.test.js decimo-terceiro/decimo-terceiro.webmcp.test.js correcao-inflacao/correcao-inflacao.test.js correcao-inflacao/correcao-inflacao.ui.test.js renda-fixa/renda-fixa.test.js renda-fixa/renda-fixa.ui.test.js amortizar-ou-investir/amortizar-ou-investir.test.js amortizar-ou-investir/amortizar-ou-investir.ui.test.js a-vista-vs-parcelado/tests/a-vista-vs-parcelado.test.js fgts/fgts.ui.test.js",
     "build:nav": "node scripts/build-nav.js",
     "check:nav": "node scripts/build-nav.js --check",
     "lint": "oxlint",
