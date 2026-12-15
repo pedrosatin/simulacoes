@@ -404,7 +404,7 @@ if (typeof document !== 'undefined') {
     function displayResults(simulacoes) {
       const [a, b] = simulacoes
       const summary = b ? resumirComparacao(a, b) : resumirProposta(a)
-      setText('headline', summary.manchete)
+      setFitText(byId('headline'), summary.manchete)
       setText('headlineNote', summary.nota)
       setText('headA', b ? 'Proposta A' : 'Valor')
       byId('cetTable').classList.toggle('is-comparing', Boolean(b))

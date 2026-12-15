@@ -444,14 +444,14 @@ if (typeof document !== 'undefined') {
 
     const showError = (error) => renderFormError(errorBox, FIELDS, error)
     const hideResults = () => {
-      result.style.display = 'none'
+      result.hidden = true
       empty.hidden = false
     }
 
     function displayResults(r, dados) {
       // Na tabela de três colunas os valores vão sem o R$ (a legenda avisa).
       const fmtCell = (valor) => formatNumber(valor, 2)
-      setText('headline', manchete(r))
+      setFitText(byId('headline'), manchete(r))
 
       const comTR = dados.tr > 0
       setText('context', contextoComparacao(r, dados))
@@ -485,7 +485,7 @@ if (typeof document !== 'undefined') {
       })
 
       empty.hidden = true
-      result.style.display = 'block'
+      result.hidden = false
 
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
       scrollToResult(result)

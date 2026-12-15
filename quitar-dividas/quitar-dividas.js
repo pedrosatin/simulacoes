@@ -503,7 +503,7 @@ if (typeof document !== 'undefined') {
 
     function displayResults() {
       const summary = resumirComparacao(comparison)
-      setText('headline', summary.manchete)
+      setFitText(byId('headline'), summary.manchete)
       setText('headlineNote', summary.detalhe)
 
       for (const key of ['avalanche', 'bola-de-neve']) {

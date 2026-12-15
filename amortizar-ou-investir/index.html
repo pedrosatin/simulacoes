@@ -187,8 +187,10 @@
             o dinheiro e manter o contrato.
           </p>
           <p class="meta">
-            CDI <span id="cdiLast" class="num">Carregando...</span>
-            <span id="cdiLastDate" class="meta__sep"></span>
+            <span class="meta__series">
+              CDI <span id="cdiLast" class="num meta__rate">Carregando...</span>
+            </span>
+            <span id="cdiLastDate" class="meta__source"></span>
           </p>
         </header>
 
@@ -478,14 +480,14 @@
               qual caminho deixa mais patrimônio no fim do contrato.
             </p>
 
-            <article id="payoffResults" class="result" style="display: none">
+            <article id="payoffResults" class="result" hidden>
               <div class="result__head">
                 <h2 id="resultTitle" class="result__label">
                   No fim do contrato
                 </h2>
                 <p
                   id="headline"
-                  class="result__verdict result__verdict--headline"
+                  class="result__verdict result__verdict--headline num fit-text"
                 ></p>
                 <p class="result__context">
                   <span id="context"></span>

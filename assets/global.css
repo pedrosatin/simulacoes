@@ -363,11 +363,7 @@ a {
 
   @media (min-width: 560px) {
     .site-menu {
-      inset-inline: auto
-        calc(
-          max(0px, (100vw - var(--container) - 2 * var(--gutter)) / 2) +
-            var(--gutter)
-        );
+      inset-inline: auto max(var(--gutter), (100% - var(--container)) / 2);
       width: 22rem;
       padding: var(--space-4) var(--space-5) var(--space-5);
       border: var(--border-1) solid var(--color-rule-strong);
@@ -473,6 +469,36 @@ a {
    <p class="meta">Selic 10,50% <span class="meta__sep"></span></p> */
 .meta__sep:not(:empty)::before {
   content: '· ';
+}
+
+.meta__series {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.meta__rate,
+.meta__date {
+  display: inline-block;
+  min-inline-size: 12ch;
+}
+
+.meta__date:not(:empty)::before {
+  content: '(';
+}
+
+.meta__date:not(:empty)::after {
+  content: ')';
+}
+
+.meta__source {
+  display: block;
+  min-block-size: 1lh;
+}
+
+@media (max-width: 480px) {
+  .meta__source--long {
+    min-block-size: 2lh;
+  }
 }
 
 /* --- Lista simples com marcador ------------------------------------
@@ -1114,6 +1140,7 @@ form.loading {
 
 /* Antes do primeiro cálculo: só uma frase no lugar do cartão. */
 .result-empty {
+  min-block-size: 8rem;
   padding: var(--space-6);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
@@ -1138,6 +1165,14 @@ form.loading {
   font-size: min(var(--fit-max, var(--text-display)), var(--fit-size));
   line-height: calc(var(--fit-max, var(--text-display)) * 1.15);
   white-space: nowrap;
+}
+
+.result__verdict--headline.fit-text {
+  --fit-max: var(--text-lg);
+  font-size: clamp(var(--text-md), var(--fit-size), var(--fit-max));
+  line-height: calc(var(--text-lg) * var(--leading-snug));
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 /* --- Barra de proporção ---------------------------------------------

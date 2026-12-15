@@ -406,7 +406,7 @@ if (typeof document !== 'undefined') {
 
     function hideResults() {
       comparison = null
-      result.style.display = 'none'
+      result.hidden = true
       amortization.hidden = true
       empty.hidden = false
     }
@@ -492,7 +492,7 @@ if (typeof document !== 'undefined') {
       const { sac, price } = comparison
       const summary = resumirComparacao(comparison)
 
-      setText('headline', summary.manchete)
+      setFitText(byId('headline'), summary.manchete)
       setText('financedValue', formatCurrency(comparison.financiado))
       setText('termValue', pluralize(comparison.prazo, 'mês', 'meses'))
       setText(
@@ -519,7 +519,7 @@ if (typeof document !== 'undefined') {
       byId('trRow').hidden = !(comparison.trMensal > 0)
 
       empty.hidden = true
-      result.style.display = 'block'
+      result.hidden = false
       amortization.hidden = false
       renderTable()
 

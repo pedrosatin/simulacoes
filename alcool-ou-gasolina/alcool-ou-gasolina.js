@@ -303,7 +303,7 @@ if (typeof document !== 'undefined') {
 
     function displayResults(r) {
       const summary = resumir(r)
-      setText('headline', summary.manchete)
+      setFitText(byId('headline'), summary.manchete)
       setText('headlineNote', summary.nota)
       setText('equilibrium', formatCurrency(r.equilibrio))
       setText(
