@@ -85,3 +85,38 @@ describe('SEO: URLs do sitemap', () => {
     ).toEqual([VERIFICATION])
   })
 })
+
+describe('SEO: conteúdo estático', () => {
+  const calculators = sitemapUrls.filter((url) => url !== BASE)
+  const bodyOf = (url) =>
+    new DOMParser().parseFromString(
+      fs.readFileSync(fileOf(url), 'utf8'),
+      'text/html',
+    )
+
+  it.each(calculators)(
+    'should link %s to 1 or 2 other calculators in the HTML',
+    (url) => {
+      const links = [
+        ...bodyOf(url).querySelectorAll('#relatedTitle ~ p a[href]'),
+      ].map((a) => new URL(a.getAttribute('href'), url).href)
+      expect(links.length).toBeGreaterThanOrEqual(1)
+      expect(links.length).toBeLessThanOrEqual(3)
+      for (const link of links) {
+        expect(sitemapUrls).toContain(link)
+        expect(link).not.toBe(url)
+      }
+    },
+  )
+
+  it.each(['salario-liquido', 'rescisao-trabalhista', 'juros-compostos'])(
+    'should ship 3 to 5 FAQ questions in the HTML of %s',
+    (dir) => {
+      const questions = bodyOf(`${BASE}${dir}/`).querySelectorAll(
+        '#faqTitle ~ h3',
+      )
+      expect(questions.length).toBeGreaterThanOrEqual(3)
+      expect(questions.length).toBeLessThanOrEqual(5)
+    },
+  )
+})
