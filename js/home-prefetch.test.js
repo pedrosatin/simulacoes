@@ -22,6 +22,27 @@ describe('pageAssets', () => {
       pageAssets('https://example.test/', 'https://example.test/'),
     ).toEqual([])
   })
+
+  it('should ignore cross-origin and non-http hrefs', () => {
+    expect(
+      pageAssets('https://evil.test/juros-compostos/', 'https://example.test/'),
+    ).toEqual([])
+    expect(pageAssets('javascript:alert(1)', 'https://example.test/')).toEqual(
+      [],
+    )
+  })
+
+  it('should build asset urls from origin and pathname only', () => {
+    expect(
+      pageAssets(
+        './juros-compostos/?x=1#hash',
+        'https://example.test/simulacoes/',
+      ),
+    ).toEqual([
+      'https://example.test/simulacoes/juros-compostos/juros-compostos.css',
+      'https://example.test/simulacoes/juros-compostos/juros-compostos.js',
+    ])
+  })
 })
 
 describe('createPrefetcher', () => {
@@ -57,6 +78,19 @@ describe('createPrefetcher', () => {
       'https://example.test/simulacoes/',
     )
     onIntent({ target: document.querySelector('a.other') })
+    expect(document.head.querySelectorAll('link[rel="prefetch"]')).toHaveLength(
+      0,
+    )
+  })
+
+  it('should not prefetch cross-origin index__link', () => {
+    document.body.innerHTML =
+      '<a href="https://evil.test/x/" class="index__link">X</a>'
+    const { onIntent } = createPrefetcher(
+      document,
+      'https://example.test/simulacoes/',
+    )
+    onIntent({ target: document.querySelector('a.index__link') })
     expect(document.head.querySelectorAll('link[rel="prefetch"]')).toHaveLength(
       0,
     )

@@ -1,10 +1,17 @@
+function isSameOriginHttp(url, base) {
+  if (url.origin !== base.origin) return false
+  return url.protocol === 'http:' || url.protocol === 'https:'
+}
+
 function pageAssets(href, baseHref) {
   try {
-    const url = new URL(href, baseHref)
+    const base = new URL(baseHref)
+    const url = new URL(href, base)
+    if (!isSameOriginHttp(url, base)) return []
     const parts = url.pathname.replace(/\/+$/, '').split('/')
     const slug = parts[parts.length - 1]
     if (!slug) return []
-    const dir = url.href.replace(/\/?$/, '/')
+    const dir = url.origin + url.pathname.replace(/\/?$/, '/')
     return [dir + slug + '.css', dir + slug + '.js']
   } catch {
     return []
@@ -13,6 +20,16 @@ function pageAssets(href, baseHref) {
 
 function createPrefetcher(doc, baseHref) {
   const seen = Object.create(null)
+  let base
+  try {
+    base = new URL(baseHref)
+  } catch {
+    return {
+      prefetch() {},
+      onIntent() {},
+      pageAssets: () => [],
+    }
+  }
 
   function prefetch(url) {
     if (!url || seen[url]) return
@@ -31,12 +48,13 @@ function createPrefetcher(doc, baseHref) {
     if (!href) return
     let resolved
     try {
-      resolved = new URL(href, baseHref).href
+      resolved = new URL(href, base)
     } catch {
       return
     }
-    prefetch(resolved)
-    for (const asset of pageAssets(resolved, baseHref)) {
+    if (!isSameOriginHttp(resolved, base)) return
+    prefetch(resolved.href)
+    for (const asset of pageAssets(resolved.href, base.href)) {
       prefetch(asset)
     }
   }
@@ -44,7 +62,7 @@ function createPrefetcher(doc, baseHref) {
   return {
     prefetch,
     onIntent,
-    pageAssets: (href) => pageAssets(href, baseHref),
+    pageAssets: (href) => pageAssets(href, base.href),
   }
 }
 
@@ -61,7 +79,12 @@ function initHomePrefetch(
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { pageAssets, createPrefetcher, initHomePrefetch }
+  module.exports = {
+    pageAssets,
+    createPrefetcher,
+    initHomePrefetch,
+    isSameOriginHttp,
+  }
 } else {
   initHomePrefetch(document)
 }
