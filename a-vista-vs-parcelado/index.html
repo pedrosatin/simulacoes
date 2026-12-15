@@ -206,9 +206,8 @@
           </nav>
           <h1 class="page-title">À vista ou parcelado</h1>
           <p class="lede">
-            Compare o desconto à vista com o parcelamento sem juros. A conta
-            supõe que o dinheiro fica aplicado e paga cada parcela no
-            vencimento, com o imposto de renda descontado do rendimento.
+            Desconto à vista contra parcelamento sem juros, com o dinheiro
+            rendendo até cada vencimento.
           </p>
           <p class="meta">
             <span class="meta__series">
@@ -236,12 +235,8 @@
                     placeholder="0,00"
                     autocomplete="off"
                     required
-                    aria-describedby="productValue-help"
                   />
                 </div>
-                <span id="productValue-help" class="field__hint"
-                  >Valor total do produto, sem desconto.</span
-                >
               </div>
 
               <div class="field field-row">
@@ -262,7 +257,7 @@
                     />
                   </div>
                   <span id="cashValue-help" class="field__hint"
-                    >Com o desconto. Sugerimos 5% se ficar vazio.</span
+                    >Vazio: 5% de desconto.</span
                   >
                 </div>
 
@@ -279,7 +274,6 @@
                       min="1"
                       max="60"
                       required
-                      aria-describedby="installments-help"
                     />
                     <span
                       class="input__affix input__affix--end"
@@ -287,9 +281,6 @@
                       >vezes</span
                     >
                   </div>
-                  <span id="installments-help" class="field__hint"
-                    >Sem juros, de 1 a 60.</span
-                  >
                 </div>
               </div>
 
@@ -359,8 +350,7 @@
                   >
                 </div>
                 <span id="cdiPercent-help" class="field__hint"
-                  >CDB, Tesouro Selic ou conta que rende 100% do CDI. Isenta
-                  (LCI, LCA) costuma render 90%.</span
+                  >Isenta de IR costuma render ~90%.</span
                 >
               </div>
             </fieldset>
@@ -388,7 +378,6 @@
                           placeholder="6"
                           min="1"
                           max="60"
-                          aria-describedby="anticipateCount-help"
                         />
                         <span
                           class="input__affix input__affix--end"
@@ -396,9 +385,6 @@
                           >parcelas</span
                         >
                       </div>
-                      <span id="anticipateCount-help" class="field__hint"
-                        >Quantas das últimas você quer quitar.</span
-                      >
                     </div>
 
                     <div class="field">
@@ -422,7 +408,7 @@
                         >
                       </div>
                       <span id="anticipateMonth-help" class="field__hint"
-                        >Meses a partir de hoje. 0 é hoje.</span
+                        >0 = hoje.</span
                       >
                     </div>
                   </div>
@@ -443,7 +429,7 @@
                       />
                     </div>
                     <span id="anticipateOffer-help" class="field__hint"
-                      >Total que o app cobra para quitar essas parcelas.</span
+                      >Total cobrado pelo app.</span
                     >
                   </div>
                 </div>
@@ -461,8 +447,7 @@
             aria-live="polite"
           >
             <p id="resultsEmpty" class="result-empty">
-              Preencha os dois preços e as parcelas e compare para ver qual
-              opção sai mais barata hoje e por quanto.
+              Informe os preços e as parcelas para comparar.
             </p>
 
             <article id="results" class="result" style="display: none">

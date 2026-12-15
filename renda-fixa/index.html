@@ -204,9 +204,8 @@
           </nav>
           <h1 class="page-title">Renda fixa líquida</h1>
           <p class="lede">
-            Quanto sobra de cada aplicação no mesmo valor e prazo, depois do
-            IOF, do imposto de renda e da custódia. Compara CDB, LCI e LCA,
-            Tesouro Selic e poupança.
+            CDB, LCI/LCA, Tesouro Selic e poupança no mesmo valor e prazo,
+            depois de IOF, IR e custódia.
           </p>
           <p class="meta">
             <span class="meta__series">
@@ -241,12 +240,8 @@
                     placeholder="10.000,00"
                     autocomplete="off"
                     required
-                    aria-describedby="rfValor-help"
                   />
                 </div>
-                <span id="rfValor-help" class="field__hint"
-                  >Aplicado de uma vez, hoje.</span
-                >
               </div>
 
               <div class="field-row">
@@ -271,8 +266,7 @@
                     >
                   </div>
                   <span id="rfPrazo-help" class="field__hint"
-                    >Contado a partir de hoje. Em meses, vence no mesmo dia do
-                    mês.</span
+                    >Em meses, vence no mesmo dia.</span
                   >
                 </div>
 
@@ -388,7 +382,7 @@
                     >
                   </div>
                   <span id="rfIpcaReal-help" class="field__hint"
-                    >Taxa real, acima do IPCA.</span
+                    >Acima do IPCA.</span
                   >
                 </div>
 
@@ -411,9 +405,7 @@
                       >% a.a.</span
                     >
                   </div>
-                  <span id="rfIpcaFonte" class="field__hint"
-                    >Sua projeção para o prazo.</span
-                  >
+                  <span id="rfIpcaFonte" class="field__hint"></span>
                 </div>
               </div>
             </fieldset>
@@ -432,8 +424,7 @@
             aria-live="polite"
           >
             <p id="rfEmpty" class="result-empty">
-              Informe o valor e o prazo e compare para ver qual aplicação deixa
-              mais dinheiro no bolso depois dos impostos.
+              Informe o valor e o prazo para comparar.
             </p>
 
             <article id="rfResults" class="result" style="display: none">

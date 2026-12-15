@@ -1535,7 +1535,8 @@ form.loading {
 .index__link {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-3);
+  align-items: center;
   padding-block: var(--space-5);
   color: inherit;
   text-decoration: none;
@@ -1546,7 +1547,6 @@ form.loading {
 }
 
 .index__n {
-  padding-top: 0.3em;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
@@ -1559,44 +1559,9 @@ form.loading {
   letter-spacing: var(--tracking-tight);
 }
 
-.index__desc {
-  grid-column: 2;
-  max-width: 34rem;
-  color: var(--color-text-muted);
-}
-
-.index__tag {
-  grid-column: 2;
-  justify-self: start;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
 .index__go {
-  grid-column: 3;
-  grid-row: 1 / span 3;
-  align-self: center;
   color: var(--color-text-muted);
   transition: transform var(--duration-state) var(--ease-out);
-}
-
-@media (min-width: 640px) {
-  .index__link {
-    grid-template-columns: 2rem minmax(0, 1fr) auto auto;
-  }
-
-  .index__tag {
-    grid-column: 3;
-    grid-row: 1;
-    align-self: baseline;
-    padding-top: 0.3em;
-  }
-
-  .index__go {
-    grid-column: 4;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1611,36 +1576,7 @@ form.loading {
 }
 
 /* =====================================================================
-   11. FAIXA DE PRINCÍPIOS
-   Três frases em texto, sem cards, abertas por um fio.
-   ===================================================================== */
-.principles {
-  display: grid;
-  gap: var(--space-6);
-  margin-top: var(--space-16);
-  padding-top: var(--space-6);
-  border-top: var(--border-1) solid var(--color-rule);
-}
-
-@media (min-width: 760px) {
-  .principles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-10);
-  }
-}
-
-.principle__title {
-  font-size: var(--text-base);
-}
-
-.principle__text {
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-/* =====================================================================
-   12. RODAPÉ
+   11. RODAPÉ
    ===================================================================== */
 .site-footer {
   padding-block: var(--space-8) var(--space-10);
