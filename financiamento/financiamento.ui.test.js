@@ -59,6 +59,7 @@ describe('Financiamento UI', () => {
       '../js/utils.js',
       '../js/financeiro.js',
       '../js/webmcp.js',
+      '../js/ui.js',
       'financiamento.js',
     ])
   })

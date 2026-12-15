@@ -31,10 +31,57 @@ function stepValue(input, step) {
   return Math.min(max, Math.max(min, current + step))
 }
 
+function initTabs(tabList, onSelect) {
+  if (!tabList) return
+  const tabs = [...tabList.querySelectorAll('[role="tab"]')]
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => {
+      for (const item of tabs) {
+        const active = item === tab
+        item.tabIndex = active ? 0 : -1
+        item.setAttribute('aria-selected', String(active))
+        item.classList.toggle('active', active)
+        if (!onSelect) {
+          document
+            .getElementById(item.getAttribute('aria-controls'))
+            .classList.toggle('active', active)
+        }
+      }
+      onSelect?.(tab)
+    })
+
+    tab.addEventListener('keydown', (event) => {
+      let nextIndex
+      switch (event.key) {
+        case 'ArrowLeft':
+          nextIndex = (index - 1 + tabs.length) % tabs.length
+          break
+        case 'ArrowRight':
+          nextIndex = (index + 1) % tabs.length
+          break
+        case 'Home':
+          nextIndex = 0
+          break
+        case 'End':
+          nextIndex = tabs.length - 1
+          break
+        default:
+          return
+      }
+
+      event.preventDefault()
+      tabs[nextIndex].click()
+      tabs[nextIndex].focus()
+    })
+  })
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { initSteppers, stepValue }
+  module.exports = { initSteppers, initTabs, stepValue }
 }
 
 if (typeof window !== 'undefined') {
   window.initSteppers = initSteppers
+  window.initTabs = initTabs
 }

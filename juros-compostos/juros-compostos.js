@@ -260,27 +260,9 @@ class JurosCompostosCalculadora {
   }
 
   init() {
-    this.setupTabs()
+    initTabs(document.querySelector('[role="tablist"]'))
     this.setupMoneyMasks()
     this.setupActions()
-  }
-
-  setupTabs() {
-    const buttons = document.querySelectorAll('.tab-button')
-    const contents = document.querySelectorAll('.tab-content')
-    buttons.forEach((button) => {
-      button.addEventListener('click', () => {
-        const target = button.getAttribute('data-tab')
-        buttons.forEach((b) => {
-          b.classList.remove('active')
-          b.setAttribute('aria-selected', 'false')
-        })
-        contents.forEach((c) => c.classList.remove('active'))
-        button.classList.add('active')
-        button.setAttribute('aria-selected', 'true')
-        document.getElementById(target).classList.add('active')
-      })
-    })
   }
 
   /** Máscara de moeda para campos marcados com data-money. O "R$" fica

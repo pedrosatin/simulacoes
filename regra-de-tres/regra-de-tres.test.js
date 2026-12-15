@@ -10,8 +10,10 @@ describe('RegraDeTresCalculadora', () => {
     // Setup initial DOM
     document.body.innerHTML = `
       <!-- Tabs -->
-      <button class="tab-button active" data-tab="tab1"></button>
-      <button class="tab-button" data-tab="tab2"></button>
+      <div role="tablist">
+        <button class="tab-button active" role="tab" aria-controls="tab1" aria-selected="true"></button>
+        <button class="tab-button" role="tab" aria-controls="tab2" aria-selected="false" tabindex="-1"></button>
+      </div>
       <div class="tab-content active" id="tab1"></div>
       <div class="tab-content" id="tab2"></div>
 

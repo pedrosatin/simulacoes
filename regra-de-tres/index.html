@@ -105,6 +105,7 @@
   </head>
   <body>
     <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="../" class="wordmark">Simulações</a>
@@ -178,7 +179,7 @@
     </header>
     <!-- nav:end -->
 
-    <main class="page">
+    <main id="conteudo" class="page" tabindex="-1">
       <div class="container">
         <header class="page-header">
           <nav class="breadcrumb" aria-label="Trilha">
@@ -207,7 +208,6 @@
             id="tab-regra-tres"
             aria-controls="regra-tres"
             aria-selected="true"
-            data-tab="regra-tres"
           >
             Regra de três
           </button>
@@ -218,7 +218,7 @@
             id="tab-porcentagem"
             aria-controls="porcentagem"
             aria-selected="false"
-            data-tab="porcentagem"
+            tabindex="-1"
           >
             Porcentagens
           </button>
@@ -229,7 +229,7 @@
             id="tab-proporcao"
             aria-controls="proporcao"
             aria-selected="false"
-            data-tab="proporcao"
+            tabindex="-1"
           >
             Que % é de
           </button>
@@ -651,6 +651,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/webmcp.js"></script>
+    <script src="../js/ui.js"></script>
     <script src="regra-de-tres.js"></script>
   </body>
 </html>
