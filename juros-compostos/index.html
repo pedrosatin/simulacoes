@@ -103,6 +103,7 @@
   </head>
   <body>
     <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="../" class="wordmark">Simulações</a>
@@ -176,7 +177,7 @@
     </header>
     <!-- nav:end -->
 
-    <main class="page">
+    <main id="conteudo" class="page" tabindex="-1">
       <div class="container">
         <header class="page-header">
           <nav class="breadcrumb" aria-label="Trilha">
@@ -205,7 +206,6 @@
             id="tab-juros"
             aria-controls="juros"
             aria-selected="true"
-            data-tab="juros"
           >
             Juros compostos
           </button>
@@ -216,7 +216,7 @@
             id="tab-renda"
             aria-controls="renda"
             aria-selected="false"
-            data-tab="renda"
+            tabindex="-1"
           >
             Viver de renda
           </button>
@@ -227,7 +227,7 @@
             id="tab-comparar"
             aria-controls="comparar"
             aria-selected="false"
-            data-tab="comparar"
+            tabindex="-1"
           >
             Comparar
           </button>
@@ -238,7 +238,7 @@
             id="tab-aposentadoria"
             aria-controls="aposentadoria"
             aria-selected="false"
-            data-tab="aposentadoria"
+            tabindex="-1"
           >
             Aposentadoria
           </button>
@@ -1145,6 +1145,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/webmcp.js"></script>
+    <script src="../js/ui.js"></script>
     <script src="juros-compostos.js"></script>
   </body>
 </html>

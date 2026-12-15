@@ -140,7 +140,7 @@ class RegraDeTresCalculadora {
   init() {
     this.cacheElements()
     this.setupEventListeners()
-    this.setupTabs()
+    initTabs(document.querySelector('[role="tablist"]'))
     this.setupInputMasks()
   }
 
@@ -167,25 +167,6 @@ class RegraDeTresCalculadora {
     }
     document.querySelectorAll('.toggle-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => this.toggleAumentoDesconto(e))
-    })
-  }
-
-  setupTabs() {
-    const tabButtons = document.querySelectorAll('.tab-button')
-    const tabContents = document.querySelectorAll('.tab-content')
-    tabButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        tabButtons.forEach((btn) => {
-          btn.classList.remove('active')
-          btn.setAttribute('aria-selected', 'false')
-        })
-        tabContents.forEach((content) => content.classList.remove('active'))
-        button.classList.add('active')
-        button.setAttribute('aria-selected', 'true')
-        document
-          .getElementById(button.getAttribute('data-tab'))
-          .classList.add('active')
-      })
     })
   }
 

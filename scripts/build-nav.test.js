@@ -156,6 +156,21 @@ describe('stitch', () => {
     expect(result.endsWith('</body>')).toBe(true)
   })
 
+  it('points each generated skip link to a focusable main landmark', () => {
+    for (const dir of PAGES.filter(
+      (routeDir) => routeDir !== 'salario-liquido',
+    )) {
+      const html = fs.readFileSync(
+        path.join(__dirname, '..', dir, 'index.html'),
+        'utf8',
+      )
+      expect(html).toMatch(
+        /href="#conteudo">Ir para o conteúdo<\/a>\s+<header class="site-header">/,
+      )
+      expect(html).toMatch(/<main id="conteudo"[^>]* tabindex="-1">/)
+    }
+  })
+
   it('should keep the indentation of the start marker', () => {
     const deep = `<body>\n      ${START}\n      ${END}\n</body>`
     const result = stitch(deep, 'regra-de-tres')
@@ -220,7 +235,7 @@ describe('CSS do menu sem suporte a popover', () => {
 
   it('só posiciona o painel flutuante dentro de @supports', () => {
     expect(rule(supports, '.site-menu')).toMatch(/position: fixed/)
-    expect(outside).not.toMatch(/position: fixed/)
+    expect(rule(outside, '.site-menu')).not.toMatch(/position: fixed/)
   })
 
   it('esconde botão e painel e mostra os links em linha sem suporte', () => {

@@ -12,8 +12,10 @@ const {
 
 // Só os ids que a classe realmente lê/escreve, agrupados por aba.
 const MARKUP = `
-  <button class="tab-button" data-tab="tabJuros"></button>
-  <button class="tab-button" data-tab="tabRenda"></button>
+  <div role="tablist">
+    <button class="tab-button active" role="tab" aria-controls="tabJuros" aria-selected="true"></button>
+    <button class="tab-button" role="tab" aria-controls="tabRenda" aria-selected="false" tabindex="-1"></button>
+  </div>
   <div class="tab-content" id="tabJuros"></div>
   <div class="tab-content" id="tabRenda"></div>
 
@@ -109,7 +111,7 @@ describe('JurosCompostosCalculadora', () => {
     alertSpy.mockRestore()
   })
 
-  describe('setupTabs', () => {
+  describe('tabs', () => {
     it('should activate only the clicked tab', () => {
       const [first, second] = document.querySelectorAll('.tab-button')
 
@@ -134,6 +136,30 @@ describe('JurosCompostosCalculadora', () => {
       second.click()
       expect(second.getAttribute('aria-selected')).toBe('true')
       expect(first.getAttribute('aria-selected')).toBe('false')
+    })
+
+    it('moves focus, selection and the tab stop together', () => {
+      const tabs = [...document.querySelectorAll('[role="tab"]')]
+      tabs[0].focus()
+
+      for (const [key, index] of [
+        ['ArrowLeft', 1],
+        ['ArrowRight', 0],
+        ['End', 1],
+        ['Home', 0],
+      ]) {
+        const event = new KeyboardEvent('keydown', { key, cancelable: true })
+        document.activeElement.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(true)
+        expect(document.activeElement).toBe(tabs[index])
+        expect(tabs.map((tab) => tab.tabIndex)).toEqual(
+          index === 0 ? [0, -1] : [-1, 0],
+        )
+        expect(tabs[index].getAttribute('aria-selected')).toBe('true')
+        expect(document.querySelector('.tab-content.active').id).toBe(
+          tabs[index].getAttribute('aria-controls'),
+        )
+      }
     })
   })
 

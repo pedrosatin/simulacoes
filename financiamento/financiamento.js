@@ -342,7 +342,6 @@ if (typeof document !== 'undefined') {
     const empty = byId('loanEmpty')
     const errorBox = byId('loanError')
     const amortization = byId('amortizationSection')
-    const tabs = Array.from(amortization.querySelectorAll('[data-system]'))
     const FIELDS = [
       'assetValue',
       'downPayment',
@@ -436,16 +435,6 @@ if (typeof document !== 'undefined') {
       const withTR = comparison.trMensal > 0
       const money = (value) => formatNumber(value, 2)
 
-      tabs.forEach((tab) => {
-        const active = tab.dataset.system === system
-        tab.classList.toggle('active', active)
-        tab.setAttribute('aria-selected', String(active))
-      })
-      byId('amortizationPanel').setAttribute(
-        'aria-labelledby',
-        system === 'sac' ? 'tabSAC' : 'tabPrice',
-      )
-
       const long = comparison.prazo > PRAZO_COM_RESUMO_ANUAL
       byId('yearlyBlock').hidden = !long
       setText('yearlyTitle', `Resumo por ano, ${SISTEMAS[system]}`)
@@ -527,11 +516,10 @@ if (typeof document !== 'undefined') {
       scrollToResult(result)
     }
 
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        system = tab.dataset.system
-        if (comparison) renderTable()
-      })
+    initTabs(amortization.querySelector('[role="tablist"]'), (tab) => {
+      system = tab.dataset.system
+      byId('amortizationPanel').setAttribute('aria-labelledby', tab.id)
+      if (comparison) renderTable()
     })
 
     form.addEventListener('reset', () => {
