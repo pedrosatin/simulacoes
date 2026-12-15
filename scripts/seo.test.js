@@ -14,28 +14,18 @@ const sitemapUrls = [
 const fileOf = (url) => path.join(ROOT, url.slice(BASE.length), 'index.html')
 
 const readPage = (url) => {
-  const html = fs
-    .readFileSync(fileOf(url), 'utf8')
-    .replace(/<!--[\s\S]*?-->/g, '')
-  const head = html.match(/<head>([\s\S]*?)<\/head>/)[1]
-  const tags = [...head.matchAll(/<(meta|link)\s([^>]*?)\/?>/g)].map(
-    ([, name, rest]) => ({
-      name,
-      attrs: Object.fromEntries(
-        [...rest.matchAll(/([\w:-]+)="([^"]*)"/g)].map((a) => [a[1], a[2]]),
-      ),
-    }),
+  const doc = new DOMParser().parseFromString(
+    fs.readFileSync(fileOf(url), 'utf8'),
+    'text/html',
   )
   const jsonLd = [
-    ...head.matchAll(
-      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
-    ),
-  ].map((match) => JSON.parse(match[1]))
-  return { tags, jsonLd }
+    ...doc.head.querySelectorAll('script[type="application/ld+json"]'),
+  ].map((script) => JSON.parse(script.textContent))
+  return { head: doc.head, jsonLd }
 }
 
-const find = (page, name, key, value) =>
-  page.tags.filter((tag) => tag.name === name && tag.attrs[key] === value)
+const attrs = (page, selector, key) =>
+  [...page.head.querySelectorAll(selector)].map((el) => el.getAttribute(key))
 
 const nestedUrls = (node) => {
   if (Array.isArray(node)) return node.flatMap(nestedUrls)
@@ -58,21 +48,22 @@ describe('SEO: URLs do sitemap', () => {
   })
 
   it.each(sitemapUrls)('should make %s canonical to itself, once', (url) => {
-    const canonicals = find(readPage(url), 'link', 'rel', 'canonical')
-    expect(canonicals.map((tag) => tag.attrs.href)).toEqual([url])
+    expect(attrs(readPage(url), 'link[rel~="canonical"]', 'href')).toEqual([
+      url,
+    ])
   })
 
   it.each(sitemapUrls)(
     'should point og:url and twitter:url of %s to itself',
     (url) => {
       const page = readPage(url)
-      expect(
-        find(page, 'meta', 'property', 'og:url').map(
-          (tag) => tag.attrs.content,
-        ),
-      ).toEqual([url])
-      for (const tag of find(page, 'meta', 'property', 'twitter:url')) {
-        expect(tag.attrs.content).toBe(url)
+      expect(attrs(page, 'meta[property="og:url"]', 'content')).toEqual([url])
+      for (const content of attrs(
+        page,
+        'meta[property="twitter:url"]',
+        'content',
+      )) {
+        expect(content).toBe(url)
       }
     },
   )
@@ -89,12 +80,8 @@ describe('SEO: URLs do sitemap', () => {
   )
 
   it('should carry the Search Console verification tag on the home page', () => {
-    const tags = find(
-      readPage(BASE),
-      'meta',
-      'name',
-      'google-site-verification',
-    )
-    expect(tags.map((tag) => tag.attrs.content)).toEqual([VERIFICATION])
+    expect(
+      attrs(readPage(BASE), 'meta[name="google-site-verification"]', 'content'),
+    ).toEqual([VERIFICATION])
   })
 })
