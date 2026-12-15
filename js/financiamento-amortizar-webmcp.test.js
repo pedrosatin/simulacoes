@@ -429,7 +429,7 @@ it.each([
           .toSorted(),
       )
       expect(doc.getElementById(campo).value).toBe('')
-      expect(doc.getElementById(painel).style.display).toBe('none')
+      expect(doc.getElementById(painel).hidden).toBe(true)
     } finally {
       frame.remove()
     }

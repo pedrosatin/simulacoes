@@ -76,7 +76,7 @@ describe('Financiamento UI', () => {
     fill(EXAMPLE)
     submit()
 
-    expect(byId('loanResults').style.display).toBe('block')
+    expect(byId('loanResults').hidden).toBe(false)
     expect(byId('loanEmpty').hidden).toBe(true)
     expect(text('headline')).toBe(
       'Price paga R$ 118,56 a mais de juros que o SAC',
@@ -157,7 +157,7 @@ describe('Financiamento UI', () => {
     expect(byId('loanError').hidden).toBe(false)
     expect(text('loanError')).toBe('Informe o prazo em meses, de 1 a 420.')
     expect(byId('term').classList.contains('error')).toBe(true)
-    expect(byId('loanResults').style.display).toBe('none')
+    expect(byId('loanResults').hidden).toBe(true)
     expect(byId('amortizationSection').hidden).toBe(true)
   })
 
@@ -218,7 +218,7 @@ describe('Financiamento UI', () => {
     expect(byId(id).classList.contains('error')).toBe(true)
     expect(byId(id).getAttribute('aria-invalid')).toBe('true')
     expect(byId(id).closest('details')?.open ?? true).toBe(true)
-    expect(byId('loanResults').style.display).toBe('none')
+    expect(byId('loanResults').hidden).toBe(true)
   })
 
   it('mostra a última TR só como referência, sem aplicá-la', async () => {
@@ -271,7 +271,7 @@ describe('Financiamento UI', () => {
     submit()
     byId('loanForm').reset()
 
-    expect(byId('loanResults').style.display).toBe('none')
+    expect(byId('loanResults').hidden).toBe(true)
     expect(byId('amortizationSection').hidden).toBe(true)
     expect(byId('loanEmpty').hidden).toBe(false)
   })
