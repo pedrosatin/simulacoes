@@ -70,6 +70,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
@@ -100,6 +101,8 @@ jobs:
             cp "$dir/$dir.css" "_site/$dir/"
             cp "$dir/$dir.js" "_site/$dir/"
           done
+
+          node scripts/stamp-sitemap.js _site/sitemap.xml
 
           echo "::group::Arquivos publicados"
           find _site -type f | sort
