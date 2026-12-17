@@ -25,7 +25,9 @@ const stampSitemap = (xml, dateOf) =>
 
 if (require.main === module) {
   if (git('rev-parse', '--is-shallow-repository') === 'true') {
-    throw new Error('Clone raso dataria todas as páginas igual: use fetch-depth: 0')
+    throw new Error(
+      'Clone raso dataria todas as páginas igual: use fetch-depth: 0',
+    )
   }
   const target = process.argv[2]
   fs.writeFileSync(
