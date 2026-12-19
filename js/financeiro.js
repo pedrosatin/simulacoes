@@ -478,7 +478,7 @@ function validarFinanciamento(principal, taxaMensal, n, custoMensal, trMensal) {
   if (!naoNegativo(trMensal)) throw new RangeError('TR mensal inválida')
 }
 
-const MODOS_AMORTIZACAO = ['prazo', 'parcela']
+const MODOS_AMORTIZACAO = new Set(['prazo', 'parcela'])
 
 /**
  * Amortizações extras agrupadas por mês, em centavos: Map(mes → [{ valor,
@@ -497,7 +497,7 @@ function extrasPorMes(amortizacoesExtras) {
     if (!(Number.isFinite(valor) && valor >= 0)) {
       throw new RangeError('valor da amortização extra inválido')
     }
-    if (!MODOS_AMORTIZACAO.includes(modo)) {
+    if (!MODOS_AMORTIZACAO.has(modo)) {
       throw new RangeError('modo da amortização extra inválido')
     }
     if (!porMes.has(mes)) porMes.set(mes, [])
@@ -934,12 +934,21 @@ async function fetchSerieBCB(
   return { ...resultado }
 }
 
+/** Última TR mensal mostrada na página de Financiamento. */
+function buscarTRFinanciamento() {
+  // A TR pode ser zero. A consulta aceita até 5% para exibir a referência.
+  return fetchSerieBCB(SERIES_BCB.TR, {
+    fallback: 0,
+    faixa: { min: -1e-9, max: 5 },
+  })
+}
+
 /** Faixa plausível de uma variação mensal de preços, em %. */
 const BCB_FAIXA_VARIACAO = { min: -100, max: 100 }
 
 /** "31/12/2025" como número 20251231, que ordena como a data. */
 function ordemDaData(texto) {
-  return Number(texto.split('/').reverse().join(''))
+  return Number(texto.split('/').toReversed().join(''))
 }
 
 /**
@@ -965,7 +974,10 @@ async function fetchSerieBCBPeriodo(
   const chave = `${codigo}:${inicio}:${fim}`
   const cache = bcbCache.get(chave)
   if (cache && Date.now() - cache.timestamp < BCB_CACHE_MS) {
-    return cache.resultado.map((item) => ({ ...item }))
+    return cache.resultado.map((item) => ({
+      valor: item.valor,
+      data: item.data,
+    }))
   }
 
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigo}/dados?formato=json&dataInicial=${inicio}&dataFinal=${fim}`
@@ -980,7 +992,7 @@ async function fetchSerieBCBPeriodo(
     if (!emOrdem) throw new Error('Datas fora de ordem na resposta da API')
 
     bcbCache.set(chave, { resultado, timestamp: Date.now() })
-    return resultado.map((item) => ({ ...item }))
+    return resultado.map((item) => ({ valor: item.valor, data: item.data }))
   } catch (error) {
     console.warn(
       `Erro ao buscar a série ${codigo} do Banco Central:`,
@@ -990,13 +1002,41 @@ async function fetchSerieBCBPeriodo(
   }
 }
 
+/**
+ * Divide uma consulta em andamento entre chamadas com a mesma chave.
+ * O cache de resultados e a política de retry continuam com a consulta.
+ */
+function compartilharConsulta(buscar) {
+  const pendentes = new Map()
+  return (chave) => {
+    if (!pendentes.has(chave)) {
+      pendentes.set(
+        chave,
+        buscar(chave).finally(() => pendentes.delete(chave)),
+      )
+    }
+    return pendentes.get(chave)
+  }
+}
+
 /** Esvazia o cache das séries do Banco Central (testes e recarga manual). */
 function limparCacheBCB() {
   bcbCache.clear()
 }
 
+/**
+ * Taxa em % para fração mensal. Ao ano, a taxa efetiva vira mensal por
+ * capitalização composta e a nominal, dividida por 12.
+ */
+function taxaMensalInformada(percentual, periodo, convencao = 'efetiva') {
+  const fracao = percentual / 100
+  if (periodo === 'mes') return fracao
+  return convencao === 'nominal' ? fracao / 12 : taxaMensalDeAnual(fracao)
+}
+
 const financeiro = {
   SERIES_BCB,
+  taxaMensalInformada,
   aliquotaIRRegressivo,
   aliquotaIOFRegressivo,
   diasUteisDeCorridos,
@@ -1024,7 +1064,9 @@ const financeiro = {
   taxaAnualDeMensal,
   custoEfetivoTotal,
   fetchSerieBCB,
+  buscarTRFinanciamento,
   fetchSerieBCBPeriodo,
+  compartilharConsulta,
   limparCacheBCB,
 }
 

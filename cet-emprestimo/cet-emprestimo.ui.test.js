@@ -43,6 +43,7 @@ describe('CET de empréstimo UI', () => {
       '../js/utils.js',
       '../js/financeiro.js',
       '../js/cet.js',
+      '../js/webmcp.js',
       'cet-emprestimo.js',
     ])
   })

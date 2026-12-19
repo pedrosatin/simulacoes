@@ -5,13 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- SEO Meta Tags -->
-    <title>
-      Calculadora Financeira: À Vista vs Parcelado com CDI e IR - Simulação
-      Gratuita
-    </title>
+    <title>Calculadora à vista ou parcelado: com CDI e imposto de renda</title>
     <meta
       name="description"
-      content="Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando o CDI atual e o imposto de renda. Descubra qual opção é mais vantajosa financeiramente."
+      content="Compare pagar à vista ou parcelado considerando o CDI e o imposto de renda do rendimento. Veja em qual opção sobra mais dinheiro, grátis e sem cadastro."
     />
     <meta
       name="keywords"
@@ -25,7 +22,7 @@
     <meta property="og:type" content="website" />
     <meta
       property="og:url"
-      content="https://pedrosatin.github.io/simulacoes/"
+      content="https://pedrosatin.github.io/simulacoes/a-vista-vs-parcelado/"
     />
     <meta
       property="og:title"
@@ -46,7 +43,7 @@
     <meta property="twitter:card" content="summary_large_image" />
     <meta
       property="twitter:url"
-      content="https://pedrosatin.github.io/simulacoes/"
+      content="https://pedrosatin.github.io/simulacoes/a-vista-vs-parcelado/"
     />
     <meta
       property="twitter:title"
@@ -72,7 +69,10 @@
     <link rel="apple-touch-icon" href="../favicon.svg" />
 
     <!-- Canonical URL -->
-    <link rel="canonical" href="https://pedrosatin.github.io/simulacoes/" />
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/a-vista-vs-parcelado/"
+    />
 
     <!-- Additional SEO -->
     <meta
@@ -97,7 +97,7 @@
         "@type": "WebApplication",
         "name": "Calculadora Financeira: À Vista vs Parcelado",
         "description": "Calculadora online gratuita para comparar pagamento à vista vs parcelado considerando o CDI atual e o imposto de renda",
-        "url": "https://pedrosatin.github.io/simulacoes/",
+        "url": "https://pedrosatin.github.io/simulacoes/a-vista-vs-parcelado/",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Web",
         "offers": {
@@ -121,6 +121,7 @@
   </head>
   <body>
     <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="../" class="wordmark">Simulações</a>
@@ -194,7 +195,7 @@
     </header>
     <!-- nav:end -->
 
-    <main class="page">
+    <main id="conteudo" class="page" tabindex="-1">
       <div class="container">
         <header class="page-header">
           <nav class="breadcrumb" aria-label="Trilha">
@@ -205,13 +206,14 @@
           </nav>
           <h1 class="page-title">À vista ou parcelado</h1>
           <p class="lede">
-            Compare o desconto à vista com o parcelamento sem juros. A conta
-            supõe que o dinheiro fica aplicado e paga cada parcela no
-            vencimento, com o imposto de renda descontado do rendimento.
+            Desconto à vista contra parcelamento sem juros, com o dinheiro
+            rendendo até cada vencimento.
           </p>
           <p class="meta">
-            CDI <span id="cdiRate" class="num">Carregando...</span>
-            <span id="cdiDate" class="meta__sep"></span>
+            <span class="meta__series">
+              CDI <span id="cdiRate" class="num meta__rate">Carregando...</span>
+            </span>
+            <span id="cdiDate" class="meta__source"></span>
           </p>
         </header>
 
@@ -233,12 +235,8 @@
                     placeholder="0,00"
                     autocomplete="off"
                     required
-                    aria-describedby="productValue-help"
                   />
                 </div>
-                <span id="productValue-help" class="field__hint"
-                  >Valor total do produto, sem desconto.</span
-                >
               </div>
 
               <div class="field field-row">
@@ -259,7 +257,7 @@
                     />
                   </div>
                   <span id="cashValue-help" class="field__hint"
-                    >Com o desconto. Sugerimos 5% se ficar vazio.</span
+                    >Vazio: 5% de desconto.</span
                   >
                 </div>
 
@@ -276,7 +274,6 @@
                       min="1"
                       max="60"
                       required
-                      aria-describedby="installments-help"
                     />
                     <span
                       class="input__affix input__affix--end"
@@ -284,9 +281,6 @@
                       >vezes</span
                     >
                   </div>
-                  <span id="installments-help" class="field__hint"
-                    >Sem juros, de 1 a 60.</span
-                  >
                 </div>
               </div>
 
@@ -356,14 +350,126 @@
                   >
                 </div>
                 <span id="cdiPercent-help" class="field__hint"
-                  >CDB, Tesouro Selic ou conta que rende 100% do CDI. Isenta
-                  (LCI, LCA) costuma render 90%.</span
+                  >Isenta de IR costuma render ~90%.</span
                 >
               </div>
             </fieldset>
 
             <fieldset class="fieldset">
               <legend class="legend eyebrow">Opcional</legend>
+              <details id="cashback" class="disclosure">
+                <summary>
+                  Cashback do cartão
+                  <span class="disclosure__summary"
+                    >creditado na compra e aplicado</span
+                  >
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="cashbackCash"
+                        >À vista</label
+                      >
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="cashbackCash"
+                          placeholder="1"
+                          autocomplete="off"
+                          aria-describedby="cashbackCash-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >%</span
+                        >
+                      </div>
+                      <span id="cashbackCash-help" class="field__hint"
+                        >Sobre o preço à vista.</span
+                      >
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="cashbackInstallment"
+                        >Parcelado</label
+                      >
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="cashbackInstallment"
+                          placeholder="1"
+                          autocomplete="off"
+                          aria-describedby="cashbackInstallment-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >%</span
+                        >
+                      </div>
+                      <span id="cashbackInstallment-help" class="field__hint"
+                        >Sobre o preço parcelado.</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </details>
+              <details id="alternative" class="disclosure">
+                <summary>
+                  Comparar com outro parcelamento
+                  <span class="disclosure__summary"
+                    >mesmo preço, outras parcelas e cashback</span
+                  >
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="altInstallments"
+                        >Parcelas</label
+                      >
+                      <div class="input">
+                        <input
+                          type="number"
+                          inputmode="numeric"
+                          id="altInstallments"
+                          placeholder="12"
+                          min="1"
+                          max="60"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >vezes</span
+                        >
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="altCashback"
+                        >Cashback</label
+                      >
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="altCashback"
+                          placeholder="1"
+                          autocomplete="off"
+                          aria-describedby="altCashback-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >%</span
+                        >
+                      </div>
+                      <span id="altCashback-help" class="field__hint"
+                        >Vazio: sem cashback.</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </details>
               <details id="anticipation" class="disclosure">
                 <summary>
                   Antecipar parcelas
@@ -385,7 +491,6 @@
                           placeholder="6"
                           min="1"
                           max="60"
-                          aria-describedby="anticipateCount-help"
                         />
                         <span
                           class="input__affix input__affix--end"
@@ -393,9 +498,6 @@
                           >parcelas</span
                         >
                       </div>
-                      <span id="anticipateCount-help" class="field__hint"
-                        >Quantas das últimas você quer quitar.</span
-                      >
                     </div>
 
                     <div class="field">
@@ -419,7 +521,7 @@
                         >
                       </div>
                       <span id="anticipateMonth-help" class="field__hint"
-                        >Meses a partir de hoje. 0 é hoje.</span
+                        >0 = hoje.</span
                       >
                     </div>
                   </div>
@@ -440,7 +542,7 @@
                       />
                     </div>
                     <span id="anticipateOffer-help" class="field__hint"
-                      >Total que o app cobra para quitar essas parcelas.</span
+                      >Total cobrado pelo app.</span
                     >
                   </div>
                 </div>
@@ -458,8 +560,7 @@
             aria-live="polite"
           >
             <p id="resultsEmpty" class="result-empty">
-              Preencha os dois preços e as parcelas e compare para ver qual
-              opção sai mais barata hoje e por quanto.
+              Informe os preços e as parcelas para comparar.
             </p>
 
             <article id="results" class="result" style="display: none">
@@ -475,7 +576,7 @@
                 <p id="recommendationText" class="result__verdict"></p>
               </div>
 
-              <table class="ledger">
+              <table id="resultsTable" class="ledger plans">
                 <caption class="eyebrow">
                   Comparativo
                 </caption>
@@ -484,8 +585,9 @@
                     <th scope="col">
                       <span class="visually-hidden">Item</span>
                     </th>
-                    <th scope="col">À vista</th>
-                    <th scope="col">Parcelado</th>
+                    <th id="cashHead" scope="col">À vista</th>
+                    <th id="installmentHead" scope="col">Parcelado</th>
+                    <th id="altHead" scope="col" hidden></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -496,11 +598,13 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="installmentValue"></td>
+                    <td id="altInstallmentValue" hidden></td>
                   </tr>
                   <tr>
                     <th scope="row">Total pago</th>
                     <td id="cashPayment"></td>
                     <td id="installmentTotal"></td>
+                    <td id="altInstallmentTotal" hidden></td>
                   </tr>
                   <tr>
                     <th scope="row">
@@ -509,6 +613,25 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="netReturn"></td>
+                    <td id="altNetReturn" hidden></td>
+                  </tr>
+                  <tr id="cashbackRow" hidden>
+                    <th scope="row">
+                      Cashback
+                      <span class="ledger__note">creditado na compra</span>
+                    </th>
+                    <td id="cashCashback"></td>
+                    <td id="installmentCashback"></td>
+                    <td id="altCashbackValue" hidden></td>
+                  </tr>
+                  <tr id="cashbackGrowthRow" hidden>
+                    <th scope="row">
+                      Cashback aplicado
+                      <span id="cashbackGrowthNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cashCashbackGrowth"></td>
+                    <td id="installmentCashbackGrowth"></td>
+                    <td id="altCashbackGrowth" hidden></td>
                   </tr>
                   <tr id="grossCostRow">
                     <th scope="row">
@@ -517,6 +640,7 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="installmentGrossCost"></td>
+                    <td id="altGrossCost" hidden></td>
                   </tr>
                 </tbody>
                 <tfoot>
@@ -527,6 +651,7 @@
                     </th>
                     <td id="cashTotalCost"></td>
                     <td id="installmentTotalCost"></td>
+                    <td id="altTotalCost" hidden></td>
                   </tr>
                 </tfoot>
               </table>
@@ -665,6 +790,28 @@
               conta ignora esse caso, também no resgate para antecipar. O
               efeito é de centavos, mas pode decidir um empate apertado.
             </p>
+            <h2>Cashback do cartão</h2>
+            <p>
+              O cashback é um percentual do valor pago, creditado na hora da
+              compra. Como entra hoje, ele abate o custo hoje da opção na mesma
+              quantia: um cashback de R$ 30 torna a opção R$ 30 mais barata. A
+              linha "Cashback aplicado" mostra quanto esse dinheiro vale no fim
+              do parcelamento mais longo, rendendo na mesma aplicação e já sem
+              o IR do rendimento.
+            </p>
+            <p>
+              A conta trata o cashback como desconto, sem imposto sobre ele, e
+              supõe o crédito na hora. Se o seu cartão demora a creditar, o
+              ganho é um pouco menor.
+            </p>
+            <p>
+              Para comparar dois parcelamentos, como 24 vezes sem cashback e 12
+              vezes com cashback, informe o segundo em "Comparar com outro
+              parcelamento". Os dois valem o mesmo preço parcelado, e cada um é
+              medido pelo dinheiro que precisa estar aplicado hoje para pagar as
+              parcelas dele, descontado o cashback. Vence o menor custo hoje,
+              mesmo que os prazos sejam diferentes.
+            </p>
             <h2>Antecipar parcelas</h2>
             <p>
               Alguns apps oferecem desconto para quitar as últimas parcelas
@@ -726,6 +873,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/financeiro.js"></script>
+    <script src="../js/webmcp.js"></script>
     <script src="a-vista-vs-parcelado.js"></script>
   </body>
 </html>

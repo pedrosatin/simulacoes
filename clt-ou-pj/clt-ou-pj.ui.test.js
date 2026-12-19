@@ -135,6 +135,7 @@ describe('CLT ou PJ UI', () => {
       '../js/fgts.js',
       '../js/seguro-desemprego.js',
       '../js/clt-pj.js',
+      '../js/webmcp.js',
       'clt-ou-pj.js',
     ])
   })

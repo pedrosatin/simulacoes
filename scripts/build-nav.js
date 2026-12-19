@@ -104,6 +104,11 @@ function renderNav(currentDir, indent = DEFAULT_INDENT) {
   ])
 
   return [
+    ...(currentDir === 'salario-liquido'
+      ? []
+      : [
+          '<a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>',
+        ]),
     '<header class="site-header">',
     '  <div class="container site-header__inner">',
     `    <a href="${base}" class="wordmark">Simulações</a>`,

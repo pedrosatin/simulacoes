@@ -15,12 +15,10 @@
     />
 
     <!-- SEO Meta Tags -->
-    <title>
-      Calculadora de Regra de Três e Porcentagens - Simulações Online
-    </title>
+    <title>Calculadora de Regra de Três e Porcentagem Online</title>
     <meta
       name="description"
-      content="Calculadora online gratuita de regra de três simples e cálculos de porcentagem. Descubra quanto vale um valor em porcentagem de outro, calcule aumentos, descontos e proporções."
+      content="Calculadora de regra de três simples e porcentagem: descubra quanto um valor representa de outro e calcule aumentos, descontos e proporções."
     />
     <meta
       name="keywords"
@@ -105,6 +103,7 @@
   </head>
   <body>
     <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="../" class="wordmark">Simulações</a>
@@ -178,7 +177,7 @@
     </header>
     <!-- nav:end -->
 
-    <main class="page">
+    <main id="conteudo" class="page" tabindex="-1">
       <div class="container">
         <header class="page-header">
           <nav class="breadcrumb" aria-label="Trilha">
@@ -207,7 +206,6 @@
             id="tab-regra-tres"
             aria-controls="regra-tres"
             aria-selected="true"
-            data-tab="regra-tres"
           >
             Regra de três
           </button>
@@ -218,7 +216,7 @@
             id="tab-porcentagem"
             aria-controls="porcentagem"
             aria-selected="false"
-            data-tab="porcentagem"
+            tabindex="-1"
           >
             Porcentagens
           </button>
@@ -229,7 +227,7 @@
             id="tab-proporcao"
             aria-controls="proporcao"
             aria-selected="false"
-            data-tab="proporcao"
+            tabindex="-1"
           >
             Que % é de
           </button>
@@ -650,6 +648,8 @@
     </footer>
 
     <script src="../js/utils.js"></script>
+    <script src="../js/webmcp.js"></script>
+    <script src="../js/ui.js"></script>
     <script src="regra-de-tres.js"></script>
   </body>
 </html>

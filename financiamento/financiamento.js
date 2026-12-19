@@ -7,50 +7,13 @@ const PRAZO_MAXIMO = 420
 const TAXA_MENSAL_MAXIMA = 0.15 // 15% ao mês: acima disso é erro de digitação
 const PRAZO_COM_RESUMO_ANUAL = 24 // acima deste prazo há o resumo por ano
 const TR_MENSAL_MAXIMA = 0.02 // 2% ao mês: acima disso é a TR anual ou engano
-// A TR pode ser zero (e foi, por anos), mas nunca negativa.
-const FAIXA_TR = { min: -1e-9, max: 5 }
-
-// Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const SINAL_NEGATIVO = /[-\u2212\u2013\u2014]/
 
 const SISTEMAS = { sac: 'SAC', price: 'Price' }
 
-/**
- * Lê uma taxa digitada em pt-BR ("10,99") ou com ponto decimal ("10.99").
- * parseLocaleNumber trata o ponto como milhar e leria 10.99 como 1099.
- * Devolve NaN para texto vazio ou que não é um número.
- */
-function lerTaxa(texto) {
-  let limpo = String(texto ?? '').replace(/[%\s]/g, '')
-  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.')
-  return /^\d+(\.\d*)?$|^\.\d+$/.test(limpo) ? Number(limpo) : NaN
-}
-
-/** Valor em reais digitado, preservando o sinal para a validação. */
-function lerValor(texto) {
-  const valor = parseLocaleNumber(texto)
-  return SINAL_NEGATIVO.test(texto) ? -Math.abs(valor) : valor
-}
-
 /** TR presumida em % ao mês: vazio é zero e o sinal é preservado. */
-function lerTR(texto) {
-  const limpo = String(texto ?? '').trim()
-  if (limpo === '') return 0
-  if (!SINAL_NEGATIVO.test(limpo)) return lerTaxa(limpo)
-  return -lerTaxa(limpo.replace(SINAL_NEGATIVO, ''))
-}
+const lerTR = (texto) => parseSignedRate(texto, 0)
 
-/**
- * Taxa em % para fração mensal. Ao ano, a taxa efetiva vira mensal por
- * capitalização composta e a nominal, dividida por 12.
- */
-function taxaMensalInformada(percentual, periodo, convencao = 'efetiva') {
-  const fracao = percentual / 100
-  if (periodo === 'mes') return fracao
-  return convencao === 'nominal' ? fracao / 12 : taxaMensalDeAnual(fracao)
-}
-
-/** Primeiro problema da entrada, como { campo, mensagem }, ou null. */
+/** Primeiro problema da entrada, como `{ campo, mensagem }`, ou `null`. */
 function validarEntrada({
   valorBem,
   entrada = 0,
@@ -62,43 +25,40 @@ function validarEntrada({
   administracao = 0,
   tr = 0,
 }) {
-  const erro = (campo, mensagem) => ({ campo, mensagem })
-  const negativo = [
-    ['assetValue', valorBem, 'O valor do bem não pode ser negativo.'],
-    ['downPayment', entrada, 'A entrada não pode ser negativa.'],
-    ['term', prazo, 'O prazo não pode ser negativo.'],
-    ['insurance', seguros, 'Os seguros não podem ser negativos.'],
+  return primeiraFalha([
+    [valorBem < 0, 'assetValue', 'O valor do bem não pode ser negativo.'],
+    [entrada < 0, 'downPayment', 'A entrada não pode ser negativa.'],
+    [prazo < 0, 'term', 'O prazo não pode ser negativo.'],
+    [seguros < 0, 'insurance', 'Os seguros não podem ser negativos.'],
     [
+      administracao < 0,
       'adminFee',
-      administracao,
       'A taxa de administração não pode ser negativa.',
     ],
-    ['trRate', tr, 'A TR presumida não pode ser negativa.'],
-  ].find(([, valor]) => valor < 0)
-  if (negativo) return erro(negativo[0], negativo[2])
-  if (!(valorBem > 0)) return erro('assetValue', 'Informe o valor do bem.')
-  if (entrada >= valorBem) {
-    return erro(
+    [tr < 0, 'trRate', 'A TR presumida não pode ser negativa.'],
+    [!(valorBem > 0), 'assetValue', 'Informe o valor do bem.'],
+    [
+      entrada >= valorBem,
       'downPayment',
       'A entrada precisa ser menor que o valor do bem.',
-    )
-  }
-  if (!(taxa >= 0)) {
-    return erro('rate', 'Informe a taxa de juros (use 0 se não houver).')
-  }
-  if (taxaMensalInformada(taxa, periodo, convencao) > TAXA_MENSAL_MAXIMA) {
-    return erro(
+    ],
+    [!(taxa >= 0), 'rate', 'Informe a taxa de juros (use 0 se não houver).'],
+    [
+      taxaMensalInformada(taxa, periodo, convencao) > TAXA_MENSAL_MAXIMA,
       'rate',
       'Taxa acima de 15% ao mês. Confira o número e se ela é ao mês ou ao ano.',
-    )
-  }
-  if (!(Number.isInteger(prazo) && prazo >= 1 && prazo <= PRAZO_MAXIMO)) {
-    return erro('term', `Informe o prazo em meses, de 1 a ${PRAZO_MAXIMO}.`)
-  }
-  if (!(tr / 100 <= TR_MENSAL_MAXIMA)) {
-    return erro('trRate', 'Informe a TR presumida ao mês, de 0 a 2%.')
-  }
-  return null
+    ],
+    [
+      !(Number.isInteger(prazo) && prazo >= 1 && prazo <= PRAZO_MAXIMO),
+      'term',
+      `Informe o prazo em meses, de 1 a ${PRAZO_MAXIMO}.`,
+    ],
+    [
+      !(tr / 100 <= TR_MENSAL_MAXIMA),
+      'trRate',
+      'Informe a TR presumida ao mês, de 0 a 2%.',
+    ],
+  ])
 }
 
 /** Calcula os dois sistemas para a mesma entrada já validada. */
@@ -204,6 +164,174 @@ function notaTR(trMensal) {
     : 'A conta só inclui a TR se você informar uma TR presumida junto dos custos mensais. Sem ela, em um contrato com TR positiva as parcelas e o total ficam maiores que os daqui.'
 }
 
+function financiamentoWebMCPTools(buscarTR = buscarTRFinanciamento) {
+  const numero = { type: 'number' }
+  const texto = { type: 'string' }
+  const reais = { ...numero, minimum: 0 }
+  const valoresLinha = {
+    juros: numero,
+    amortizacao: numero,
+    saldo: numero,
+    correcao: numero,
+  }
+  const linhaMensal = toolObjectSchema(
+    {
+      mes: { type: 'integer' },
+      parcela: numero,
+      custo: numero,
+      ...valoresLinha,
+    },
+    ['mes', 'parcela', 'juros', 'amortizacao', 'saldo'],
+  )
+  const linhaAnual = toolObjectSchema(
+    { ano: { type: 'integer' }, pago: numero, ...valoresLinha },
+    ['ano', 'pago', 'juros', 'amortizacao', 'saldo'],
+  )
+  const sistema = toolObjectSchema(
+    {
+      primeira_parcela: numero,
+      ultima_parcela: numero,
+      total_pago: numero,
+      total_juros: numero,
+      total_custos: numero,
+      total_correcao: numero,
+      cet_mensal_pct: numero,
+      cet_anual_pct: numero,
+      por_mes: {
+        type: 'array',
+        items: linhaMensal,
+        maxItems: PRAZO_COM_RESUMO_ANUAL,
+        description: 'Parcelas mês a mês para prazos de até 24 meses.',
+      },
+      por_ano: {
+        type: 'array',
+        items: linhaAnual,
+        maxItems: Math.ceil(PRAZO_MAXIMO / 12),
+        description:
+          'Totais por ano de contrato para prazos acima de 24 meses.',
+      },
+    },
+    [
+      'primeira_parcela',
+      'ultima_parcela',
+      'total_pago',
+      'total_juros',
+      'total_custos',
+      'total_correcao',
+    ],
+  )
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_financiamento',
+      title: 'Comparar financiamento SAC e Price',
+      description:
+        'Compara parcelas, juros, CET e amortização de SAC e Price em reais, com taxas em percentual.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          valor_bem: {
+            ...numero,
+            exclusiveMinimum: 0,
+            description: 'Valor do bem em reais.',
+          },
+          entrada: {
+            ...reais,
+            default: 0,
+            description: 'Valor da entrada em reais, menor que o valor do bem.',
+          },
+          juros: toolJurosFinanciamentoSchema(TAXA_MENSAL_MAXIMA),
+          prazo_meses: { type: 'integer', minimum: 1, maximum: PRAZO_MAXIMO },
+          seguros_mensais: { ...reais, default: 0 },
+          administracao_mensal: { ...reais, default: 0 },
+          tr_mensal_pct: {
+            ...reais,
+            maximum: TR_MENSAL_MAXIMA * 100,
+            description:
+              'TR presumida em % ao mês. Se omitida, consulta a série 7811 do Banco Central.',
+          },
+        },
+        ['valor_bem', 'juros', 'prazo_meses'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          aviso: texto,
+          manchete: texto,
+          nota_parcelas: texto,
+          avisos: { type: 'array', items: texto },
+          valor_financiado: numero,
+          prazo_meses: { type: 'integer' },
+          taxa_mensal_pct: numero,
+          taxa_anual_pct: numero,
+          tr: toolSerieSchema(),
+          sac: sistema,
+          price: sistema,
+        },
+        [],
+      ),
+      async execute(input) {
+        const dados = {
+          valorBem: input.valor_bem,
+          entrada: input.entrada,
+          ...toolJurosFinanciamento(input.juros),
+          prazo: input.prazo_meses,
+          seguros: input.seguros_mensais,
+          administracao: input.administracao_mensal,
+          tr: input.tr_mensal_pct,
+        }
+        const erro = validarEntrada(dados)
+        if (erro) return { aviso: erro.mensagem }
+
+        const tr = await resolverToolSerie(dados.tr, buscarTR, 4)
+        const erroTR = validarEntrada({ ...dados, tr: tr.valor_pct })
+        if (erroTR) return { aviso: erroTR.mensagem, tr }
+
+        const comparacao = compararSistemas({ ...dados, tr: tr.valor_pct })
+        const resumo = resumirComparacao(comparacao)
+        const resumir = (tabela) => ({
+          primeira_parcela: asShown(tabela.primeira),
+          ultima_parcela: asShown(tabela.ultima),
+          total_pago: asShown(tabela.totalPago),
+          total_juros: asShown(tabela.totalJuros),
+          total_custos: asShown(tabela.totalCustos),
+          total_correcao: asShown(tabela.totalCorrecao ?? 0),
+          ...(Number.isFinite(tabela.cet.mensal) && {
+            cet_mensal_pct: asShown(tabela.cet.mensal * 100, 4),
+            cet_anual_pct: asShown(tabela.cet.anual * 100),
+          }),
+          ...(comparacao.prazo > PRAZO_COM_RESUMO_ANUAL
+            ? { por_ano: resumirPorAno(tabela.parcelas) }
+            : {
+                por_mes: tabela.parcelas.map(
+                  ({ prestacao: _prestacao, custo, ...linha }) => ({
+                    ...linha,
+                    ...(comparacao.custoMensal > 0 && { custo }),
+                  }),
+                ),
+              }),
+        })
+        return {
+          manchete: resumo.manchete,
+          nota_parcelas: resumo.parcelas,
+          avisos: [
+            notaTR(comparacao.trMensal),
+            ...(tr.fonte === 'fallback'
+              ? ['Banco Central indisponível. A conta usa TR zero.']
+              : []),
+          ],
+          valor_financiado: asShown(comparacao.financiado),
+          prazo_meses: comparacao.prazo,
+          taxa_mensal_pct: asShown(comparacao.taxaMensal * 100, 4),
+          taxa_anual_pct: asShown(comparacao.taxaAnual * 100),
+          tr,
+          sac: resumir(comparacao.sac),
+          price: resumir(comparacao.price),
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
@@ -214,7 +342,6 @@ if (typeof document !== 'undefined') {
     const empty = byId('loanEmpty')
     const errorBox = byId('loanError')
     const amortization = byId('amortizationSection')
-    const tabs = Array.from(amortization.querySelectorAll('[data-system]'))
     const FIELDS = [
       'assetValue',
       'downPayment',
@@ -232,19 +359,15 @@ if (typeof document !== 'undefined') {
       byId(id).textContent = text
     }
 
-    for (const id of ['assetValue', 'downPayment', 'insurance', 'adminFee']) {
-      byId(id).addEventListener('input', () => {
-        // Com sinal negativo o texto fica como está, para a validação ver.
-        if (SINAL_NEGATIVO.test(byId(id).value)) return
-        applyMoneyMask(byId(id), { symbol: false })
-      })
-    }
+    bindMoneyMask(['assetValue', 'downPayment', 'insurance', 'adminFee'], {
+      allowNegative: true,
+    })
 
     /** Convenção só vale para taxa anual; a prévia mostra as duas taxas. */
     function renderRate() {
       const periodo = byId('ratePeriod').value
       byId('conventionField').hidden = periodo !== 'ano'
-      const taxa = lerTaxa(byId('rate').value)
+      const taxa = parseRate(byId('rate').value)
       const mensal = taxaMensalInformada(
         taxa,
         periodo,
@@ -265,7 +388,11 @@ if (typeof document !== 'undefined') {
     byId('rateConvention').addEventListener('change', renderRate)
 
     // A última TR publicada é só referência: o campo continua em zero.
-    fetchSerieBCB(SERIES_BCB.TR, { faixa: FAIXA_TR }).then((tr) => {
+    const consultaTR = buscarTRFinanciamento()
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(financiamentoWebMCPTools(() => consultaTR))
+    }
+    consultaTR.then((tr) => {
       if (tr.fallback) return
       setText(
         'trLast',
@@ -274,24 +401,11 @@ if (typeof document !== 'undefined') {
       byId('trLast').hidden = false
     })
 
-    function showError(error) {
-      errorBox.textContent = error ? error.mensagem : ''
-      errorBox.hidden = !error
-      FIELDS.forEach((id) => {
-        const invalid = error?.campo === id
-        byId(id).classList.toggle('error', invalid)
-        byId(id).setAttribute('aria-invalid', String(invalid))
-      })
-      if (!error) return
-      const field = byId(error.campo)
-      const details = field.closest('details')
-      if (details) details.open = true
-      field.focus()
-    }
+    const showError = (error) => renderFormError(errorBox, FIELDS, error)
 
     function hideResults() {
       comparison = null
-      result.style.display = 'none'
+      result.hidden = true
       amortization.hidden = true
       empty.hidden = false
     }
@@ -321,16 +435,6 @@ if (typeof document !== 'undefined') {
       const withTR = comparison.trMensal > 0
       const money = (value) => formatNumber(value, 2)
 
-      tabs.forEach((tab) => {
-        const active = tab.dataset.system === system
-        tab.classList.toggle('active', active)
-        tab.setAttribute('aria-selected', String(active))
-      })
-      byId('amortizationPanel').setAttribute(
-        'aria-labelledby',
-        system === 'sac' ? 'tabSAC' : 'tabPrice',
-      )
-
       const long = comparison.prazo > PRAZO_COM_RESUMO_ANUAL
       byId('yearlyBlock').hidden = !long
       setText('yearlyTitle', `Resumo por ano, ${SISTEMAS[system]}`)
@@ -338,14 +442,17 @@ if (typeof document !== 'undefined') {
       fillRows(
         byId('yearlyBody'),
         long
-          ? resumirPorAno(table.parcelas).map((a) => [
-              `${a.ano}º`,
-              money(a.pago),
-              money(a.juros),
-              money(a.amortizacao),
-              ...(withTR ? [money(a.correcao)] : []),
-              money(a.saldo),
-            ])
+          ? resumirPorAno(table.parcelas).map((a) => {
+              const row = [
+                `${a.ano}º`,
+                money(a.pago),
+                money(a.juros),
+                money(a.amortizacao),
+              ]
+              if (withTR) row.push(money(a.correcao))
+              row.push(money(a.saldo))
+              return row
+            })
           : [],
       )
 
@@ -354,15 +461,18 @@ if (typeof document !== 'undefined') {
       byId('trHeader').hidden = !withTR
       fillRows(
         byId('monthlyBody'),
-        table.parcelas.map((p) => [
-          String(p.mes),
-          money(p.parcela),
-          money(p.juros),
-          money(p.amortizacao),
-          ...(withCosts ? [money(p.custo)] : []),
-          ...(withTR ? [money(p.correcao)] : []),
-          money(p.saldo),
-        ]),
+        table.parcelas.map((p) => {
+          const row = [
+            String(p.mes),
+            money(p.parcela),
+            money(p.juros),
+            money(p.amortizacao),
+          ]
+          if (withCosts) row.push(money(p.custo))
+          if (withTR) row.push(money(p.correcao))
+          row.push(money(p.saldo))
+          return row
+        }),
       )
       byId('monthlyScroll').scrollTop = 0
     }
@@ -371,7 +481,7 @@ if (typeof document !== 'undefined') {
       const { sac, price } = comparison
       const summary = resumirComparacao(comparison)
 
-      setText('headline', summary.manchete)
+      setFitText(byId('headline'), summary.manchete)
       setText('financedValue', formatCurrency(comparison.financiado))
       setText('termValue', pluralize(comparison.prazo, 'mês', 'meses'))
       setText(
@@ -398,28 +508,18 @@ if (typeof document !== 'undefined') {
       byId('trRow').hidden = !(comparison.trMensal > 0)
 
       empty.hidden = true
-      result.style.display = 'block'
+      result.hidden = false
       amortization.hidden = false
       renderTable()
 
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        system = tab.dataset.system
-        if (comparison) renderTable()
-      })
+    initTabs(amortization.querySelector('[role="tablist"]'), (tab) => {
+      system = tab.dataset.system
+      byId('amortizationPanel').setAttribute('aria-labelledby', tab.id)
+      if (comparison) renderTable()
     })
 
     form.addEventListener('reset', () => {
@@ -434,14 +534,14 @@ if (typeof document !== 'undefined') {
     form.addEventListener('submit', (event) => {
       event.preventDefault()
       const data = {
-        valorBem: lerValor(byId('assetValue').value),
-        entrada: lerValor(byId('downPayment').value),
-        taxa: lerTaxa(byId('rate').value),
+        valorBem: parseSignedMoney(byId('assetValue').value),
+        entrada: parseSignedMoney(byId('downPayment').value),
+        taxa: parseRate(byId('rate').value),
         periodo: byId('ratePeriod').value,
         convencao: byId('rateConvention').value,
         prazo: Number(byId('term').value || NaN),
-        seguros: lerValor(byId('insurance').value),
-        administracao: lerValor(byId('adminFee').value),
+        seguros: parseSignedMoney(byId('insurance').value),
+        administracao: parseSignedMoney(byId('adminFee').value),
         tr: lerTR(byId('trRate').value),
       }
 
@@ -462,13 +562,14 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PRAZO_MAXIMO,
     PRAZO_COM_RESUMO_ANUAL,
-    lerTaxa,
-    lerValor,
+    lerTaxa: parseRate,
+    lerValor: parseSignedMoney,
     lerTR,
     taxaMensalInformada,
     validarEntrada,
     compararSistemas,
     resumirComparacao,
     resumirPorAno,
+    financiamentoWebMCPTools,
   }
 }

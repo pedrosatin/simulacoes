@@ -195,6 +195,10 @@ a {
   border-bottom: var(--border-1) solid var(--color-rule);
 }
 
+#conteudo {
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
 .site-header__inner {
   display: flex;
   align-items: center;
@@ -363,11 +367,7 @@ a {
 
   @media (min-width: 560px) {
     .site-menu {
-      inset-inline: auto
-        calc(
-          max(0px, (100vw - var(--container) - 2 * var(--gutter)) / 2) +
-            var(--gutter)
-        );
+      inset-inline: auto max(var(--gutter), (100% - var(--container)) / 2);
       width: 22rem;
       padding: var(--space-4) var(--space-5) var(--space-5);
       border: var(--border-1) solid var(--color-rule-strong);
@@ -473,6 +473,36 @@ a {
    <p class="meta">Selic 10,50% <span class="meta__sep"></span></p> */
 .meta__sep:not(:empty)::before {
   content: '· ';
+}
+
+.meta__series {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.meta__rate,
+.meta__date {
+  display: inline-block;
+  min-inline-size: 12ch;
+}
+
+.meta__date:not(:empty)::before {
+  content: '(';
+}
+
+.meta__date:not(:empty)::after {
+  content: ')';
+}
+
+.meta__source {
+  display: block;
+  min-block-size: 1lh;
+}
+
+@media (max-width: 480px) {
+  .meta__source--long {
+    min-block-size: 2lh;
+  }
 }
 
 /* --- Lista simples com marcador ------------------------------------
@@ -992,7 +1022,7 @@ form.loading {
   box-shadow: 0 0 0 1px var(--color-rule);
 }
 
-.tab-button:focus-visible,
+.segmented .tab-button:focus-visible,
 .choice button:focus-visible {
   box-shadow: inset 0 0 0 2px var(--color-focus);
 }
@@ -1114,6 +1144,7 @@ form.loading {
 
 /* Antes do primeiro cálculo: só uma frase no lugar do cartão. */
 .result-empty {
+  min-block-size: 8rem;
   padding: var(--space-6);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
@@ -1138,6 +1169,14 @@ form.loading {
   font-size: min(var(--fit-max, var(--text-display)), var(--fit-size));
   line-height: calc(var(--fit-max, var(--text-display)) * 1.15);
   white-space: nowrap;
+}
+
+.result__verdict--headline.fit-text {
+  --fit-max: var(--text-lg);
+  font-size: clamp(var(--text-md), var(--fit-size), var(--fit-max));
+  line-height: calc(var(--text-lg) * var(--leading-snug));
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 /* --- Barra de proporção ---------------------------------------------
@@ -1496,7 +1535,8 @@ form.loading {
 .index__link {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-3);
+  align-items: center;
   padding-block: var(--space-5);
   color: inherit;
   text-decoration: none;
@@ -1507,7 +1547,6 @@ form.loading {
 }
 
 .index__n {
-  padding-top: 0.3em;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
@@ -1520,44 +1559,9 @@ form.loading {
   letter-spacing: var(--tracking-tight);
 }
 
-.index__desc {
-  grid-column: 2;
-  max-width: 34rem;
-  color: var(--color-text-muted);
-}
-
-.index__tag {
-  grid-column: 2;
-  justify-self: start;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
 .index__go {
-  grid-column: 3;
-  grid-row: 1 / span 3;
-  align-self: center;
   color: var(--color-text-muted);
   transition: transform var(--duration-state) var(--ease-out);
-}
-
-@media (min-width: 640px) {
-  .index__link {
-    grid-template-columns: 2rem minmax(0, 1fr) auto auto;
-  }
-
-  .index__tag {
-    grid-column: 3;
-    grid-row: 1;
-    align-self: baseline;
-    padding-top: 0.3em;
-  }
-
-  .index__go {
-    grid-column: 4;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1572,36 +1576,7 @@ form.loading {
 }
 
 /* =====================================================================
-   11. FAIXA DE PRINCÍPIOS
-   Três frases em texto, sem cards, abertas por um fio.
-   ===================================================================== */
-.principles {
-  display: grid;
-  gap: var(--space-6);
-  margin-top: var(--space-16);
-  padding-top: var(--space-6);
-  border-top: var(--border-1) solid var(--color-rule);
-}
-
-@media (min-width: 760px) {
-  .principles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-10);
-  }
-}
-
-.principle__title {
-  font-size: var(--text-base);
-}
-
-.principle__text {
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-/* =====================================================================
-   12. RODAPÉ
+   11. RODAPÉ
    ===================================================================== */
 .site-footer {
   padding-block: var(--space-8) var(--space-10);
@@ -1647,6 +1622,21 @@ form.loading {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.skip-link:focus {
+  position: fixed;
+  z-index: calc(var(--z-header) + 1);
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--gutter);
+  width: auto;
+  height: auto;
+  padding: var(--space-2) var(--space-4);
+  clip-path: none;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
 }
 
 .muted {

@@ -9,30 +9,14 @@ const VALOR_MAXIMO = 100000000 // R$ 100 milhões: acima disso é engano
 const TAXA_MAXIMA = 50 // % ao mês: acima disso é a taxa anual ou engano
 const MESES_COM_TABELA_MENSAL = 24 // acima disso a tabela é por ano
 
-// Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const SINAL_NEGATIVO = /[-\u2212\u2013\u2014]/
-
 const NOMES = { avalanche: 'avalanche', 'bola-de-neve': 'bola de neve' }
 const PREFIXOS = { avalanche: 'avalanche', 'bola-de-neve': 'snowball' }
 
-/**
- * Lê uma taxa digitada em pt-BR ("1,8") ou com ponto decimal ("1.8"),
- * preservando o sinal. NaN para texto vazio ou que não é um número.
- */
-function lerTaxa(texto) {
-  let limpo = String(texto ?? '').replace(/[%\s]/g, '')
-  const negativo = SINAL_NEGATIVO.test(limpo.charAt(0))
-  if (negativo) limpo = limpo.slice(1)
-  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.')
-  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(limpo)) return NaN
-  return negativo ? -Number(limpo) : Number(limpo)
-}
+const lerTaxa = (texto) => parseSignedRate(texto)
 
 /** Valor em reais, preservando o sinal. NaN para campo sem dígitos. */
 function lerValor(texto) {
-  if (!/\d/.test(String(texto ?? ''))) return NaN
-  const valor = parseLocaleNumber(texto)
-  return SINAL_NEGATIVO.test(texto) ? -Math.abs(valor) : valor
+  return /\d/.test(String(texto ?? '')) ? parseSignedMoney(texto) : NaN
 }
 
 /** Linha em que nada foi digitado: fica fora da conta. */
@@ -229,11 +213,138 @@ function resumirLinhaDoTempo(linhaDoTempo) {
   return { porAno, linhas }
 }
 
+function dividasWebMCPTools() {
+  const dinheiro = { type: 'number' }
+  const reais = { ...dinheiro, minimum: 0, maximum: VALOR_MAXIMO }
+  const inteiro = { type: 'integer' }
+  const texto = { type: 'string' }
+  const estrategia = toolObjectSchema(
+    {
+      quitado: { type: 'boolean' },
+      meses: inteiro,
+      total_juros: dinheiro,
+      total_pago: dinheiro,
+      ordem: {
+        type: 'array',
+        items: toolObjectSchema({ nome: texto, mes: inteiro, juros: dinheiro }),
+      },
+      abertas: { type: 'array', items: texto },
+      periodo: { type: 'string', enum: ['mes', 'ano'] },
+      cronograma: {
+        type: 'array',
+        items: toolObjectSchema({
+          periodo: inteiro,
+          pago: dinheiro,
+          juros: dinheiro,
+          saldo: dinheiro,
+          quitadas: { type: 'array', items: texto },
+        }),
+      },
+    },
+    ['quitado', 'ordem', 'abertas', 'periodo', 'cronograma'],
+  )
+  function resultadoEstrategia(simulacao) {
+    const { porAno, linhas } = resumirLinhaDoTempo(simulacao.linhaDoTempo)
+    return {
+      quitado: simulacao.quitado,
+      ...(simulacao.quitado
+        ? {
+            meses: simulacao.meses,
+            total_juros: asShown(simulacao.totalJuros),
+            total_pago: asShown(simulacao.totalPago),
+          }
+        : {}),
+      ordem: simulacao.ordem.map(({ nome, mes, juros }) => ({
+        nome,
+        mes,
+        juros: asShown(juros),
+      })),
+      abertas: simulacao.abertas.map(({ nome }) => nome),
+      periodo: porAno ? 'ano' : 'mes',
+      cronograma: linhas.map(({ periodo, pago, juros, saldo, quitadas }) => ({
+        periodo,
+        pago: asShown(pago),
+        juros: asShown(juros),
+        saldo: asShown(saldo),
+        quitadas,
+      })),
+    }
+  }
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_quitacao_dividas',
+      title: 'Comparar avalanche e bola de neve',
+      description:
+        'Compara prazos, juros e pagamentos em reais para quitar dívidas com um orçamento mensal. As taxas das dívidas são percentuais ao mês.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema({
+        orcamento: { ...reais, exclusiveMinimum: 0 },
+        dividas: {
+          type: 'array',
+          minItems: 1,
+          maxItems: MAXIMO_DE_DIVIDAS,
+          items: toolObjectSchema(
+            {
+              nome: { type: 'string', pattern: '^[\\s\\S]{0,40}$' },
+              saldo: { ...reais, exclusiveMinimum: 0 },
+              juros: { type: 'number', minimum: 0, maximum: TAXA_MAXIMA },
+              minimo: reais,
+            },
+            ['saldo', 'juros', 'minimo'],
+          ),
+        },
+      }),
+      outputSchema: toolObjectSchema(
+        {
+          aviso: texto,
+          manchete: texto,
+          detalhe: texto,
+          melhor: { type: 'string', enum: ['avalanche', 'bola-de-neve'] },
+          economia: dinheiro,
+          avalanche: estrategia,
+          bola_de_neve: estrategia,
+        },
+        [],
+      ),
+      execute({ dividas, orcamento }) {
+        const dados = {
+          dividas: dividas.map((d, linha) => ({
+            ...d,
+            linha,
+            nome: d.nome?.trim() || `Dívida ${linha + 1}`,
+          })),
+          orcamento,
+        }
+        const erro = validarEntrada(dados)
+        if (erro) return { aviso: erro.mensagem }
+
+        const comparacao = compararEstrategias(dados)
+        const { melhor, economia, manchete, detalhe } =
+          resumirComparacao(comparacao)
+        const aviso = montarAviso(comparacao)
+        return {
+          manchete,
+          detalhe,
+          ...(melhor ? { melhor } : {}),
+          ...(economia > 0 ? { economia: asShown(economia) } : {}),
+          ...(aviso ? { aviso } : {}),
+          avalanche: resultadoEstrategia(comparacao.avalanche),
+          bola_de_neve: resultadoEstrategia(comparacao['bola-de-neve']),
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
     const form = byId('debtForm')
     if (!form) return
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(dividasWebMCPTools())
+    }
 
     const list = byId('debtList')
     const addButton = byId('addDebt')
@@ -255,7 +366,7 @@ if (typeof document !== 'undefined') {
 
     function maskMoney(input) {
       // Com sinal negativo o texto fica como está, para a validação ver.
-      if (SINAL_NEGATIVO.test(input.value)) return
+      if (NEGATIVE_SIGN_RE.test(input.value)) return
       applyMoneyMask(input, { symbol: false })
     }
 
@@ -392,7 +503,7 @@ if (typeof document !== 'undefined') {
 
     function displayResults() {
       const summary = resumirComparacao(comparison)
-      setText('headline', summary.manchete)
+      setFitText(byId('headline'), summary.manchete)
       setText('headlineNote', summary.detalhe)
 
       for (const key of ['avalanche', 'bola-de-neve']) {
@@ -427,16 +538,7 @@ if (typeof document !== 'undefined') {
       renderTimeline()
 
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     addButton.addEventListener('click', () => {
@@ -490,6 +592,7 @@ if (typeof document !== 'undefined') {
 // Exportar para testes (apenas se estiver em ambiente Node.js)
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    dividasWebMCPTools,
     MAXIMO_DE_DIVIDAS,
     lerTaxa,
     lerValor,

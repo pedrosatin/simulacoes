@@ -324,20 +324,24 @@ describe('describeSalaryPhrase', () => {
 })
 
 describe('answerSalaryDoubt', () => {
-  const answer = (text, kind, label) => {
-    const found = interpretSalaryPhrase(text).doubts.find(
+  const answer = (phrase, kind, label) => {
+    const found = interpretSalaryPhrase(phrase).doubts.find(
       (item) => item.kind === kind,
     )
     const choice = PHRASE_DOUBTS[kind].choices.find(
       (item) => item.label === label,
     )
-    return answerSalaryDoubt(text, found, choice)
+    return answerSalaryDoubt(phrase, found, choice)
   }
 
   it('names the "vale"', () => {
-    const text = answer('ganho 6 mil e 2100 de Vale', 'vale', 'Adiantamento')
-    expect(text).toBe('ganho 6 mil e 2100 de adiantamento')
-    expect(interpretSalaryPhrase(text).deductions).toEqual({
+    const rewritten = answer(
+      'ganho 6 mil e 2100 de Vale',
+      'vale',
+      'Adiantamento',
+    )
+    expect(rewritten).toBe('ganho 6 mil e 2100 de adiantamento')
+    expect(interpretSalaryPhrase(rewritten).deductions).toEqual({
       otherDeductions: 2100,
     })
   })
@@ -366,15 +370,15 @@ describe('answerSalaryDoubt', () => {
   })
 
   it('settles gross or net for "recebo"', () => {
-    const text = 'Recebo R$ 4.500,00, sem filhos'
-    const gross = answer(text, 'gross', 'Salário bruto')
+    const phrase = 'Recebo R$ 4.500,00, sem filhos'
+    const gross = answer(phrase, 'gross', 'Salário bruto')
     expect(gross).toBe('Recebo R$ 4.500,00 bruto, sem filhos')
     expect(interpretSalaryPhrase(gross)).toMatchObject({
       mode: 'direto',
       main: 4500,
       doubts: [],
     })
-    const net = answer(text, 'gross', 'Cai na conta')
+    const net = answer(phrase, 'gross', 'Cai na conta')
     expect(interpretSalaryPhrase(net)).toMatchObject({
       mode: 'inverso',
       main: 4500,

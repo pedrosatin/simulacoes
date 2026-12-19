@@ -1,7 +1,31 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": {
-    "correctness": "error"
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
   },
+  "rules": {
+    "complexity": ["error", 16],
+    "default-case-last": "error",
+    "eqeqeq": "error",
+    "max-depth": ["error", 4],
+    "no-nested-ternary": "error",
+    "no-shadow": "error",
+    "no-var": "error",
+    "oxc/approx-constant": "off",
+    "prefer-const": "error",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-nested-ternary": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.js"],
+      "rules": {
+        "max-depth": ["error", 6],
+        "no-await-in-loop": "off"
+      }
+    }
+  ],
   "ignorePatterns": ["graphify-out/", "node_modules/", "coverage/"]
 }

@@ -5,12 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- SEO Meta Tags -->
-    <title>
-      Calculadora de Renda Fixa Líquida: CDB, LCI, Tesouro Selic e Poupança
-    </title>
+    <title>Renda Fixa Líquida: CDB, LCI, Tesouro Selic e Poupança</title>
     <meta
       name="description"
-      content="Compare quanto rendem CDB, CDB prefixado, IPCA+, LCI e LCA, Tesouro Selic e poupança no mesmo valor e prazo, já descontados IR, IOF e custódia. Veja a qual CDB uma LCI equivale."
+      content="Compare quanto rendem CDB (pós, pré e IPCA+), LCI, LCA, Tesouro Selic e poupança no mesmo valor e prazo, com IR, IOF e custódia descontados."
     />
     <meta
       name="keywords"
@@ -119,6 +117,7 @@
   </head>
   <body>
     <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="../" class="wordmark">Simulações</a>
@@ -192,7 +191,7 @@
     </header>
     <!-- nav:end -->
 
-    <main class="page">
+    <main id="conteudo" class="page" tabindex="-1">
       <div class="container">
         <header class="page-header">
           <nav class="breadcrumb" aria-label="Trilha">
@@ -203,18 +202,23 @@
           </nav>
           <h1 class="page-title">Renda fixa líquida</h1>
           <p class="lede">
-            Quanto sobra de cada aplicação no mesmo valor e prazo, depois do
-            IOF, do imposto de renda e da custódia. Compara CDB, LCI e LCA,
-            Tesouro Selic e poupança.
+            CDB, LCI/LCA, Tesouro Selic e poupança no mesmo valor e prazo,
+            depois de IOF, IR e custódia.
           </p>
           <p class="meta">
-            CDI <span id="rfCdi" class="num">Carregando...</span>
-            (<span id="rfCdiData" class="num"></span>) · Selic meta
-            <span id="rfSelic" class="num">Carregando...</span>
-            (<span id="rfSelicData" class="num"></span>) · TR
-            <span id="rfTr" class="num">Carregando...</span>
-            (<span id="rfTrData" class="num"></span>)
-            <span id="rfFonte" class="meta__sep"></span>
+            <span class="meta__series">
+              CDI <span id="rfCdi" class="num meta__rate">Carregando...</span>
+              <span id="rfCdiData" class="num meta__date"></span>
+            </span>
+            <span class="meta__series">
+              Selic meta <span id="rfSelic" class="num meta__rate">Carregando...</span>
+              <span id="rfSelicData" class="num meta__date"></span>
+            </span>
+            <span class="meta__series">
+              TR <span id="rfTr" class="num meta__rate">Carregando...</span>
+              <span id="rfTrData" class="num meta__date"></span>
+            </span>
+            <span id="rfFonte" class="meta__source meta__source--long"></span>
           </p>
         </header>
 
@@ -234,12 +238,8 @@
                     placeholder="10.000,00"
                     autocomplete="off"
                     required
-                    aria-describedby="rfValor-help"
                   />
                 </div>
-                <span id="rfValor-help" class="field__hint"
-                  >Aplicado de uma vez, hoje.</span
-                >
               </div>
 
               <div class="field-row">
@@ -264,8 +264,7 @@
                     >
                   </div>
                   <span id="rfPrazo-help" class="field__hint"
-                    >Contado a partir de hoje. Em meses, vence no mesmo dia do
-                    mês.</span
+                    >Em meses, vence no mesmo dia.</span
                   >
                 </div>
 
@@ -381,7 +380,7 @@
                     >
                   </div>
                   <span id="rfIpcaReal-help" class="field__hint"
-                    >Taxa real, acima do IPCA.</span
+                    >Acima do IPCA.</span
                   >
                 </div>
 
@@ -404,9 +403,7 @@
                       >% a.a.</span
                     >
                   </div>
-                  <span id="rfIpcaFonte" class="field__hint"
-                    >Sua projeção para o prazo.</span
-                  >
+                  <span id="rfIpcaFonte" class="field__hint"></span>
                 </div>
               </div>
             </fieldset>
@@ -425,8 +422,7 @@
             aria-live="polite"
           >
             <p id="rfEmpty" class="result-empty">
-              Informe o valor e o prazo e compare para ver qual aplicação deixa
-              mais dinheiro no bolso depois dos impostos.
+              Informe o valor e o prazo para comparar.
             </p>
 
             <article id="rfResults" class="result" style="display: none">
@@ -847,6 +843,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/financeiro.js"></script>
+    <script src="../js/webmcp.js"></script>
     <script src="renda-fixa.js"></script>
   </body>
 </html>

@@ -134,7 +134,7 @@ describe('simularQuitacao: demais casos', () => {
       [
         ['G', 3],
         ['P', 5],
-      ].sort((a, b) => a[1] - b[1]),
+      ].toSorted((a, b) => a[1] - b[1]),
     )
     expect(r.linhaDoTempo[0].saldo).toBe(1600)
   })

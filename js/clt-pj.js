@@ -561,9 +561,9 @@ function degrausEquilibrio(opcoes) {
         atual = proximo
       }
     })
-    return [...novos].sort((x, y) => x - y)
+    return [...novos].toSorted((x, y) => x - y)
   }
-  let lista = [...pontos].sort((x, y) => x - y)
+  let lista = [...pontos].toSorted((x, y) => x - y)
   lista = dividir(lista, (c) => pj(c).simples.anexo)
   lista = dividir(lista, (c) => pj(c).mesesComRetencao)
   return lista
@@ -617,6 +617,10 @@ function compararCLTePJ({ clt, pj, incluirFGTS = true }) {
   const alvo = incluirFGTS ? resultadoCLT.comFGTS : resultadoCLT.liquido
   const diferenca = centavos(resultadoPJ.liquido - alvo)
   const { faturamento: _faturamento, ...semFaturamento } = opcoesPJ
+  /** @type {'pj' | 'clt' | 'empate'} */
+  let melhor = 'empate'
+  if (diferenca > 0) melhor = 'pj'
+  else if (diferenca < 0) melhor = 'clt'
   return {
     clt: resultadoCLT,
     pj: resultadoPJ,
@@ -625,7 +629,7 @@ function compararCLTePJ({ clt, pj, incluirFGTS = true }) {
     totalCLT: alvo,
     diferenca,
     diferencaMensal: centavos(diferenca / 12),
-    melhor: diferenca > 0 ? 'pj' : diferenca < 0 ? 'clt' : 'empate',
+    melhor,
     equilibrio: faturamentoEquilibrio(alvo, semFaturamento),
   }
 }

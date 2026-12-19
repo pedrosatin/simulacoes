@@ -77,6 +77,224 @@ function urlForMode(href, mode) {
   return url.href
 }
 
+// --- Ferramentas para agentes de IA do navegador (WebMCP, js/webmcp.js) ---
+// O agente chama o mesmo cálculo da tela e recebe o resultado como dado.
+// Nada é enviado a servidor, e a página não muda quando o agente calcula.
+
+// Campo da ferramenta e chave em calculateNetSalary de cada desconto opcional.
+const SALARY_TOOL_DEDUCTIONS = [
+  ['plano_saude', 'healthPlan'],
+  ['vale_refeicao', 'mealVoucher'],
+  ['vale_transporte', 'transportVoucher'],
+  ['outros_descontos', 'otherDeductions'],
+]
+
+const SALARY_TOOL_NOTE =
+  'Estimativa para um mês cheio de 2026, sem horas extras, faltas ou pensão judicial. Convenções coletivas podem mudar o valor.'
+
+// Valores e descontos vão até o teto do cálculo inverso, MAX_TARGET_NET
+// (R$ 100 milhões): bem acima de qualquer salário e longe dos números enormes
+// que estouram as contas em ponto flutuante. Os limites ficam no schema
+// porque, quando execute() rejeita, o agente recebe só um erro genérico, sem
+// a mensagem: é pelo schema que ele acerta a entrada.
+function salaryToolInputSchema(mainField, mainDescription) {
+  const money = (description) => ({
+    type: 'number',
+    minimum: 0,
+    maximum: MAX_TARGET_NET,
+    description,
+  })
+  return {
+    type: 'object',
+    properties: {
+      [mainField]: {
+        type: 'number',
+        exclusiveMinimum: 0,
+        maximum: MAX_TARGET_NET,
+        description: mainDescription,
+      },
+      dependentes: {
+        type: 'integer',
+        minimum: 0,
+        maximum: 20,
+        default: 0,
+        description: `Dependentes para o IRRF. Cada um deduz ${formatCurrency(dependentDeduction)} da base.`,
+      },
+      plano_saude: money(
+        'Plano de saúde descontado em folha, em reais. Entra nas deduções da base do IRRF.',
+      ),
+      vale_refeicao: money(
+        'Vale-refeição ou vale-alimentação descontado em folha, em reais.',
+      ),
+      vale_transporte: money(
+        'Vale-transporte descontado em folha, em reais. O desconto vai no máximo a 6% do bruto.',
+      ),
+      outros_descontos: money(
+        'Outros descontos em folha, como empréstimo consignado, em reais. Não reduzem a base do IRRF.',
+      ),
+    },
+    required: [mainField],
+    additionalProperties: false,
+  }
+}
+
+function salaryToolOutputSchema(extraProperties = {}) {
+  const reais = (description) => ({ type: 'number', description })
+  const percent = (description) => ({ type: 'number', description })
+  const object = (properties) => ({
+    type: 'object',
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false,
+  })
+  return object({
+    ...extraProperties,
+    salario_bruto: reais('Salário bruto mensal, em reais.'),
+    salario_liquido: reais('O que cai na conta, em reais. Nunca é negativo.'),
+    total_descontos: reais('INSS + IRRF + descontos opcionais, em reais.'),
+    descontos_superam_bruto: {
+      type: 'boolean',
+      description:
+        'Os descontos passam do bruto. O líquido fica em zero; confira os descontos opcionais.',
+    },
+    inss: object({
+      valor: reais('INSS do mês, em reais.'),
+      aliquota_faixa_percentual: percent(
+        'Alíquota da faixa do INSS em que o bruto cai, em %.',
+      ),
+      aliquota_efetiva_percentual: percent('INSS sobre o bruto, em %.'),
+      no_teto: {
+        type: 'boolean',
+        description: 'O INSS chegou ao teto de contribuição.',
+      },
+    }),
+    irrf: object({
+      valor: reais('IRRF do mês, em reais.'),
+      aliquota_faixa_percentual: percent(
+        'Alíquota da faixa do IRRF em que a base cai, em %.',
+      ),
+      aliquota_efetiva_percentual: percent('IRRF sobre o bruto, em %.'),
+      isento_pelo_redutor: {
+        type: 'boolean',
+        description:
+          'A tabela cobraria imposto, mas o redutor da Lei 15.270/2025 o zerou.',
+      },
+    }),
+    descontos_opcionais: object({
+      plano_saude: reais('Em reais.'),
+      vale_refeicao: reais('Em reais.'),
+      vale_transporte: reais('Descontado de fato, já limitado a 6% do bruto.'),
+      vale_transporte_limitado_a_6_por_cento: {
+        type: 'boolean',
+        description: 'O vale-transporte informado passou de 6% do bruto.',
+      },
+      outros_descontos: reais('Em reais.'),
+      total: reais('Soma dos descontos opcionais, em reais.'),
+    }),
+    observacao: { type: 'string' },
+  })
+}
+
+// Opções de calculateNetSalary a partir da entrada já validada.
+function salaryToolOptions(input) {
+  const options = { dependents: input.dependentes ?? 0 }
+  for (const [field, key] of SALARY_TOOL_DEDUCTIONS) {
+    options[key] = input[field] ?? 0
+  }
+  return options
+}
+
+// Resultado de calculateNetSalary no formato da ferramenta.
+function salaryToolResult(results, options) {
+  // Alíquotas efetivas da mesma função que a tela usa (summarizeResult).
+  const summary = summarizeResult(results)
+  const optional = results.optional
+  return {
+    salario_bruto: asShown(results.grossSalary),
+    salario_liquido: asShown(results.netSalary),
+    total_descontos: asShown(results.totalDeductions),
+    descontos_superam_bruto: results.deductionsExceedGross,
+    inss: {
+      valor: asShown(results.inss.value),
+      aliquota_faixa_percentual: asShown(results.inss.rate * 100),
+      aliquota_efetiva_percentual: asShown(summary.inssEffectiveRate),
+      no_teto: results.inss.value >= inssCeiling - 0.005,
+    },
+    irrf: {
+      valor: asShown(results.irrf.value),
+      aliquota_faixa_percentual: asShown(results.irrf.rate * 100),
+      aliquota_efetiva_percentual: asShown(summary.irrfEffectiveRate),
+      isento_pelo_redutor: results.irrf.exemptByReduction,
+    },
+    descontos_opcionais: {
+      plano_saude: asShown(optional.healthPlan),
+      vale_refeicao: asShown(optional.mealVoucher),
+      vale_transporte: asShown(optional.transportVoucher),
+      vale_transporte_limitado_a_6_por_cento:
+        options.transportVoucher - optional.transportVoucher >= 0.005,
+      outros_descontos: asShown(optional.otherDeductions),
+      total: asShown(optional.total),
+    },
+    observacao: SALARY_TOOL_NOTE,
+  }
+}
+
+/** As ferramentas WebMCP da página: cálculo direto e inverso. */
+function salaryWebMCPTools() {
+  return [
+    {
+      name: 'calcular_salario_liquido',
+      title: 'Calcular salário líquido',
+      description:
+        'Calcula o salário líquido mensal de um empregado CLT no Brasil a partir do salário bruto: desconta INSS e IRRF pelas tabelas de 2026 (com o redutor do IRRF da Lei 15.270/2025) e os descontos opcionais informados. Valores em reais (BRL).',
+      inputSchema: salaryToolInputSchema(
+        'salario_bruto',
+        'Salário bruto mensal da carteira, em reais.',
+      ),
+      outputSchema: salaryToolOutputSchema(),
+      annotations: { readOnlyHint: true },
+      execute(input) {
+        const options = salaryToolOptions(input)
+        const results = calculateNetSalary({
+          ...options,
+          grossSalary: input.salario_bruto,
+        })
+        return salaryToolResult(results, options)
+      },
+    },
+    {
+      name: 'calcular_salario_bruto_necessario',
+      title: 'Calcular salário bruto para um líquido',
+      description:
+        'Calcula o salário bruto mensal (CLT, Brasil) necessário para receber um salário líquido desejado, com as regras de calcular_salario_liquido: INSS e IRRF de 2026 e os descontos opcionais informados. Devolve o menor bruto, ao centavo, cujo líquido chega ao valor pedido. Valores em reais (BRL).',
+      inputSchema: salaryToolInputSchema(
+        'salario_liquido_desejado',
+        'Quanto deve cair na conta por mês, já com os descontos, em reais.',
+      ),
+      outputSchema: salaryToolOutputSchema({
+        salario_liquido_desejado: {
+          type: 'number',
+          description: 'O líquido pedido, em reais, ao centavo.',
+        },
+      }),
+      annotations: { readOnlyHint: true },
+      execute(input) {
+        const options = salaryToolOptions(input)
+        // Dentro dos limites do schema a busca sempre acha o bruto, abaixo de
+        // R$ 1 bilhão (ver brutoParaLiquido em js/folha.js).
+        const results = brutoParaLiquido(
+          input.salario_liquido_desejado,
+          options,
+        )
+        return {
+          salario_liquido_desejado: results.liquidoDesejado,
+          ...salaryToolResult(results, options),
+        }
+      },
+    },
+  ].map(defineWebMCPTool)
+}
+
 // --- Frase em linguagem natural (js/frase.js) ---
 // "ganho 6 mil, tenho 2 filhos e pago 300 de plano" preenche o formulário.
 // Palavras sem acento. As de até 3 letras valem só inteiras; as maiores
@@ -301,7 +519,9 @@ function doubtOf(origin) {
 function interpretSalaryPhrase(text) {
   // Valores até o teto do cálculo inverso (R$ 100 milhões).
   const fields = PHRASE_FIELDS.map((field) =>
-    field.tipo === 'valor' ? { ...field, maximo: MAX_TARGET_NET } : field,
+    field.tipo === 'valor'
+      ? Object.assign({}, field, { maximo: MAX_TARGET_NET })
+      : field,
   )
   const { valores, naoUsados, origens } = lerFrase(text, fields)
   const inverse = valores.liquido !== undefined
@@ -313,7 +533,7 @@ function interpretSalaryPhrase(text) {
   const doubts = origens
     .map(doubtOf)
     .filter(Boolean)
-    .sort((a, b) => a.number.de - b.number.de)
+    .toSorted((a, b) => a.number.de - b.number.de)
   return {
     mode: inverse ? 'inverso' : 'direto',
     main: inverse ? valores.liquido : valores.bruto,
@@ -623,6 +843,10 @@ function describeSalaryPhrase(reading, source) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+  if (typeof registerWebMCPTools === 'function') {
+    registerWebMCPTools(salaryWebMCPTools())
+  }
+
   const salaryForm = document.getElementById('salaryForm')
   const resultsSection = document.getElementById('salaryResults')
   const emptyState = document.getElementById('salaryEmpty')
@@ -774,16 +998,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Em uma coluna o resultado fica abaixo do botão: rola até ele. Em duas
     // colunas ele já está à vista, ao lado do formulário.
-    const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-    if (singleColumn !== false) {
-      const reduce = window.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches
-      resultsSection.scrollIntoView({
-        behavior: reduce ? 'auto' : 'smooth',
-        block: 'start',
-      })
-    }
+    scrollToResult(resultsSection)
   }
 
   // "Limpar" volta o formulário e o resultado ao estado inicial.
@@ -1100,6 +1315,8 @@ if (typeof module !== 'undefined' && module.exports) {
     DEDUCTIONS_EXCEED_GROSS_MESSAGE,
     modeFromSearch,
     urlForMode,
+    salaryWebMCPTools,
+    SALARY_TOOL_NOTE,
     interpretSalaryPhrase,
     describeSalaryPhrase,
     answerSalaryDoubt,

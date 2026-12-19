@@ -8,7 +8,7 @@
     <title>Amortizar o financiamento ou investir? Simulador SAC e Price</title>
     <meta
       name="description"
-      content="Vale mais amortizar o financiamento, reduzindo o prazo ou a parcela, ou investir o 13º, a PLR, o FGTS ou a sobra do mês? Compare juros economizados e o patrimônio no fim do contrato."
+      content="Amortizar o financiamento ou investir? Compare juros economizados e patrimônio no fim do contrato, reduzindo prazo ou parcela, em SAC ou Price."
     />
     <meta
       name="keywords"
@@ -99,6 +99,7 @@
   </head>
   <body>
     <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="../" class="wordmark">Simulações</a>
@@ -171,7 +172,7 @@
       </div>
     </header>
     <!-- nav:end -->
-    <main class="page">
+    <main id="conteudo" class="page" tabindex="-1">
       <div class="container">
         <header class="page-header">
           <nav class="breadcrumb" aria-label="Trilha">
@@ -187,8 +188,10 @@
             o dinheiro e manter o contrato.
           </p>
           <p class="meta">
-            CDI <span id="cdiLast" class="num">Carregando...</span>
-            <span id="cdiLastDate" class="meta__sep"></span>
+            <span class="meta__series">
+              CDI <span id="cdiLast" class="num meta__rate">Carregando...</span>
+            </span>
+            <span id="cdiLastDate" class="meta__source"></span>
           </p>
         </header>
 
@@ -478,14 +481,14 @@
               qual caminho deixa mais patrimônio no fim do contrato.
             </p>
 
-            <article id="payoffResults" class="result" style="display: none">
+            <article id="payoffResults" class="result" hidden>
               <div class="result__head">
                 <h2 id="resultTitle" class="result__label">
                   No fim do contrato
                 </h2>
                 <p
                   id="headline"
-                  class="result__verdict result__verdict--headline"
+                  class="result__verdict result__verdict--headline num fit-text"
                 ></p>
                 <p class="result__context">
                   <span id="context"></span>
@@ -744,6 +747,7 @@
     <script src="../js/utils.js"></script>
     <script src="../js/financeiro.js"></script>
     <script src="../js/amortizar.js"></script>
+    <script src="../js/webmcp.js"></script>
     <script src="amortizar-ou-investir.js"></script>
   </body>
 </html>

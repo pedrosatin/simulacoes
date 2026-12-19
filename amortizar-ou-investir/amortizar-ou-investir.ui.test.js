@@ -83,6 +83,7 @@ describe('Amortizar ou investir UI', () => {
       '../js/utils.js',
       '../js/financeiro.js',
       '../js/amortizar.js',
+      '../js/webmcp.js',
       'amortizar-ou-investir.js',
     ])
   })
@@ -160,7 +161,7 @@ describe('Amortizar ou investir UI', () => {
     fill(EXAMPLE)
     submit()
 
-    expect(byId('payoffResults').style.display).toBe('block')
+    expect(byId('payoffResults').hidden).toBe(false)
     expect(byId('payoffEmpty').hidden).toBe(true)
     expect(text('headline')).toBe(
       'Amortizar reduzindo o prazo deixa R$ 11,46 a mais que amortizar reduzindo a parcela',
@@ -188,7 +189,7 @@ describe('Amortizar ou investir UI', () => {
     submit()
     expect(text('payoffError')).toBe('O valor único não pode ser negativo.')
     expect(byId('oneOff').getAttribute('aria-invalid')).toBe('true')
-    expect(byId('payoffResults').style.display).toBe('none')
+    expect(byId('payoffResults').hidden).toBe(true)
   })
 
   it('pede algum dinheiro extra', () => {
@@ -207,7 +208,7 @@ describe('Amortizar ou investir UI', () => {
   it('só com extra mensal, esconde nada e calcula', () => {
     fill({ ...EXAMPLE, oneOff: '', monthly: '20000' })
     submit()
-    expect(byId('payoffResults').style.display).toBe('block')
+    expect(byId('payoffResults').hidden).toBe(false)
     expect(text('context')).toContain('R$ 200,00 por mês')
   })
 
@@ -247,7 +248,7 @@ describe('Amortizar ou investir UI', () => {
     fill(EXAMPLE)
     submit()
     byId('payoffForm').reset()
-    expect(byId('payoffResults').style.display).toBe('none')
+    expect(byId('payoffResults').hidden).toBe(true)
     expect(byId('payoffEmpty').hidden).toBe(false)
     expect(byId('payoffError').hidden).toBe(true)
   })

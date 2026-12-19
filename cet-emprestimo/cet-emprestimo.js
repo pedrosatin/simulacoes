@@ -6,33 +6,12 @@
 const VALOR_MAXIMO = 100000000
 const PRAZO_MAXIMO = 420
 const TAXA_MENSAL_MAXIMA = 0.3 // 30% ao mês: acima disso é erro de digitação
+const TAXA_ANUAL_MAXIMA_PCT = ((1 + TAXA_MENSAL_MAXIMA) ** 12 - 1) * 100
 const IOF_DIARIA_MAXIMA = 0.1 // % ao dia
 const IOF_ADICIONAL_MAXIMO = 5 // %
 
-// Hífen, sinal de menos e travessões: a máscara de moeda os descartaria.
-const SINAL_NEGATIVO = /[-\u2212\u2013\u2014]/
-
-/**
- * Lê uma taxa digitada em pt-BR ("1,99") ou com ponto decimal ("1.99").
- * Devolve NaN para texto vazio, negativo ou que não é um número.
- */
-function lerTaxa(texto) {
-  let limpo = String(texto ?? '').replace(/[%\s]/g, '')
-  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.')
-  return /^\d+(\.\d*)?$|^\.\d+$/.test(limpo) ? Number(limpo) : NaN
-}
-
-/** Valor em reais digitado, preservando o sinal para a validação. */
-function lerValor(texto) {
-  const valor = parseLocaleNumber(texto)
-  return SINAL_NEGATIVO.test(texto) ? -Math.abs(valor) : valor
-}
-
-/** Taxa em % para fração mensal; ao ano, é tratada como efetiva. */
-function taxaMensalInformada(percentual, periodo) {
-  const fracao = percentual / 100
-  return periodo === 'ano' ? taxaMensalDeAnual(fracao) : fracao
-}
+const lerTaxa = parseRate
+const lerValor = parseSignedMoney
 
 /** Entrada da página no formato de simularEmprestimo (js/cet.js). */
 function montarEntrada(valor, proposta, aliquotas) {
@@ -63,7 +42,9 @@ function validarProposta(valor, proposta, sufixo) {
   if (!(taxa >= 0)) {
     return erro('rate', 'Informe a taxa de juros (use 0 se não houver).')
   }
-  if (!(taxaMensalInformada(taxa, periodo) <= TAXA_MENSAL_MAXIMA)) {
+  const taxaMaxima =
+    periodo === 'ano' ? TAXA_ANUAL_MAXIMA_PCT : TAXA_MENSAL_MAXIMA * 100
+  if (taxa > taxaMaxima) {
     return erro(
       'rate',
       'Taxa acima de 30% ao mês. Confira o número e se ela é ao mês ou ao ano.',
@@ -187,11 +168,177 @@ function linhasDaProposta(s) {
   }
 }
 
+function cetWebMCPTools() {
+  const dinheiro = { type: 'number' }
+  const reais = { ...dinheiro, minimum: 0, maximum: VALOR_MAXIMO }
+  const texto = { type: 'string' }
+  const proposta = {
+    ...toolObjectSchema(
+      {
+        parcelas: { type: 'integer', minimum: 1, maximum: PRAZO_MAXIMO },
+        taxa_mensal_pct: {
+          type: 'number',
+          minimum: 0,
+          maximum: TAXA_MENSAL_MAXIMA * 100,
+        },
+        taxa_anual_pct: {
+          type: 'number',
+          minimum: 0,
+          maximum: TAXA_ANUAL_MAXIMA_PCT,
+          description: 'Taxa efetiva ao ano, em percentual.',
+        },
+        tarifas: reais,
+        seguro: reais,
+        tipo_seguro: { type: 'string', enum: ['unico', 'mensal'] },
+        cobranca: { type: 'string', enum: ['financiado', 'descontado'] },
+        iof_contrato: {
+          ...reais,
+          description:
+            'IOF em reais. Se omitido, calcula o IOF automaticamente.',
+        },
+      },
+      ['parcelas'],
+    ),
+    oneOf: [
+      { type: 'object', required: ['taxa_mensal_pct'] },
+      { type: 'object', required: ['taxa_anual_pct'] },
+    ],
+  }
+  const propostaCalculada = toolObjectSchema(
+    {
+      parcela: dinheiro,
+      liberado: dinheiro,
+      principal: dinheiro,
+      iof: dinheiro,
+      tarifas: dinheiro,
+      seguro_total: dinheiro,
+      taxa_mensal_pct: dinheiro,
+      taxa_anual_pct: dinheiro,
+      cet_mensal_pct: dinheiro,
+      cet_anual_pct: dinheiro,
+      total_pago: dinheiro,
+    },
+    [
+      'parcela',
+      'liberado',
+      'principal',
+      'iof',
+      'tarifas',
+      'seguro_total',
+      'taxa_mensal_pct',
+      'taxa_anual_pct',
+      'total_pago',
+    ],
+  )
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_cet_emprestimo',
+      title: 'Calcular e comparar o CET de empréstimos',
+      description:
+        'Simula uma ou duas propostas Price em reais e compara o CET mensal e anual em percentual. O IOF automático usa as alíquotas de pessoa física de 2026.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          valor: { ...reais, exclusiveMinimum: 0 },
+          propostas: {
+            type: 'array',
+            items: proposta,
+            minItems: 1,
+            maxItems: 2,
+          },
+          iof_adicional_pct: {
+            type: 'number',
+            minimum: 0,
+            maximum: IOF_ADICIONAL_MAXIMO,
+          },
+          iof_diario_pct: {
+            type: 'number',
+            minimum: 0,
+            maximum: IOF_DIARIA_MAXIMA,
+          },
+        },
+        ['valor', 'propostas'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          aviso: texto,
+          manchete: texto,
+          nota: texto,
+          mais_barata: { type: 'string', enum: ['A', 'B'] },
+          propostas: { type: 'array', items: propostaCalculada },
+        },
+        [],
+      ),
+      execute({
+        valor,
+        propostas,
+        iof_adicional_pct = IOF_PESSOA_FISICA.adicional * 100,
+        iof_diario_pct = IOF_PESSOA_FISICA.diaria * 100,
+      }) {
+        const dados = {
+          valor,
+          aliquotas: { adicional: iof_adicional_pct, diaria: iof_diario_pct },
+          propostas: propostas.map((p) => ({
+            prazo: p.parcelas,
+            taxa: p.taxa_mensal_pct ?? p.taxa_anual_pct,
+            periodo: p.taxa_anual_pct === undefined ? 'mes' : 'ano',
+            tarifas: p.tarifas ?? 0,
+            seguro: p.seguro ?? 0,
+            tipoSeguro: p.tipo_seguro ?? 'unico',
+            cobranca: p.cobranca ?? 'financiado',
+            modoIOF: p.iof_contrato === undefined ? 'auto' : 'contrato',
+            iof: p.iof_contrato,
+          })),
+        }
+        const erro = validarEntrada(dados)
+        if (erro) return { aviso: erro.mensagem }
+
+        const simulacoes = dados.propostas.map((p) =>
+          simularEmprestimo(montarEntrada(valor, p, dados.aliquotas)),
+        )
+        const [a, b] = simulacoes
+        const resumo = b ? resumirComparacao(a, b) : resumirProposta(a)
+        const comparavel =
+          b && simulacoes.every((s) => Number.isFinite(s.cet.anual))
+        const melhor = comparavel ? compararPropostas(a, b).maisBarata : null
+        return {
+          ...resumo,
+          ...(melhor ? { mais_barata: melhor } : {}),
+          propostas: simulacoes.map((s) => {
+            const item = {
+              parcela: asShown(s.parcela),
+              liberado: asShown(s.liberado),
+              principal: asShown(s.principal),
+              iof: asShown(s.iof),
+              tarifas: asShown(s.tarifas),
+              seguro_total: asShown(s.seguroTotal),
+              taxa_mensal_pct: asShown(s.taxaMensal * 100),
+              taxa_anual_pct: asShown(s.taxaAnual * 100),
+            }
+            if (Number.isFinite(s.cet.mensal)) {
+              item.cet_mensal_pct = asShown(s.cet.mensal * 100)
+            }
+            if (Number.isFinite(s.cet.anual)) {
+              item.cet_anual_pct = asShown(s.cet.anual * 100)
+            }
+            item.total_pago = asShown(s.totalPago)
+            return item
+          }),
+        }
+      },
+    }),
+  ]
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     const byId = (id) => document.getElementById(id)
     const form = byId('cetForm')
     if (!form) return
+    if (typeof registerWebMCPTools === 'function') {
+      registerWebMCPTools(cetWebMCPTools())
+    }
 
     const result = byId('cetResults')
     const empty = byId('cetEmpty')
@@ -205,7 +352,7 @@ if (typeof document !== 'undefined') {
     for (const input of form.querySelectorAll('[data-money]')) {
       input.addEventListener('input', () => {
         // Com sinal negativo o texto fica como está, para a validação ver.
-        if (SINAL_NEGATIVO.test(input.value)) return
+        if (NEGATIVE_SIGN_RE.test(input.value)) return
         applyMoneyMask(input, { symbol: false })
       })
     }
@@ -257,7 +404,7 @@ if (typeof document !== 'undefined') {
     function displayResults(simulacoes) {
       const [a, b] = simulacoes
       const summary = b ? resumirComparacao(a, b) : resumirProposta(a)
-      setText('headline', summary.manchete)
+      setFitText(byId('headline'), summary.manchete)
       setText('headlineNote', summary.nota)
       setText('headA', b ? 'Proposta A' : 'Valor')
       byId('cetTable').classList.toggle('is-comparing', Boolean(b))
@@ -281,16 +428,7 @@ if (typeof document !== 'undefined') {
       result.hidden = false
 
       // Em uma coluna o resultado fica abaixo do botão: rola até ele.
-      const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-      if (singleColumn !== false) {
-        const reduce = window.matchMedia?.(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
-        result.scrollIntoView({
-          behavior: reduce ? 'auto' : 'smooth',
-          block: 'start',
-        })
-      }
+      scrollToResult(result)
     }
 
     compare.addEventListener('change', () => {
@@ -339,6 +477,7 @@ if (typeof document !== 'undefined') {
 // Exportar para testes (apenas se estiver em ambiente Node.js)
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    cetWebMCPTools,
     lerTaxa,
     lerValor,
     montarEntrada,

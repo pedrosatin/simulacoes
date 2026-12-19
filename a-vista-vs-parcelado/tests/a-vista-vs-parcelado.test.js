@@ -3,6 +3,8 @@ const {
   CdiAPI,
   Utils,
   SimulationController,
+  simularParcelamento,
+  validarParcelamento,
   CONFIG,
   state,
   elements,
@@ -330,7 +332,9 @@ describe('FinancialCalculator', () => {
       for (let k = 1; k <= 12; k++) {
         gross += 100 / Math.pow(1 + i, k)
         // 31..151 dias: 22,5%; 182..335 dias: 20%; 365 dias: 17,5%
-        const ir = k <= 5 ? 0.225 : k <= 11 ? 0.2 : 0.175
+        let ir = 0.175
+        if (k <= 5) ir = 0.225
+        else if (k <= 11) ir = 0.2
         net += 100 / (1 + (Math.pow(1 + i, k) - 1) * (1 - ir))
       }
 
@@ -409,6 +413,155 @@ describe('FinancialCalculator', () => {
         100 - valorAplicarHoje(100, i, 3, COM_IR),
         10,
       )
+    })
+  })
+
+  describe('cashback', () => {
+    const annualRate = 10.47
+
+    it('should subtract the instant cashback from the cash cost', () => {
+      const result = FinancialCalculator.calculateCashCost(
+        1000,
+        1200,
+        annualRate,
+        12,
+        { cashbackPercent: 1.5 },
+      )
+
+      expect(result.cashPayment).toBe(1000)
+      expect(result.cashback).toBeCloseTo(15, 10)
+      expect(result.effectiveCost).toBeCloseTo(985, 10)
+    })
+
+    it('should subtract the cashback on the full price from the installment cost', () => {
+      const semCashback = FinancialCalculator.calculateInstallmentCost(
+        1200,
+        1000,
+        annualRate,
+        12,
+        COM_IR,
+      )
+      const comCashback = FinancialCalculator.calculateInstallmentCost(
+        1200,
+        1000,
+        annualRate,
+        12,
+        { ...COM_IR, cashbackPercent: 2 },
+      )
+
+      expect(semCashback.cashback).toBe(0)
+      expect(comCashback.cashback).toBeCloseTo(24, 10)
+      expect(comCashback.effectiveCost).toBeCloseTo(
+        semCashback.effectiveCost - 24,
+        10,
+      )
+      expect(comCashback.effectiveCostGross).toBeCloseTo(
+        semCashback.effectiveCostGross - 24,
+        10,
+      )
+      expect(comCashback.presentValueOfInstallments).toBeCloseTo(
+        semCashback.presentValueOfInstallments,
+        10,
+      )
+      expect(comCashback.netReturn).toBeCloseTo(semCashback.netReturn, 10)
+    })
+
+    it('should grow the cashback net of income tax by the term', () => {
+      const i = FinancialCalculator.annualToMonthlyRate(annualRate)
+      const rendimento = 100 * (Math.pow(1 + i, 12) - 1)
+
+      expect(
+        FinancialCalculator.cashbackGrowth(100, i, 12, COM_IR),
+      ).toBeCloseTo(100 + rendimento * 0.825, 10)
+      expect(
+        FinancialCalculator.cashbackGrowth(100, i, 12, { isento: true }),
+      ).toBeCloseTo(100 + rendimento, 10)
+      expect(FinancialCalculator.cashbackGrowth(100, i, 0, COM_IR)).toBe(100)
+      expect(FinancialCalculator.cashbackGrowth(0, i, 12)).toBe(0)
+    })
+
+    it('should rank 24x without cashback against 12x with cashback', () => {
+      const base = {
+        productValue: 3000,
+        cashValue: 2850,
+        cdiRate: 13.65,
+        cdiPercent: 100,
+        isento: false,
+        noAto: false,
+        ...COM_IR,
+      }
+      const so24 = simularParcelamento({ ...base, installments: 24 })
+      const comAlt = simularParcelamento({
+        ...base,
+        installments: 24,
+        alternative: { installments: 12, cashbackPercent: 5 },
+      })
+
+      expect(so24.alternativeResult).toBeNull()
+      expect(comAlt.alternativeResult.cashback).toBeCloseTo(150, 10)
+      expect(comAlt.alternativeResult.effectiveCost).toBeCloseTo(
+        2838.35 - 150,
+        2,
+      )
+      expect(comAlt.ranking.best.id).toBe('alternative')
+      expect(comAlt.ranking.best.name).toBe('12x com 5% de cashback')
+      expect(comAlt.ranking.second.id).toBe('installment')
+      expect(comAlt.ranking.savings).toBeCloseTo(
+        comAlt.installmentResult.effectiveCost -
+          comAlt.alternativeResult.effectiveCost,
+        10,
+      )
+      expect(comAlt.cashbackHorizon).toBe(24)
+      expect(comAlt.cashbackGrowth.alternative).toBeCloseTo(187.18, 2)
+      expect(comAlt.cashbackGrowth.installment).toBe(0)
+    })
+
+    it('should start the cashback horizon at the longest plan, minus the first installment when paid at purchase', () => {
+      const r = simularParcelamento({
+        productValue: 1200,
+        cashValue: 1100,
+        installments: 6,
+        cdiRate: 13.65,
+        cdiPercent: 100,
+        noAto: true,
+        alternative: { installments: 10, cashbackPercent: 1 },
+        ...COM_IR,
+      })
+      expect(r.cashbackHorizon).toBe(9)
+    })
+
+    it('should reject cashback out of range and an incomplete second plan', () => {
+      const dados = {
+        productValue: 1000,
+        cashValue: 900,
+        installments: 10,
+        cdiPercent: 100,
+      }
+      expect(validarParcelamento({ ...dados, cashbackCash: 31 })).toContain(
+        'cashback entre 0% e 30%',
+      )
+      expect(
+        validarParcelamento({ ...dados, cashbackInstallment: -1 }),
+      ).toContain('cashback entre 0% e 30%')
+      expect(
+        validarParcelamento({
+          ...dados,
+          alternative: { installments: NaN, cashbackPercent: 1 },
+        }),
+      ).toContain('outro parcelamento')
+      expect(
+        validarParcelamento({
+          ...dados,
+          alternative: { installments: 12, cashbackPercent: 40 },
+        }),
+      ).toContain('cashback entre 0% e 30%')
+      expect(
+        validarParcelamento({
+          ...dados,
+          cashbackCash: 1,
+          alternative: { installments: 12, cashbackPercent: 1 },
+        }),
+      ).toBeNull()
     })
   })
 
@@ -779,6 +932,10 @@ describe('SimulationController', () => {
     elements.anticipateCount.value = ''
     elements.anticipateMonth.value = ''
     elements.anticipateOffer.value = ''
+    elements.cashbackCash.value = ''
+    elements.cashbackInstallment.value = ''
+    elements.altInstallments.value = ''
+    elements.altCashback.value = ''
     state.investment = 'cdi'
     state.firstInstallment = '30'
     elements.form.className = ''
@@ -1244,6 +1401,241 @@ describe('SimulationController', () => {
       // hoje (com o percentual sobre a taxa anual, 16,38% e R$ 2.809,34)
       expect(elements.applicationRate.textContent).toContain('16,60% a.a.')
       expect(elements.installmentTotalCost.textContent).toContain('2.807,10')
+    })
+
+    it('should compare 24x without cashback with 12x with instant cashback', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '24'
+      elements.altInstallments.value = '12'
+      elements.altCashback.value = '8'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.recommendationTitle.textContent).toBe(
+        'Melhor opção: 12x com 8% de cashback',
+      )
+      expect(elements.altTotalCost.textContent).toContain('2.598,35')
+      expect(elements.altTotalCost.hidden).toBe(false)
+      expect(elements.altHead.hidden).toBe(false)
+      expect(elements.altHead.textContent).toBe('12x 8% de cashback')
+      expect(elements.installmentHead.textContent).toBe('24x sem cashback')
+      expect(elements.cashHead.textContent).toBe('À vista sem cashback')
+      expect(elements.resultsTable.classList.contains('has-alt')).toBe(true)
+      expect(elements.cashbackRow.hidden).toBe(false)
+      expect(elements.altCashbackValue.textContent).toContain('240,00')
+      expect(elements.cashbackGrowthNote.textContent).toBe(
+        'vale em 24 meses, já sem o IR',
+      )
+      expect(elements.investmentPeriod.textContent).toBe('12 a 24 meses')
+      expect(elements.recommendationText.textContent).toContain(
+        'a diferença para 24x sem cashback é pequena',
+      )
+      expect(elements.savingsValue.textContent).toContain('92,05')
+      expect(elements.installmentCount.textContent).toBe('')
+      expect(elements.savingsLabel.textContent).toBe(
+        'Economia sobre 24x sem cashback:',
+      )
+      expect(elements.altTotalCost.classList.contains('is-loser')).toBe(false)
+      expect(elements.installmentTotalCost.classList.contains('is-loser')).toBe(
+        true,
+      )
+      expect(elements.cashTotalCost.classList.contains('is-loser')).toBe(true)
+      expect(
+        document
+          .querySelector('.recommendation-card')
+          .classList.contains('better-installment'),
+      ).toBe(true)
+    })
+
+    it('should credit the card cashback on both cash and installments', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+      elements.cashbackCash.value = '1,5'
+      elements.cashbackInstallment.value = '1'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.cashTotalCost.textContent).toContain('2.807,25')
+      expect(elements.installmentTotalCost.textContent).toContain('2.808,35')
+      expect(elements.recommendationTitle.textContent).toBe(
+        'Melhor opção: à vista',
+      )
+      expect(elements.cashCashback.textContent).toContain('42,75')
+      expect(elements.installmentCashback.textContent).toContain('30,00')
+      expect(elements.cashbackRow.hidden).toBe(false)
+      expect(elements.cashHead.textContent).toBe('À vista 1,5% de cashback')
+      expect(elements.installmentHead.textContent).toBe(
+        'Parcelado 1% de cashback',
+      )
+      expect(elements.altHead.hidden).toBe(true)
+      expect(elements.resultsTable.classList.contains('has-alt')).toBe(false)
+    })
+
+    it('should keep the table untouched without cashback or a second plan', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.cashbackRow.hidden).toBe(true)
+      expect(elements.cashbackGrowthRow.hidden).toBe(true)
+      expect(elements.altTotalCost.hidden).toBe(true)
+      expect(elements.cashHead.textContent).toBe('À vista ')
+      expect(elements.installmentHead.textContent).toBe('Parcelado ')
+    })
+
+    it('should read a decimal point and reject text in the percent fields', () => {
+      elements.productValue.value = '1.000,00'
+      elements.cashValue.value = '950,00'
+      elements.installments.value = '1'
+      elements.cdiPercent.value = '10.5'
+      elements.cashbackInstallment.value = '1.5'
+      expect(SimulationController.readOptions()).toMatchObject({
+        cdiPercent: 10.5,
+        cashbackInstallment: 1.5,
+      })
+
+      elements.cashbackInstallment.value = 'abc'
+      expect(SimulationController.getValidationError()).toContain(
+        'cashback entre 0% e 30%',
+      )
+    })
+
+    it('should show a tie instead of a winner when the costs match in cents', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      state.firstInstallment = '0'
+      elements.productValue.value = '1.000,00'
+      elements.cashValue.value = '950,00'
+      elements.installments.value = '1'
+      elements.cashbackInstallment.value = '5'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.recommendationTitle.textContent).toBe(
+        'Empate no custo hoje',
+      )
+      expect(elements.recommendationText.textContent).toBe(
+        'À vista e 1x com 5% de cashback têm o mesmo custo hoje. Avalie sua preferência pessoal.',
+      )
+      expect(elements.cashTotalCost.classList.contains('is-loser')).toBe(false)
+      expect(elements.installmentTotalCost.classList.contains('is-loser')).toBe(
+        false,
+      )
+
+      elements.altInstallments.value = '1'
+      elements.altCashback.value = '5'
+      await SimulationController.performSimulation()
+      expect(elements.recommendationText.textContent).toContain(
+        'À vista, 1x com 5% de cashback e 1x com 5% de cashback têm',
+      )
+    })
+
+    it('should not credit the investment for an advantage that is only cashback', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      state.firstInstallment = '0'
+      elements.productValue.value = '1.000,00'
+      elements.cashValue.value = '950,00'
+      elements.installments.value = '1'
+      elements.cashbackInstallment.value = '15'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.recommendationText.textContent).toBe(
+        '1x com 15% de cashback custa R$\u00a0100,00 a menos hoje que à vista.',
+      )
+    })
+
+    it('should hide the previous result when the form becomes invalid', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '1.000,00'
+      elements.cashValue.value = '950,00'
+      elements.installments.value = '1'
+      elements.altInstallments.value = '1'
+      elements.altCashback.value = '15'
+      await SimulationController.performSimulation()
+      expect(elements.results.style.display).toBe('block')
+
+      elements.altInstallments.value = ''
+      expect(SimulationController.validateForm()).toBe(false)
+      expect(elements.results.style.display).toBe('none')
+    })
+
+    it('should compare the plans when the store has a single price', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '3.000,00'
+      elements.installments.value = '24'
+      expect(SimulationController.getValidationError()).toContain(
+        'menor que o valor parcelado',
+      )
+
+      elements.altInstallments.value = '12'
+      expect(SimulationController.getValidationError()).toBeNull()
+      await SimulationController.performSimulation()
+      expect(elements.recommendationTitle.textContent).toBe(
+        'Melhor opção: 24x sem cashback',
+      )
+      expect(elements.recommendationText.textContent).toContain(
+        'a menos hoje que 12x sem cashback',
+      )
+    })
+
+    it('should count the cashback of the plan when anticipating', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+      elements.anticipateCount.value = '6'
+      elements.anticipateOffer.value = '1.400,00'
+      elements.cashbackInstallment.value = '1'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.planCost.textContent).toContain('2.826,79')
+      expect(elements.planNote.textContent).toContain('23,21 abaixo do à vista')
+      expect(elements.anticipationNeeded.textContent).toContain('1.381,55')
+    })
+
+    it('should block a cashback above the limit and a second plan without installments', () => {
+      elements.productValue.value = '3.000,00'
+      elements.cashValue.value = '2.850,00'
+      elements.installments.value = '12'
+
+      elements.cashbackInstallment.value = '45'
+      expect(SimulationController.getValidationError()).toContain(
+        'cashback entre 0% e 30%',
+      )
+
+      elements.cashbackInstallment.value = ''
+      elements.altCashback.value = '2'
+      expect(SimulationController.getValidationError()).toContain(
+        'outro parcelamento',
+      )
+
+      elements.altInstallments.value = '6'
+      expect(SimulationController.getValidationError()).toBeNull()
     })
 
     it('should handle simulation error gracefully', async () => {

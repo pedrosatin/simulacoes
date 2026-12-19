@@ -8,7 +8,7 @@
     <title>FGTS: saque-aniversário ou saque-rescisão</title>
     <meta
       name="description"
-      content="Veja quanto entra de FGTS por mês, quanto o saldo deve ter daqui a alguns anos, quanto você saca por ano no saque-aniversário e o que fica retido numa demissão sem justa causa."
+      content="Veja quanto entra de FGTS por mês, o saldo futuro, quanto sacar no saque-aniversário e o que fica retido na demissão sem justa causa."
     />
     <meta
       name="keywords"
@@ -99,6 +99,7 @@
   </head>
   <body>
     <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="../" class="wordmark">Simulações</a>
@@ -173,7 +174,7 @@
     <!-- nav:end -->
 
 
-    <main class="page">
+    <main id="conteudo" class="page" tabindex="-1">
       <div class="container">
         <header class="page-header">
           <nav class="breadcrumb" aria-label="Trilha">
@@ -190,9 +191,11 @@
             demitido sem justa causa.
           </p>
           <p class="meta">
-            TR <span id="fgtsTr" class="num">Carregando...</span>
-            (<span id="fgtsTrData" class="num"></span>)
-            <span id="fgtsFonte" class="meta__sep"></span>
+            <span class="meta__series">
+              TR <span id="fgtsTr" class="num meta__rate">Carregando...</span>
+              <span id="fgtsTrData" class="num meta__date"></span>
+            </span>
+            <span id="fgtsFonte" class="meta__source meta__source--long"></span>
           </p>
         </header>
 
@@ -764,6 +767,7 @@
     <script src="../js/ui.js"></script>
     <script src="../js/financeiro.js"></script>
     <script src="../js/fgts.js"></script>
+    <script src="../js/webmcp.js"></script>
     <script src="fgts.js"></script>
   </body>
 </html>

@@ -14,7 +14,7 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - **IRPF: Completa ou Simplificada** (`irpf/`): compares the two models of the 2027 annual income tax return (calendar year 2026), with the annual reduction of Lei 15.270/2025, recommends the cheaper one, and shows the refund or the tax still due after the tax withheld at source.
 - **Regra de Três** (`regra-de-tres/`): a simple/compound rule-of-three (cross-multiplication) calculator for proportions and percentages.
 - **Juros Compostos** (`juros-compostos/`): projects compound interest and investment growth over time, with optional monthly contributions.
-- **À Vista vs Parcelado** (`a-vista-vs-parcelado/`): compares paying in cash versus in installments, assuming the money stays invested at a percentage of the CDI and pays each installment on its due date, net of the regressive income tax. Also checks whether an early-payment discount on the last installments is worth it.
+- **À Vista vs Parcelado** (`a-vista-vs-parcelado/`): compares paying in cash versus in installments, assuming the money stays invested at a percentage of the CDI and pays each installment on its due date, net of the regressive income tax. Accepts instant card cashback on each option and a second installment plan (24x without cashback versus 12x with it, for example). Also checks whether an early-payment discount on the last installments is worth it.
 - **Renda Fixa Líquida** (`renda-fixa/`): compares, for the same amount and term, what a CDI-linked CDB, a fixed-rate CDB, an IPCA+ CDB, LCI/LCA, Tesouro Selic and the savings account (poupança) pay after IOF, regressive income tax and B3 custody, and shows which CDB rate matches a tax-exempt LCI.
 - **Financiamento SAC × Price** (`financiamento/`): compares the two amortization systems for a home or car loan, with first and last installment, total interest, an approximate total effective cost (CET), and the amortization table. Annual rates can be entered as effective or nominal, and an optional assumed monthly TR indexes the balance.
 - **Amortizar ou Investir** (`amortizar-ou-investir/`): for a loan already running (SAC or Price, optional TR), compares three uses of extra money (a one-off amount such as the 13th salary, PLR or FGTS, a monthly amount, or both): prepaying to shorten the term, prepaying to lower the installment, or investing at a percentage of the CDI net of regressive income tax. All three paths spend the same cash each month until the original end of the loan, so the comparison is the net investment balance at that date, alongside interest saved and the new term and installment.
@@ -33,6 +33,33 @@ Live site: https://pedrosatin.github.io/simulacoes/
 
 Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator; component behavior that needs JavaScript (the stepper) lives in `js/ui.js`; financial math (regressive income tax and IOF, monthly rates, poupança yield, calendar terms, present value net of tax, implied rate, SAC and Price tables with optional extra prepayments, total effective cost) and the Banco Central series lookups (latest rate and monthly history) live in `js/financeiro.js`; the debt payoff simulation lives in `js/dividas.js`; the prepay-or-invest comparison lives in `js/amortizar.js`. The FGTS rules (deposit rates, birthday-withdrawal bands, balance projection) live in `js/fgts.js`. The unemployment insurance rules and the yearly benefit table live in `js/seguro-desemprego.js`. The annual income tax tables, the annual reduction and the deduction limits live in `js/irpf.js`. The personal-credit IOF and the loan total effective cost live in `js/cet.js`. The Simples Nacional annexes, the MEI limits, the PLR table and the CLT versus PJ comparison live in `js/clt-pj.js`. Design tokens (light and dark themes, type, spacing, motion) live in `assets/tokens.css`, and `assets/global.css` holds the shared components and reads only the semantic tokens. The header shared across the home and the calculators is generated from a single source by `scripts/build-nav.js`. Reading a Portuguese sentence into form values ("6 mil", "R$ 6.000,00", "seis mil e quinhentos", "2 filhos", "sem filhos") lives in `js/frase.js`: it is rule-based, with no language model and no network, and each page lists its own keywords. It also reports where each value came from in the sentence, leaves out yearly values, and keeps out a benefit the person receives (a field marked `pago`) when the clause has a "tenho" or "recebo" and no "pago" or "descontado". The optional in-browser language model lives in `js/frase-ia.js`: it picks Gemini Nano (Prompt API) or WebLLM (`@mlc-ai/web-llm` loaded from jsDelivr only after the person accepts the download, model cached by the browser), takes each page's instructions, examples and JSON schema, and returns the parsed object with a timeout; the sentence never leaves the device.
 
+## Tools for AI agents (WebMCP)
+
+The calculator pages listed below register their calculations as [WebMCP](https://webmachinelearning.github.io/webmcp/) tools (`document.modelContext.registerTool`), so an AI agent running in the browser can call them and get structured JSON back instead of reading the screen:
+
+- `calcular_salario_liquido`: gross salary (plus dependents and optional payroll deductions) to net salary, with INSS and IRRF broken down.
+- `calcular_salario_bruto_necessario`: the reverse, the lowest gross salary that reaches a desired net.
+- `calcular_ferias`: gross and net vacation pay, the constitutional one-third bonus, sold days, INSS and IRRF, and the optional 13th salary advance.
+- `calcular_decimo_terceiro`: proportional 13th salary, both installments, INSS and IRRF, with months worked or a 2026 admission date.
+- `calcular_rescisao_trabalhista`: gross termination pay, with notice, vacation pay, proportional 13th salary, and the FGTS penalty. Dates use `YYYY-MM-DD`.
+- `calcular_seguro_desemprego`: unemployment insurance eligibility, installment count and value, using the last three salaries or their average.
+- `calcular_fgts`: monthly deposit and projection by withdrawal type, with the TR rate used and its reference date when available.
+- `calcular_clt_ou_pj`: annual comparison of CLT, PJ under Simples Nacional, and MEI, with the PJ break-even revenue.
+- `calcular_irpf`: comparison of the full and simplified 2027 income tax returns (2026 income), with the tax due and the amount to pay or receive.
+- `calcular_cet_emprestimo`: upfront costs, installments, and the monthly and annual CET for one loan offer or a comparison of two offers.
+- `calcular_quitacao_dividas`: compares avalanche and snowball repayment for up to ten debts on the same monthly budget.
+- `calcular_alcool_ou_gasolina`: compares ethanol and gasoline by the car’s fuel economy or the 70% price reference.
+- `calcular_financiamento`: SAC and Price installments, CET, and a monthly or annual amortization summary.
+- `calcular_amortizar_ou_investir`: net wealth from reducing the term, reducing the installment, or investing the extra amount.
+- `calcular_juros_compostos`: final balance, contributions, interest, and yearly balances in reais, with monthly contributions and a monthly or annual rate.
+- `calcular_regra_de_tres_simples`: finds X in the proportion A/B = C/X.
+- `calcular_regra_de_tres_composta`: finds X from a known value and two or more quantities that vary directly or inversely with X. This calculation is available through WebMCP.
+- `calcular_renda_fixa`: net returns for six fixed-income products after tax and custody fees, with the CDI, Selic, TR, and projected IPCA rates used.
+- `calcular_a_vista_ou_parcelado`: compares paying upfront with the present cost of paying in installments, with optional card cashback, a second installment plan and early payment of the last installments.
+- `calcular_correcao_inflacao`: corrects an amount or measures a real pay or rent adjustment using IPCA, INPC, IGP-M, or a supplied cumulative rate.
+
+Tools reuse the calculations from their forms where applicable. They are marked read-only and keep form and tool inputs local. The FGTS, financing, and amortization tools look up TR if the caller omits that rate. The amortization tool also looks up CDI when omitted. Fixed income and installment tools use the page’s reference rates when a lookup fails and report which rates came from that fallback. The inflation tool requires an available monthly history or a supplied cumulative rate. Its public request uses the series identifier and a fixed date range from July 1994 through today. Other Banco Central requests send only the series identifier. Registration lives in `js/webmcp.js`, and in browsers without WebMCP it does nothing. As of December 2026, Chrome exposes the API only behind `chrome://flags/#enable-webmcp-testing` or on origins registered in the origin trial; the Chrome DevTools can list and run the tools.
+
 ## Running locally
 
 ```bash
@@ -45,7 +72,7 @@ Then serve the repo root with any static file server (for example `npx serve .`)
 
 ```bash
 npm test              # run the Jest test suite (America/Sao_Paulo unless TZ is set)
-npm run test:tz       # run the suite in America/Sao_Paulo and in UTC (used in CI)
+npm run test:tz       # full suite in America/Sao_Paulo, date-sensitive tests in UTC (CI)
 npm run lint           # lint with oxlint
 npm run lint:fix       # lint and auto-fix
 npm run format          # format JS/CSS with oxfmt
@@ -57,6 +84,8 @@ npm run check:nav       # verify the nav is in sync (used in CI)
 ## Deployment
 
 Pushes to `master` trigger a GitHub Actions workflow (`.github/workflows/deploy.yml`) that runs tests, lint, and format checks, then publishes the site to GitHub Pages. Only the production files (HTML, CSS, JS, and static assets) are copied into the published directory; test files, configs, and dev-only artifacts are excluded.
+
+GitHub Pages only serves `master`, so pull requests get a preview link instead: `.github/workflows/preview.yml` comments on each PR opened from a branch of this repository with a [raw.githack](https://raw.githack.com/) link to the homepage and to every calculator folder the PR changes, pinned to the latest commit, and updates that comment on each push. A PR that only changes shared files such as `js/` or `assets/` gets the homepage link alone. Fork PRs get no comment, because their token cannot write. The preview serves the repository files as committed, so it does not catch a new file missing from the deploy copy list.
 
 ## Author
 

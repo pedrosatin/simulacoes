@@ -10,6 +10,10 @@ if (typeof document !== 'undefined') {
   <div id="results"></div>
   <div class="recommendation-card"></div>
   <input id="cdiPercent" value="100">
+  <input id="cashbackCash">
+  <input id="cashbackInstallment">
+  <input id="altInstallments">
+  <input id="altCashback">
   <input id="anticipateCount">
   <input id="anticipateMonth">
   <input id="anticipateOffer">
@@ -27,7 +31,24 @@ if (typeof document !== 'undefined') {
   <span id="savingsValue"></span>
   <span id="savingsPercent"></span>
   <span id="installmentGrossCost"></span>
-  <table><tbody><tr id="grossCostRow"></tr></tbody></table>
+  <table id="resultsTable"><tbody><tr id="grossCostRow"></tr></tbody></table>
+  <span id="cashHead"></span>
+  <span id="installmentHead"></span>
+  <span id="altHead" hidden></span>
+  <span id="altInstallmentValue" hidden></span>
+  <span id="altInstallmentTotal" hidden></span>
+  <span id="altNetReturn" hidden></span>
+  <span id="altGrossCost" hidden></span>
+  <span id="altTotalCost" hidden></span>
+  <span id="cashbackRow" hidden></span>
+  <span id="cashbackGrowthRow" hidden></span>
+  <span id="cashbackGrowthNote"></span>
+  <span id="cashCashback"></span>
+  <span id="installmentCashback"></span>
+  <span id="altCashbackValue" hidden></span>
+  <span id="cashCashbackGrowth"></span>
+  <span id="installmentCashbackGrowth"></span>
+  <span id="altCashbackGrowth" hidden></span>
   <span id="netReturn"></span>
   <span id="irPaid"></span>
   <span id="costNote"></span>
@@ -51,16 +72,7 @@ if (typeof document !== 'undefined') {
 // js/utils.js e carregado via <script> nas paginas, entao suas funcoes sao
 // globais no browser. Replicamos isso no Jest.
 const utils = require('./js/utils.js')
-global.formatCurrency = utils.formatCurrency
-global.formatNumber = utils.formatNumber
-global.formatPercent = utils.formatPercent
-global.pluralize = utils.pluralize
-global.setFitText = utils.setFitText
-global.parseLocaleNumber = utils.parseLocaleNumber
-global.applyMoneyMask = utils.applyMoneyMask
-global.parseISODateLocal = utils.parseISODateLocal
-global.formatDateISOLocal = utils.formatDateISOLocal
-global.diffInCalendarDays = utils.diffInCalendarDays
+Object.assign(global, utils)
 
 // js/financeiro.js tambem e carregado via <script> e fica global no browser.
 const financeiro = require('./js/financeiro.js')
@@ -88,3 +100,4 @@ Object.assign(global, require('./js/clt-pj.js'))
 Object.assign(global, require('./js/amortizar.js'))
 // js/cet.js (custo efetivo total de empréstimo) tambem vem via <script>.
 Object.assign(global, require('./js/cet.js'))
+Object.assign(global, require('./js/ui.js'))

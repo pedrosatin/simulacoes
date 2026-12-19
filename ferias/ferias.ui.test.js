@@ -45,6 +45,7 @@ describe('Férias UI', () => {
       '../js/utils.js',
       '../js/ui.js',
       '../js/folha.js',
+      '../js/webmcp.js',
       'ferias.js',
     ])
   })

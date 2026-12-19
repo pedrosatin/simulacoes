@@ -117,6 +117,7 @@
   </head>
   <body>
     <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="../" class="wordmark">Simulações</a>
@@ -190,7 +191,7 @@
     </header>
     <!-- nav:end -->
 
-    <main class="page">
+    <main id="conteudo" class="page" tabindex="-1">
       <div class="container">
         <header class="page-header">
           <nav class="breadcrumb" aria-label="Trilha">
@@ -722,6 +723,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/seguro-desemprego.js"></script>
+    <script src="../js/webmcp.js"></script>
     <script src="seguro-desemprego.js"></script>
   </body>
 </html>

@@ -111,6 +111,7 @@ describe('FGTS UI', () => {
       '../js/ui.js',
       '../js/financeiro.js',
       '../js/fgts.js',
+      '../js/webmcp.js',
       'fgts.js',
     ])
   })

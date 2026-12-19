@@ -6,6 +6,7 @@ const CONFIG = {
   // Rentabilidade padrão de cada tipo de aplicação, em % do CDI
   DEFAULT_CDI_PERCENT: { cdi: 100, isento: 90 },
   MAX_CDI_PERCENT: 200,
+  MAX_CASHBACK_PERCENT: 30,
 }
 
 // Opções escolhidas nos botões .choice do formulário
@@ -23,6 +24,10 @@ const elements = {
   cashValue: byId('cashValue'),
   installments: byId('installments'),
   cdiPercent: byId('cdiPercent'),
+  cashbackCash: byId('cashbackCash'),
+  cashbackInstallment: byId('cashbackInstallment'),
+  altInstallments: byId('altInstallments'),
+  altCashback: byId('altCashback'),
   anticipation: byId('anticipation'),
   anticipateCount: byId('anticipateCount'),
   anticipateMonth: byId('anticipateMonth'),
@@ -32,6 +37,10 @@ const elements = {
   cdiRate: byId('cdiRate'),
   cdiDate: byId('cdiDate'),
   // Resultados
+  resultsTable: byId('resultsTable'),
+  cashHead: byId('cashHead'),
+  installmentHead: byId('installmentHead'),
+  altHead: byId('altHead'),
   cashPayment: byId('cashPayment'),
   cashTotalCost: byId('cashTotalCost'),
   installmentValue: byId('installmentValue'),
@@ -39,6 +48,20 @@ const elements = {
   installmentTotal: byId('installmentTotal'),
   installmentTotalCost: byId('installmentTotalCost'),
   installmentGrossCost: byId('installmentGrossCost'),
+  altInstallmentValue: byId('altInstallmentValue'),
+  altInstallmentTotal: byId('altInstallmentTotal'),
+  altNetReturn: byId('altNetReturn'),
+  altGrossCost: byId('altGrossCost'),
+  altTotalCost: byId('altTotalCost'),
+  cashbackRow: byId('cashbackRow'),
+  cashbackGrowthRow: byId('cashbackGrowthRow'),
+  cashbackGrowthNote: byId('cashbackGrowthNote'),
+  cashCashback: byId('cashCashback'),
+  installmentCashback: byId('installmentCashback'),
+  altCashbackValue: byId('altCashbackValue'),
+  cashCashbackGrowth: byId('cashCashbackGrowth'),
+  installmentCashbackGrowth: byId('installmentCashbackGrowth'),
+  altCashbackGrowth: byId('altCashbackGrowth'),
   grossCostRow: byId('grossCostRow'),
   netReturn: byId('netReturn'),
   irPaid: byId('irPaid'),
@@ -104,29 +127,10 @@ const Utils = {
     return formatPercent(value, decimals)
   },
 
-  // Formatar data
-  formatDate(dateString) {
-    if (!dateString) return 'Data não disponível'
-
-    // A API do Banco Central retorna no formato dd/mm/aaaa
-    if (dateString.includes('/')) {
-      const [day, month, year] = dateString.split('/')
-      const date = new Date(year, month - 1, day) // month é 0-indexed no JS
-
-      if (isNaN(date.getTime())) {
-        return 'Data inválida'
-      }
-
-      return date.toLocaleDateString('pt-BR')
-    }
-
-    // Fallback para formato ISO
-    const date = new Date(dateString)
-    if (isNaN(date.getTime())) {
-      return 'Data inválida'
-    }
-
-    return date.toLocaleDateString('pt-BR')
+  describeCashback(percent) {
+    if (!(percent > 0)) return 'sem cashback'
+    const value = percent.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+    return `${value}% de cashback`
   },
 
   // Validar número positivo
@@ -185,11 +189,36 @@ const FinancialCalculator = {
     return (Math.pow(1 + monthly, 12) - 1) * 100
   },
 
+  cashbackValue(paid, percent = 0) {
+    return paid * (percent / 100)
+  },
+
+  cashbackGrowth(
+    cashback,
+    monthlyRate,
+    months,
+    { isento = false, dataAplicacao } = {},
+  ) {
+    if (cashback === 0) return 0
+    return (
+      cashback /
+      valorAplicarHoje(1, monthlyRate, months, { isento, dataAplicacao })
+    )
+  },
+
   // Custo do pagamento à vista: o valor pago hoje
-  calculateCashCost(cashValue, productValue, annualRate, _installments) {
+  calculateCashCost(
+    cashValue,
+    productValue,
+    annualRate,
+    _installments,
+    { cashbackPercent = 0 } = {},
+  ) {
+    const cashback = this.cashbackValue(cashValue, cashbackPercent)
     return {
       cashPayment: cashValue,
-      effectiveCost: cashValue,
+      cashback,
+      effectiveCost: cashValue - cashback,
       monthlyRate: this.annualToMonthlyRate(annualRate),
     }
   },
@@ -204,7 +233,7 @@ const FinancialCalculator = {
     cashValue,
     annualRate,
     installments,
-    { isento = false, noAto = false, dataAplicacao } = {},
+    { isento = false, noAto = false, cashbackPercent = 0, dataAplicacao } = {},
   ) {
     const installmentValue = productValue / installments
     const monthlyRate = this.annualToMonthlyRate(annualRate)
@@ -217,11 +246,14 @@ const FinancialCalculator = {
       isento: true,
     })
 
+    const cashback = this.cashbackValue(productValue, cashbackPercent)
+
     return {
       installmentValue,
       totalCost: productValue,
-      effectiveCost: net.aplicar,
-      effectiveCostGross,
+      cashback,
+      effectiveCost: net.aplicar - cashback,
+      effectiveCostGross: effectiveCostGross - cashback,
       presentValueOfInstallments: net.aplicar,
       netReturn: net.rendimentoLiquido,
       incomeTax: net.ir,
@@ -247,6 +279,7 @@ const FinancialCalculator = {
     offer,
     isento = false,
     noAto = false,
+    cashbackPercent = 0,
     dataAplicacao,
   }) {
     const monthlyRate = this.annualToMonthlyRate(annualRate)
@@ -269,8 +302,9 @@ const FinancialCalculator = {
     const offerToday = valorAplicarHoje(offer, monthlyRate, month, opts)
     const keptToday = valorPresenteLiquido(kept, monthlyRate, opts)
 
-    const keepCost = keptToday + anticipatedToday
-    const planCost = keptToday + offerToday
+    const cashback = this.cashbackValue(productValue, cashbackPercent)
+    const keepCost = keptToday + anticipatedToday - cashback
+    const planCost = keptToday + offerToday - cashback
 
     // Ponto de equilíbrio: a oferta no mês `month` que custa hoje o mesmo
     // que manter as parcelas. 1 ÷ valorAplicarHoje(1, ...) é o fator
@@ -327,6 +361,47 @@ const FinancialCalculator = {
     }
   },
 
+  rankOptions(options) {
+    const ranked = options.toSorted((a, b) => a.cost - b.cost)
+    const [best, second] = ranked
+    const winners = ranked.filter(
+      (option) => Math.round(option.cost * 100) === Math.round(best.cost * 100),
+    )
+    const isTie = winners.length > 1
+    const savings = isTie ? 0 : second.cost - best.cost
+    return {
+      best,
+      second,
+      winners,
+      isTie,
+      savings,
+      savingsPercent: (savings / best.cost) * 100,
+    }
+  },
+
+  generateRankingText({
+    best,
+    second,
+    winners,
+    isTie,
+    savings,
+    savingsPercent,
+  }) {
+    const value = Utils.formatCurrency(savings)
+    const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+    if (isTie) {
+      const names = new Intl.ListFormat('pt-BR').format(
+        winners.map((option) => option.name),
+      )
+      return `${capitalize(names)} têm o mesmo custo hoje. Avalie sua preferência pessoal.`
+    }
+    const name = capitalize(best.name)
+    if (savingsPercent <= 5) {
+      return `${name} tem o menor custo hoje, mas a diferença para ${second.name} é pequena (${value}). Avalie sua preferência pessoal.`
+    }
+    return `${name} custa ${value} a menos hoje que ${second.name}.`
+  },
+
   // Gerar texto de recomendação
   generateRecommendation(isCashBetter, savings, savingsPercent, installments) {
     const value = Utils.formatCurrency(savings)
@@ -350,13 +425,239 @@ const FinancialCalculator = {
   },
 }
 
+function validarParcelamento({
+  productValue,
+  cashValue,
+  installments,
+  noAto,
+  cdiPercent,
+  anticipation,
+  cashbackCash = 0,
+  cashbackInstallment = 0,
+  alternative = null,
+}) {
+  const cashbackInvalido = (pct) =>
+    !(pct >= 0) || pct > CONFIG.MAX_CASHBACK_PERCENT
+  const mensagemCashback = `Informe o cashback entre 0% e ${CONFIG.MAX_CASHBACK_PERCENT}%.`
+  const validacao = validarRegras([
+    [
+      !Utils.isValidPositiveNumber(productValue),
+      'productValue',
+      'Por favor, insira um valor válido para o produto.',
+    ],
+    [
+      !Utils.isValidPositiveNumber(cashValue),
+      'cashValue',
+      'Por favor, insira um valor válido para pagamento à vista.',
+    ],
+    [
+      !installments ||
+        installments < 1 ||
+        installments > CONFIG.MAX_INSTALLMENTS,
+      'installments',
+      `Por favor, insira um número válido de parcelas (1-${CONFIG.MAX_INSTALLMENTS}).`,
+    ],
+    [
+      cashValue > productValue,
+      'cashValue',
+      'O valor à vista não pode ser maior que o valor do produto.',
+    ],
+    [
+      cashValue === productValue &&
+        !alternative &&
+        !cashbackCash &&
+        !cashbackInstallment,
+      'cashValue',
+      'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.',
+    ],
+    [
+      !(cdiPercent > 0) || cdiPercent > CONFIG.MAX_CDI_PERCENT,
+      'cdiPercent',
+      `Informe a rentabilidade da aplicação entre 1% e ${CONFIG.MAX_CDI_PERCENT}% do CDI.`,
+    ],
+    [cashbackInvalido(cashbackCash), 'cashbackCash', mensagemCashback],
+    [
+      cashbackInvalido(cashbackInstallment),
+      'cashbackInstallment',
+      mensagemCashback,
+    ],
+    [
+      alternative &&
+        !(
+          alternative.installments >= 1 &&
+          alternative.installments <= CONFIG.MAX_INSTALLMENTS
+        ),
+      'altInstallments',
+      `Informe de 1 a ${CONFIG.MAX_INSTALLMENTS} parcelas para o outro parcelamento.`,
+    ],
+    [
+      alternative && cashbackInvalido(alternative.cashbackPercent),
+      'altCashback',
+      mensagemCashback,
+    ],
+  ])
+  if (!validacao.ok) return validacao.mensagem
+  return anticipation
+    ? validarAntecipacao(anticipation, installments, noAto)
+    : null
+}
+
+function validarAntecipacao({ count, month, offer }, installments, noAto) {
+  if (!count || count < 1 || count > installments) {
+    return `Para antecipar, informe de 1 a ${installments} parcelas.`
+  }
+  // As parcelas vencem nos meses 1..n (ou 0..n−1 no ato), e as antecipadas são as últimas.
+  const firstMonth = installments - count + (noAto ? 0 : 1)
+  if (month >= firstMonth) {
+    return 'Só dá para antecipar parcelas que vencem depois do mês da antecipação.'
+  }
+  if (!Utils.isValidPositiveNumber(offer)) {
+    return 'Informe o valor com desconto que o app ofereceu para antecipar.'
+  }
+  return null
+}
+
+function simularParcelamento({
+  productValue,
+  cashValue,
+  installments,
+  cdiRate,
+  cdiPercent,
+  isento,
+  noAto,
+  anticipation,
+  dataAplicacao,
+  cashbackCash = 0,
+  cashbackInstallment = 0,
+  alternative = null,
+}) {
+  const annualRate = FinancialCalculator.applicationAnnualRate(
+    cdiRate,
+    cdiPercent,
+  )
+
+  // Calcular cenários
+  const cashResult = FinancialCalculator.calculateCashCost(
+    cashValue,
+    productValue,
+    annualRate,
+    installments,
+    { cashbackPercent: cashbackCash },
+  )
+
+  const installmentResult = FinancialCalculator.calculateInstallmentCost(
+    productValue,
+    cashValue,
+    annualRate,
+    installments,
+    { isento, noAto, cashbackPercent: cashbackInstallment, dataAplicacao },
+  )
+
+  const alternativeResult = alternative
+    ? FinancialCalculator.calculateInstallmentCost(
+        productValue,
+        cashValue,
+        annualRate,
+        alternative.installments,
+        {
+          isento,
+          noAto,
+          cashbackPercent: alternative.cashbackPercent,
+          dataAplicacao,
+        },
+      )
+    : null
+
+  // Comparar opções
+  const comparison = FinancialCalculator.compareOptions(
+    cashResult,
+    installmentResult,
+    productValue,
+    installments,
+  )
+
+  const anticipationResult = anticipation
+    ? FinancialCalculator.calculateAnticipation({
+        productValue,
+        installments,
+        annualRate,
+        ...anticipation,
+        isento,
+        noAto,
+        cashbackPercent: cashbackInstallment,
+        dataAplicacao,
+      })
+    : null
+
+  const options = [
+    { id: 'cash', name: 'à vista', cost: cashResult.effectiveCost },
+    opcaoParcelada(
+      'installment',
+      installments,
+      cashbackInstallment,
+      installmentResult,
+    ),
+  ]
+  const pair = FinancialCalculator.rankOptions(options)
+  if (pair.isTie || cashbackCash > 0 || cashbackInstallment > 0) {
+    comparison.recommendation = FinancialCalculator.generateRankingText(pair)
+  }
+  if (alternativeResult) {
+    options.push(
+      opcaoParcelada(
+        'alternative',
+        alternative.installments,
+        alternative.cashbackPercent,
+        alternativeResult,
+      ),
+    )
+  }
+
+  const longestPlan = Math.max(installments, alternative?.installments ?? 0)
+  const cashbackHorizon = noAto ? longestPlan - 1 : longestPlan
+  const growth = (result) =>
+    FinancialCalculator.cashbackGrowth(
+      result?.cashback ?? 0,
+      cashResult.monthlyRate,
+      cashbackHorizon,
+      { isento, dataAplicacao },
+    )
+
+  return {
+    cashResult,
+    installmentResult,
+    alternativeResult,
+    comparison,
+    isPairTied: pair.isTie,
+    ranking: FinancialCalculator.rankOptions(options),
+    anticipationResult,
+    annualRate,
+    cashbackHorizon,
+    cashbackGrowth: {
+      cash: growth(cashResult),
+      installment: growth(installmentResult),
+      alternative: growth(alternativeResult),
+    },
+  }
+}
+
+function opcaoParcelada(id, installments, cashbackPercent, result) {
+  const cashback = Utils.describeCashback(cashbackPercent)
+  const name = `${installments}x ${cashbackPercent > 0 ? 'com ' : ''}${cashback}`
+  return { id, name, cost: result.effectiveCost }
+}
+
+const buscarCDIParcelamento = compartilharConsulta(() =>
+  fetchSerieBCB(SERIES_BCB.CDI, { fallback: CONFIG.FALLBACK_CDI_RATE }),
+)
+const AVISO_TAXA_ANTECIPACAO =
+  'A taxa mensal equivalente está fora do intervalo calculado.'
+
 // CDI do Banco Central, com o fallback e o cache de js/financeiro.js
 const CdiAPI = {
   // CDI anual em %: { rate, date } ou { rate, date, fallback: true }
   async getCdiRate() {
-    const { valor, data, fallback } = await fetchSerieBCB(SERIES_BCB.CDI, {
-      fallback: CONFIG.FALLBACK_CDI_RATE,
-    })
+    const { valor, data, fallback } = await buscarCDIParcelamento()
     return { rate: valor, date: data, ...(fallback && { fallback: true }) }
   },
 
@@ -439,12 +740,9 @@ const SimulationController = {
     }
 
     // Com um resultado na tela, refaz a conta com a nova opção
-    if (
-      elements.results.style.display === 'block' &&
-      !this.getValidationError()
-    ) {
-      this.performSimulation({ scroll: false })
-    }
+    if (elements.results.style.display !== 'block') return
+    if (this.getValidationError()) this.hideResults()
+    else this.performSimulation({ scroll: false })
   },
 
   // Configurar validação do formulário
@@ -481,7 +779,12 @@ const SimulationController = {
       })
 
     // Campos inteiros: só dígitos, até o máximo de parcelas
-    ;[elements.installments, elements.anticipateCount, elements.anticipateMonth]
+    ;[
+      elements.installments,
+      elements.altInstallments,
+      elements.anticipateCount,
+      elements.anticipateMonth,
+    ]
       .filter(Boolean)
       .forEach((input) => {
         input.addEventListener('input', (e) => {
@@ -551,18 +854,22 @@ const SimulationController = {
     const message = this.getValidationError()
     if (message) {
       Utils.showError(message)
+      this.hideResults()
       return false
     }
     return true
   },
 
-  // Opções lidas do formulário: aplicação, primeira parcela e antecipação.
-  // anticipation fica null quando os campos dela estão vazios.
+  hideResults() {
+    elements.results.style.display = 'none'
+    if (elements.resultsEmpty) elements.resultsEmpty.hidden = false
+  },
+
   readOptions() {
     const isento = state.investment === 'isento'
     const noAto = state.firstInstallment === '0'
     const cdiPercent = elements.cdiPercent
-      ? parseLocaleNumber(elements.cdiPercent.value)
+      ? parseSignedRate(elements.cdiPercent.value)
       : CONFIG.DEFAULT_CDI_PERCENT[state.investment]
 
     const countText = elements.anticipateCount?.value ?? ''
@@ -576,7 +883,23 @@ const SimulationController = {
             offer: Utils.parseCurrencyInput(offerText),
           }
 
-    return { isento, noAto, cdiPercent, anticipation }
+    const percentOf = (input) => parseSignedRate(input?.value, 0)
+    const altText = elements.altInstallments?.value ?? ''
+    const altCashback = percentOf(elements.altCashback)
+    const alternative =
+      altText === '' && altCashback === 0
+        ? null
+        : { installments: parseInt(altText), cashbackPercent: altCashback }
+
+    return {
+      isento,
+      noAto,
+      cdiPercent,
+      anticipation,
+      cashbackCash: percentOf(elements.cashbackCash),
+      cashbackInstallment: percentOf(elements.cashbackInstallment),
+      alternative,
+    }
   },
 
   // Mensagem do primeiro problema do formulário, ou null se estiver válido
@@ -585,55 +908,12 @@ const SimulationController = {
     const cashValue = Utils.getNumericValue(elements.cashValue)
     const installments = parseInt(elements.installments.value)
 
-    if (!Utils.isValidPositiveNumber(productValue)) {
-      return 'Por favor, insira um valor válido para o produto.'
-    }
-
-    if (!Utils.isValidPositiveNumber(cashValue)) {
-      return 'Por favor, insira um valor válido para pagamento à vista.'
-    }
-
-    if (
-      !installments ||
-      installments < 1 ||
-      installments > CONFIG.MAX_INSTALLMENTS
-    ) {
-      return `Por favor, insira um número válido de parcelas (1-${CONFIG.MAX_INSTALLMENTS}).`
-    }
-
-    // Valor à vista não pode ser maior que o produto
-    if (cashValue > productValue) {
-      return 'O valor à vista não pode ser maior que o valor do produto.'
-    }
-
-    // Sem diferença entre à vista e parcelado não há o que investir
-    if (cashValue === productValue) {
-      return 'Para a simulação funcionar, o valor à vista deve ser menor que o valor parcelado.'
-    }
-
-    const { noAto, cdiPercent, anticipation } = this.readOptions()
-
-    if (!(cdiPercent > 0) || cdiPercent > CONFIG.MAX_CDI_PERCENT) {
-      return `Informe a rentabilidade da aplicação entre 1% e ${CONFIG.MAX_CDI_PERCENT}% do CDI.`
-    }
-
-    if (anticipation) {
-      const { count, month, offer } = anticipation
-      if (!count || count < 1 || count > installments) {
-        return `Para antecipar, informe de 1 a ${installments} parcelas.`
-      }
-      // Mês da primeira parcela antecipada: as parcelas vencem nos meses
-      // 1..n (ou 0..n−1 no ato), e as antecipadas são as últimas.
-      const firstMonth = installments - count + (noAto ? 0 : 1)
-      if (month >= firstMonth) {
-        return 'Só dá para antecipar parcelas que vencem depois do mês da antecipação.'
-      }
-      if (!Utils.isValidPositiveNumber(offer)) {
-        return 'Informe o valor com desconto que o app ofereceu para antecipar.'
-      }
-    }
-
-    return null
+    return validarParcelamento({
+      productValue,
+      cashValue,
+      installments,
+      ...this.readOptions(),
+    })
   },
 
   // Realizar simulação
@@ -653,52 +933,23 @@ const SimulationController = {
 
       // CDI atual e taxa da aplicação
       const { rate: cdiRate } = await CdiAPI.getCdiRate()
-      const annualRate = FinancialCalculator.applicationAnnualRate(
+      const simulation = simularParcelamento({
+        productValue,
+        cashValue,
+        installments,
         cdiRate,
-        options.cdiPercent,
-      )
-
-      // Calcular cenários
-      const cashResult = FinancialCalculator.calculateCashCost(
-        cashValue,
-        productValue,
-        annualRate,
-        installments,
-      )
-
-      const installmentResult = FinancialCalculator.calculateInstallmentCost(
-        productValue,
-        cashValue,
-        annualRate,
-        installments,
-        { ...options, dataAplicacao },
-      )
-
-      // Comparar opções
-      const comparison = FinancialCalculator.compareOptions(
-        cashResult,
-        installmentResult,
-        productValue,
-        installments,
-      )
-
-      const anticipationResult = options.anticipation
-        ? FinancialCalculator.calculateAnticipation({
-            productValue,
-            installments,
-            annualRate,
-            ...options.anticipation,
-            isento: options.isento,
-            noAto: options.noAto,
-            dataAplicacao,
-          })
-        : null
+        ...options,
+        dataAplicacao,
+      })
+      const { cashResult, installmentResult, comparison, anticipationResult } =
+        simulation
 
       // Exibir resultados
       this.displayResults(cashResult, installmentResult, comparison, {
         ...options,
         cdiRate,
         installments,
+        simulation,
         anticipation: anticipationResult,
         anticipationMonth: options.anticipation?.month ?? 0,
         scroll,
@@ -715,112 +966,212 @@ const SimulationController = {
   displayResults(cashResult, installmentResult, comparison, context) {
     const { cdiRate, installments, isento, noAto, cdiPercent } = context
     const money = Utils.formatCurrency
+    const setText = (el, text) => {
+      if (el) el.textContent = text
+    }
 
-    // Comparativo
-    elements.cashPayment.textContent = money(cashResult.cashPayment)
-    elements.cashTotalCost.textContent = money(cashResult.effectiveCost)
-    elements.installmentValue.textContent = money(
-      installmentResult.installmentValue,
+    const annual = FinancialCalculator.applicationAnnualRate(
+      cdiRate,
+      cdiPercent,
     )
-    if (elements.installmentCount) {
-      elements.installmentCount.textContent = pluralize(
-        installments,
-        'vez',
-        'vezes',
-      )
-    }
-    elements.installmentTotal.textContent = money(installmentResult.totalCost)
-    elements.installmentTotalCost.textContent = money(
-      installmentResult.effectiveCost,
+    setText(elements.cashPayment, money(cashResult.cashPayment))
+    setText(elements.cashTotalCost, money(cashResult.effectiveCost))
+    setText(
+      elements.installmentValue,
+      money(installmentResult.installmentValue),
     )
-    if (elements.installmentGrossCost) {
-      elements.installmentGrossCost.textContent = money(
-        installmentResult.effectiveCostGross,
-      )
-    }
-    // Numa aplicação isenta, o custo sem IR é o próprio custo: a linha sai
+    setText(elements.installmentCount, pluralize(installments, 'vez', 'vezes'))
+    setText(elements.installmentTotal, money(installmentResult.totalCost))
+    setText(
+      elements.installmentTotalCost,
+      money(installmentResult.effectiveCost),
+    )
+    setText(
+      elements.installmentGrossCost,
+      money(installmentResult.effectiveCostGross),
+    )
     if (elements.grossCostRow) elements.grossCostRow.hidden = isento
-    if (elements.netReturn) {
-      elements.netReturn.textContent = money(installmentResult.netReturn)
-    }
-    if (elements.irPaid) {
-      elements.irPaid.textContent = isento
+    setText(elements.netReturn, money(installmentResult.netReturn))
+    setText(
+      elements.irPaid,
+      isento
         ? 'aplicação isenta'
-        : `IR de ${money(installmentResult.incomeTax)}`
-    }
-    if (elements.costNote) {
-      elements.costNote.textContent = noAto
-        ? '1ª parcela no ato'
-        : '1ª parcela em 30 dias'
-    }
-
-    // Preencher recomendação
-    elements.recommendationTitle.textContent = comparison.isCashBetter
-      ? 'Melhor opção: à vista'
-      : 'Melhor opção: parcelado'
-
-    elements.recommendationText.textContent = comparison.recommendation
-
-    // Manchete: a diferença em R$ a favor da opção vencedora
-    elements.savingsLabel.textContent = comparison.isCashBetter
-      ? 'Economia sobre o custo hoje do parcelado:'
-      : 'Vantagem do parcelado sobre o preço à vista:'
-    setFitText(elements.savingsValue, money(comparison.savings))
-    elements.savingsPercent.textContent = Utils.formatPercent(
-      comparison.savingsPercent,
+        : `IR de ${money(installmentResult.incomeTax)}`,
+    )
+    setText(
+      elements.costNote,
+      noAto ? '1ª parcela no ato' : '1ª parcela em 30 dias',
     )
 
-    // Base do cálculo
-    if (elements.applicationRate) {
-      const annual = FinancialCalculator.applicationAnnualRate(
-        cdiRate,
-        cdiPercent,
-      )
-      elements.applicationRate.textContent = `${formatNumber(cdiPercent, cdiPercent % 1 ? 2 : 0)}% do CDI de ${Utils.formatPercent(cdiRate)} a.a. ${isento ? 'isento de IR' : 'com IR regressivo'}: ${Utils.formatPercent(annual)} a.a.`
-    }
-    elements.monthlyRate.textContent = Utils.formatPercent(
-      cashResult.monthlyRate * 100,
-      4,
+    const verdict = this.buildVerdict(comparison, context)
+    setText(elements.recommendationTitle, verdict.title)
+    setText(elements.recommendationText, verdict.text)
+    setText(elements.savingsLabel, verdict.savingsLabel)
+    setFitText(elements.savingsValue, money(verdict.savings))
+    setText(
+      elements.savingsPercent,
+      Utils.formatPercent(verdict.savingsPercent),
     )
-    elements.investmentPeriod.textContent = pluralize(
-      noAto ? installments - 1 : installments,
-      'mês',
-      'meses',
+    setText(
+      elements.applicationRate,
+      `${formatNumber(cdiPercent, cdiPercent % 1 ? 2 : 0)}% do CDI de ${Utils.formatPercent(cdiRate)} a.a. ${isento ? 'isento de IR' : 'com IR regressivo'}: ${Utils.formatPercent(annual)} a.a.`,
+    )
+    setText(
+      elements.monthlyRate,
+      Utils.formatPercent(cashResult.monthlyRate * 100, 4),
+    )
+    setText(
+      elements.investmentPeriod,
+      pluralize(noAto ? installments - 1 : installments, 'mês', 'meses'),
     )
 
+    this.displayPlans(context, verdict.winners)
     this.displayAnticipation(context.anticipation, cashResult, context)
 
-    // Marca a opção vencedora. classList preserva as outras classes do
-    // elemento (.result__head), que o className sobrescrevia.
     const recommendationCard = document.querySelector('.recommendation-card')
     if (recommendationCard) {
       recommendationCard.classList.toggle(
         'better-cash',
-        comparison.isCashBetter,
+        verdict.winners.includes('cash'),
       )
       recommendationCard.classList.toggle(
         'better-installment',
-        !comparison.isCashBetter,
+        !verdict.winners.includes('cash'),
       )
     }
 
-    // Mostrar resultados
     if (elements.resultsEmpty) elements.resultsEmpty.hidden = true
     elements.results.style.display = 'block'
 
-    // Em uma coluna o resultado fica abaixo do botão: rola até ele, sem
-    // animação para quem pediu menos movimento. Em duas colunas ele já está
-    // à vista, ao lado do formulário.
-    const singleColumn = window.matchMedia?.('(max-width: 959px)').matches
-    if (context.scroll !== false && singleColumn !== false) {
-      const reduceMotion = window.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches
-      elements.results.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start',
-      })
+    if (context.scroll !== false) scrollToResult(elements.results)
+  },
+
+  buildVerdict(comparison, { simulation, cashbackCash }) {
+    const { alternativeResult, ranking } = simulation
+    if (ranking.isTie) {
+      return {
+        winners: ranking.winners.map((option) => option.id),
+        title: 'Empate no custo hoje',
+        text: FinancialCalculator.generateRankingText(ranking),
+        savingsLabel: 'Diferença entre as melhores opções:',
+        savings: 0,
+        savingsPercent: 0,
+      }
     }
+    if (alternativeResult) {
+      return {
+        winners: [ranking.best.id],
+        title: `Melhor opção: ${ranking.best.name}`,
+        text: FinancialCalculator.generateRankingText(ranking),
+        savingsLabel: `Economia sobre ${ranking.second.name}:`,
+        savings: ranking.savings,
+        savingsPercent: ranking.savingsPercent,
+      }
+    }
+
+    const { savings, savingsPercent, recommendation: text } = comparison
+    if (comparison.isCashBetter) {
+      return {
+        winners: ['cash'],
+        title: 'Melhor opção: à vista',
+        text,
+        savingsLabel: 'Economia sobre o custo hoje do parcelado:',
+        savings,
+        savingsPercent,
+      }
+    }
+    return {
+      winners: ['installment'],
+      title: 'Melhor opção: parcelado',
+      text,
+      savingsLabel: `Vantagem do parcelado sobre o ${cashbackCash > 0 ? 'custo' : 'preço'} à vista:`,
+      savings,
+      savingsPercent,
+    }
+  },
+
+  displaySharedNotes({ installments, alternative, isento, noAto }) {
+    const [shortest, longest] = [installments, alternative.installments]
+      .map((n) => (noAto ? n - 1 : n))
+      .toSorted((a, b) => a - b)
+    const term = pluralize(longest, 'mês', 'meses')
+    elements.installmentCount.textContent = ''
+    elements.investmentPeriod.textContent =
+      shortest === longest ? term : `${shortest} a ${term}`
+    if (!isento) elements.irPaid.textContent = 'já sem o IR'
+  },
+
+  displayPlans(context, winners) {
+    const { simulation } = context
+    const { cashResult, installmentResult, alternativeResult: alt } = simulation
+    const { cashbackGrowth, cashbackHorizon } = simulation
+    const { installments, alternative, isento } = context
+    const hasAlt = Boolean(alt)
+    const hasCashback = [cashResult, installmentResult, alt].some(
+      (result) => result?.cashback > 0,
+    )
+    const setMoney = (el, value) => {
+      if (el) el.textContent = Utils.formatCurrency(value)
+    }
+    const setHead = (el, title, percent) => {
+      if (!el) return
+      const note = document.createElement('span')
+      note.className = 'ledger__note'
+      note.textContent =
+        hasAlt || hasCashback ? Utils.describeCashback(percent) : ''
+      el.replaceChildren(`${title} `, note)
+    }
+
+    elements.resultsTable?.classList.toggle('has-alt', hasAlt)
+    if (hasAlt) this.displaySharedNotes(context)
+    setHead(elements.cashHead, 'À vista', context.cashbackCash)
+    setHead(
+      elements.installmentHead,
+      hasAlt ? `${installments}x` : 'Parcelado',
+      context.cashbackInstallment,
+    )
+    setHead(
+      elements.altHead,
+      `${alternative?.installments}x`,
+      alternative?.cashbackPercent,
+    )
+    if (elements.altHead) elements.altHead.hidden = !hasAlt
+
+    const altCells = [
+      [elements.altInstallmentValue, alt?.installmentValue],
+      [elements.altInstallmentTotal, alt?.totalCost],
+      [elements.altNetReturn, alt?.netReturn],
+      [elements.altGrossCost, alt?.effectiveCostGross],
+      [elements.altTotalCost, alt?.effectiveCost],
+      [elements.altCashbackValue, alt?.cashback],
+      [elements.altCashbackGrowth, cashbackGrowth.alternative],
+    ]
+    altCells.forEach(([el, value]) => {
+      setMoney(el, value)
+      if (el) el.hidden = !hasAlt
+    })
+
+    ;[elements.cashbackRow, elements.cashbackGrowthRow]
+      .filter(Boolean)
+      .forEach((row) => {
+        row.hidden = !hasCashback
+      })
+    setMoney(elements.cashCashback, cashResult.cashback)
+    setMoney(elements.installmentCashback, installmentResult.cashback)
+    setMoney(elements.cashCashbackGrowth, cashbackGrowth.cash)
+    setMoney(elements.installmentCashbackGrowth, cashbackGrowth.installment)
+    if (elements.cashbackGrowthNote) {
+      const term = pluralize(cashbackHorizon, 'mês', 'meses')
+      elements.cashbackGrowthNote.textContent = `vale em ${term}${isento ? '' : ', já sem o IR'}`
+    }
+
+    Object.entries({
+      cash: elements.cashTotalCost,
+      installment: elements.installmentTotalCost,
+      alternative: elements.altTotalCost,
+    }).forEach(([id, el]) =>
+      el?.classList.toggle('is-loser', !winners.includes(id)),
+    )
   },
 
   // Bloco da antecipação: oferta, ponto de equilíbrio, taxas e o plano
@@ -863,7 +1214,7 @@ const SimulationController = {
     const rates =
       hasRate(result.impliedRate) && hasRate(result.breakEvenRate)
         ? ` O desconto equivale a ${rate(result.impliedRate)}, ${result.worthIt ? 'mais' : 'menos'} que os ${rate(result.breakEvenRate)} do ponto de equilíbrio.`
-        : ' A taxa mensal equivalente está fora do intervalo calculado.'
+        : ` ${AVISO_TAXA_ANTECIPACAO}`
 
     elements.anticipationVerdict.textContent = result.worthIt
       ? `Antecipar vale a pena: o plano com antecipação custa ${money(result.savings)} a menos hoje do que manter as parcelas. Vale enquanto o app cobrar menos de ${money(result.breakEven)}.${rates}`
@@ -871,8 +1222,340 @@ const SimulationController = {
   },
 }
 
+function apresentarAntecipacaoWebMCP(r, avisos) {
+  if (!r) return undefined
+  const ofertaDisponivel = Number.isFinite(r.impliedRate)
+  const equilibrioDisponivel = Number.isFinite(r.breakEvenRate)
+  if (!ofertaDisponivel || !equilibrioDisponivel)
+    avisos.push(AVISO_TAXA_ANTECIPACAO)
+  return {
+    primeira_parcela: r.firstNumber,
+    ultima_parcela: r.lastNumber,
+    oferta: asShown(r.offer),
+    ponto_de_equilibrio: asShown(r.breakEven),
+    custo_hoje: asShown(r.planCost),
+    economia: asShown(r.savings),
+    vale_a_pena: r.worthIt,
+    ...(ofertaDisponivel && {
+      taxa_oferta_mensal_pct: asShown(r.impliedRate * 100),
+    }),
+    ...(equilibrioDisponivel && {
+      taxa_equilibrio_mensal_pct: asShown(r.breakEvenRate * 100),
+    }),
+  }
+}
+
+const OPCAO_WEBMCP = {
+  cash: 'a_vista',
+  installment: 'parcelado',
+  alternative: 'outro_parcelamento',
+}
+
+function lerOutroParcelamentoWebMCP(outro) {
+  if (!outro) return undefined
+  return {
+    installments: outro.parcelas,
+    cashbackPercent: outro.cashback_pct ?? 0,
+  }
+}
+
+function melhorDoParWebMCP({ isPairTied, comparison }) {
+  if (isPairTied) return 'empate'
+  return comparison.isCashBetter ? 'a_vista' : 'parcelado'
+}
+
+function apresentarOpcoesWebMCP(simulacao, alternative) {
+  const { cashResult, installmentResult, alternativeResult, ranking } =
+    simulacao
+  return {
+    ...(cashResult.cashback > 0 && {
+      cashback_a_vista: asShown(cashResult.cashback),
+    }),
+    ...(installmentResult.cashback > 0 && {
+      cashback_parcelado: asShown(installmentResult.cashback),
+    }),
+    ...(alternativeResult && {
+      ranking: {
+        melhor: ranking.isTie ? 'empate' : OPCAO_WEBMCP[ranking.best.id],
+        ...(!ranking.isTie && {
+          segunda_melhor: OPCAO_WEBMCP[ranking.second.id],
+        }),
+        economia: asShown(ranking.savings),
+        economia_pct: asShown(ranking.savingsPercent),
+        recomendacao: FinancialCalculator.generateRankingText(ranking),
+      },
+      outro_parcelamento: {
+        parcelas: alternative.installments,
+        valor_parcela: asShown(alternativeResult.installmentValue),
+        custo_hoje: asShown(alternativeResult.effectiveCost),
+        cashback: asShown(alternativeResult.cashback),
+        rendimento_liquido: asShown(alternativeResult.netReturn),
+        ir: asShown(alternativeResult.incomeTax),
+      },
+    }),
+  }
+}
+
+function parcelamentoWebMCPTools() {
+  const numero = { type: 'number' }
+  const texto = { type: 'string' }
+  const reais = { ...numero, minimum: 0.01, maximum: 1e9 }
+  const parcelas = {
+    type: 'integer',
+    minimum: 1,
+    maximum: CONFIG.MAX_INSTALLMENTS,
+  }
+  const cashbackPct = {
+    ...numero,
+    minimum: 0,
+    maximum: CONFIG.MAX_CASHBACK_PERCENT,
+    default: 0,
+  }
+
+  const opcoes = Object.values(OPCAO_WEBMCP)
+
+  return [
+    defineWebMCPTool({
+      name: 'calcular_a_vista_ou_parcelado',
+      title: 'Comparar pagamento à vista e parcelado',
+      description:
+        'Compara em reais o preço à vista e o custo hoje do parcelado, com IR regressivo de 2026, cashback instantâneo, um segundo parcelamento e antecipação opcionais. Com outro_parcelamento, leia o vencedor entre as três opções em ranking; melhor e economia comparam só à vista e parcelado. Informe o CDI anual em percentual para evitar a consulta ao Banco Central.',
+      annotations: { readOnlyHint: true },
+      inputSchema: toolObjectSchema(
+        {
+          valor_parcelado: reais,
+          valor_a_vista: {
+            ...reais,
+            description:
+              'Preço em reais, menor que o total parcelado. Pode ser igual quando há cashback ou outro parcelamento.',
+          },
+          parcelas,
+          aplicacao: {
+            type: 'string',
+            enum: ['cdi', 'isento'],
+            default: 'cdi',
+          },
+          primeira_parcela: {
+            type: 'string',
+            enum: ['no_ato', 'em_30_dias'],
+            default: 'em_30_dias',
+          },
+          rentabilidade_pct_do_cdi: {
+            ...numero,
+            exclusiveMinimum: 0,
+            maximum: CONFIG.MAX_CDI_PERCENT,
+            description:
+              'Percentual do CDI. Por padrão, 100% com IR ou 90% na aplicação isenta.',
+          },
+          cdi_anual_pct: {
+            ...numero,
+            minimum: 0,
+            maximum: 100,
+            description:
+              'CDI em % ao ano. Informe a taxa para evitar a consulta ao Banco Central.',
+          },
+          cashback_a_vista_pct: {
+            ...cashbackPct,
+            description: 'Cashback instantâneo sobre o preço à vista.',
+          },
+          cashback_parcelado_pct: {
+            ...cashbackPct,
+            description: 'Cashback instantâneo sobre o preço parcelado.',
+          },
+          outro_parcelamento: toolObjectSchema(
+            {
+              parcelas,
+              cashback_pct: {
+                ...cashbackPct,
+                description: 'Cashback instantâneo desse parcelamento.',
+              },
+            },
+            ['parcelas'],
+          ),
+          antecipacao: toolObjectSchema(
+            {
+              parcelas: {
+                ...parcelas,
+                description:
+                  'Quantidade de parcelas finais a antecipar, até o total do plano.',
+              },
+              mes: {
+                type: 'integer',
+                minimum: 0,
+                maximum: CONFIG.MAX_INSTALLMENTS - 1,
+                default: 0,
+                description:
+                  'Mês da antecipação, anterior ao vencimento da primeira parcela antecipada. Zero é hoje.',
+              },
+              oferta: reais,
+            },
+            ['parcelas', 'oferta'],
+          ),
+        },
+        ['valor_parcelado', 'valor_a_vista', 'parcelas'],
+      ),
+      outputSchema: toolObjectSchema(
+        {
+          melhor: { type: 'string', enum: ['a_vista', 'parcelado', 'empate'] },
+          recomendacao: texto,
+          economia: numero,
+          economia_pct: numero,
+          custo_a_vista: numero,
+          valor_parcela: numero,
+          total_parcelado: numero,
+          custo_hoje_parcelado: numero,
+          custo_hoje_sem_ir: numero,
+          rendimento_liquido: numero,
+          ir: numero,
+          cdi: toolSerieSchema(),
+          taxa_anual_pct: numero,
+          taxa_mensal_pct: numero,
+          meses: { type: 'integer' },
+          cashback_a_vista: numero,
+          cashback_parcelado: numero,
+          ranking: toolObjectSchema(
+            {
+              melhor: { ...texto, enum: [...opcoes, 'empate'] },
+              segunda_melhor: { ...texto, enum: opcoes },
+              economia: numero,
+              economia_pct: numero,
+              recomendacao: texto,
+            },
+            ['melhor', 'economia', 'economia_pct', 'recomendacao'],
+          ),
+          outro_parcelamento: toolObjectSchema({
+            parcelas,
+            valor_parcela: numero,
+            custo_hoje: numero,
+            cashback: numero,
+            rendimento_liquido: numero,
+            ir: numero,
+          }),
+          antecipacao: toolObjectSchema(
+            {
+              primeira_parcela: parcelas,
+              ultima_parcela: parcelas,
+              oferta: numero,
+              ponto_de_equilibrio: numero,
+              custo_hoje: numero,
+              economia: numero,
+              vale_a_pena: { type: 'boolean' },
+              taxa_oferta_mensal_pct: numero,
+              taxa_equilibrio_mensal_pct: numero,
+            },
+            [
+              'primeira_parcela',
+              'ultima_parcela',
+              'oferta',
+              'ponto_de_equilibrio',
+              'custo_hoje',
+              'economia',
+              'vale_a_pena',
+            ],
+          ),
+          avisos: { type: 'array', items: texto },
+        },
+        [
+          'melhor',
+          'recomendacao',
+          'economia',
+          'economia_pct',
+          'custo_a_vista',
+          'valor_parcela',
+          'total_parcelado',
+          'custo_hoje_parcelado',
+          'rendimento_liquido',
+          'ir',
+          'cdi',
+          'taxa_anual_pct',
+          'taxa_mensal_pct',
+          'meses',
+          'avisos',
+        ],
+      ),
+      async execute(input) {
+        const { aplicacao = 'cdi', antecipacao } = input
+        const dados = {
+          productValue: input.valor_parcelado,
+          cashValue: input.valor_a_vista,
+          installments: input.parcelas,
+          isento: aplicacao === 'isento',
+          noAto: input.primeira_parcela === 'no_ato',
+          cdiPercent:
+            input.rentabilidade_pct_do_cdi ??
+            CONFIG.DEFAULT_CDI_PERCENT[aplicacao],
+          anticipation: antecipacao && {
+            count: antecipacao.parcelas,
+            month: antecipacao.mes ?? 0,
+            offer: antecipacao.oferta,
+          },
+          cashbackCash: input.cashback_a_vista_pct,
+          cashbackInstallment: input.cashback_parcelado_pct,
+          alternative: lerOutroParcelamentoWebMCP(input.outro_parcelamento),
+          dataAplicacao: new Date(),
+        }
+        const erro = validarParcelamento(dados)
+        if (erro) throw new RangeError(erro)
+
+        const informada = input.cdi_anual_pct
+        const cdi = toolSerieUsada(
+          informada,
+          informada === undefined ? await buscarCDIParcelamento() : undefined,
+        )
+        const simulacao = simularParcelamento({
+          ...dados,
+          cdiRate: cdi.valor_pct,
+        })
+        const {
+          cashResult,
+          installmentResult,
+          comparison,
+          ranking,
+          anticipationResult,
+          annualRate,
+        } = simulacao
+        const diferencas = [comparison.savingsPercent, ranking.savingsPercent]
+        if (diferencas.some((pct) => !Number.isFinite(pct) || pct < 0)) {
+          throw new RangeError(
+            'A diferença percentual entre os preços está fora do intervalo calculado.',
+          )
+        }
+
+        const avisos = []
+        if (cdi.fonte === 'fallback') avisos.push('CDI: taxa de referência.')
+        const plano = apresentarAntecipacaoWebMCP(anticipationResult, avisos)
+        return {
+          melhor: melhorDoParWebMCP(simulacao),
+          recomendacao: comparison.recommendation,
+          economia: asShown(comparison.savings),
+          economia_pct: asShown(comparison.savingsPercent),
+          custo_a_vista: asShown(cashResult.effectiveCost),
+          valor_parcela: asShown(installmentResult.installmentValue),
+          total_parcelado: asShown(installmentResult.totalCost),
+          custo_hoje_parcelado: asShown(installmentResult.effectiveCost),
+          ...(!dados.isento && {
+            custo_hoje_sem_ir: asShown(installmentResult.effectiveCostGross),
+          }),
+          rendimento_liquido: asShown(installmentResult.netReturn),
+          ir: asShown(installmentResult.incomeTax),
+          cdi,
+          taxa_anual_pct: asShown(annualRate),
+          taxa_mensal_pct: asShown(cashResult.monthlyRate * 100, 4),
+          meses: dados.noAto ? dados.installments - 1 : dados.installments,
+          ...apresentarOpcoesWebMCP(simulacao, dados.alternative),
+          ...(plano && { antecipacao: plano }),
+          avisos,
+        }
+      },
+    }),
+  ]
+}
+
 // Event listeners para quando o DOM estiver carregado
 document.addEventListener('DOMContentLoaded', () => {
+  if (typeof registerWebMCPTools === 'function') {
+    registerWebMCPTools(parcelamentoWebMCPTools())
+  }
   SimulationController.init()
 })
 
@@ -900,6 +1583,9 @@ if (typeof module !== 'undefined' && module.exports) {
     CdiAPI,
     Utils,
     SimulationController,
+    simularParcelamento,
+    validarParcelamento,
+    parcelamentoWebMCPTools,
     CONFIG,
     state,
     elements,
