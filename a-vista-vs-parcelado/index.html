@@ -357,6 +357,119 @@
 
             <fieldset class="fieldset">
               <legend class="legend eyebrow">Opcional</legend>
+              <details id="cashback" class="disclosure">
+                <summary>
+                  Cashback do cartão
+                  <span class="disclosure__summary"
+                    >creditado na compra e aplicado</span
+                  >
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="cashbackCash"
+                        >À vista</label
+                      >
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="cashbackCash"
+                          placeholder="1"
+                          autocomplete="off"
+                          aria-describedby="cashbackCash-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >%</span
+                        >
+                      </div>
+                      <span id="cashbackCash-help" class="field__hint"
+                        >Sobre o preço à vista.</span
+                      >
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="cashbackInstallment"
+                        >Parcelado</label
+                      >
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="cashbackInstallment"
+                          placeholder="1"
+                          autocomplete="off"
+                          aria-describedby="cashbackInstallment-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >%</span
+                        >
+                      </div>
+                      <span id="cashbackInstallment-help" class="field__hint"
+                        >Sobre o preço parcelado.</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </details>
+              <details id="alternative" class="disclosure">
+                <summary>
+                  Comparar com outro parcelamento
+                  <span class="disclosure__summary"
+                    >mesmo preço, outras parcelas e cashback</span
+                  >
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="altInstallments"
+                        >Parcelas</label
+                      >
+                      <div class="input">
+                        <input
+                          type="number"
+                          inputmode="numeric"
+                          id="altInstallments"
+                          placeholder="12"
+                          min="1"
+                          max="60"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >vezes</span
+                        >
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="altCashback"
+                        >Cashback</label
+                      >
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="altCashback"
+                          placeholder="1"
+                          autocomplete="off"
+                          aria-describedby="altCashback-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >%</span
+                        >
+                      </div>
+                      <span id="altCashback-help" class="field__hint"
+                        >Vazio: sem cashback.</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </details>
               <details id="anticipation" class="disclosure">
                 <summary>
                   Antecipar parcelas
@@ -463,7 +576,7 @@
                 <p id="recommendationText" class="result__verdict"></p>
               </div>
 
-              <table class="ledger">
+              <table id="resultsTable" class="ledger plans">
                 <caption class="eyebrow">
                   Comparativo
                 </caption>
@@ -472,8 +585,9 @@
                     <th scope="col">
                       <span class="visually-hidden">Item</span>
                     </th>
-                    <th scope="col">À vista</th>
-                    <th scope="col">Parcelado</th>
+                    <th id="cashHead" scope="col">À vista</th>
+                    <th id="installmentHead" scope="col">Parcelado</th>
+                    <th id="altHead" scope="col" hidden></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -484,11 +598,13 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="installmentValue"></td>
+                    <td id="altInstallmentValue" hidden></td>
                   </tr>
                   <tr>
                     <th scope="row">Total pago</th>
                     <td id="cashPayment"></td>
                     <td id="installmentTotal"></td>
+                    <td id="altInstallmentTotal" hidden></td>
                   </tr>
                   <tr>
                     <th scope="row">
@@ -497,6 +613,25 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="netReturn"></td>
+                    <td id="altNetReturn" hidden></td>
+                  </tr>
+                  <tr id="cashbackRow" hidden>
+                    <th scope="row">
+                      Cashback
+                      <span class="ledger__note">creditado na compra</span>
+                    </th>
+                    <td id="cashCashback"></td>
+                    <td id="installmentCashback"></td>
+                    <td id="altCashbackValue" hidden></td>
+                  </tr>
+                  <tr id="cashbackGrowthRow" hidden>
+                    <th scope="row">
+                      Cashback aplicado
+                      <span id="cashbackGrowthNote" class="ledger__note"></span>
+                    </th>
+                    <td id="cashCashbackGrowth"></td>
+                    <td id="installmentCashbackGrowth"></td>
+                    <td id="altCashbackGrowth" hidden></td>
                   </tr>
                   <tr id="grossCostRow">
                     <th scope="row">
@@ -505,6 +640,7 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="installmentGrossCost"></td>
+                    <td id="altGrossCost" hidden></td>
                   </tr>
                 </tbody>
                 <tfoot>
@@ -515,6 +651,7 @@
                     </th>
                     <td id="cashTotalCost"></td>
                     <td id="installmentTotalCost"></td>
+                    <td id="altTotalCost" hidden></td>
                   </tr>
                 </tfoot>
               </table>
@@ -652,6 +789,28 @@
               mais curto que isso, como de 1º de fevereiro a 1º de março. A
               conta ignora esse caso, também no resgate para antecipar. O
               efeito é de centavos, mas pode decidir um empate apertado.
+            </p>
+            <h2>Cashback do cartão</h2>
+            <p>
+              O cashback é um percentual do valor pago, creditado na hora da
+              compra. Como entra hoje, ele abate o custo hoje da opção na mesma
+              quantia: um cashback de R$ 30 torna a opção R$ 30 mais barata. A
+              linha "Cashback aplicado" mostra quanto esse dinheiro vale no fim
+              do parcelamento mais longo, rendendo na mesma aplicação e já sem
+              o IR do rendimento.
+            </p>
+            <p>
+              A conta trata o cashback como desconto, sem imposto sobre ele, e
+              supõe o crédito na hora. Se o seu cartão demora a creditar, o
+              ganho é um pouco menor.
+            </p>
+            <p>
+              Para comparar dois parcelamentos, como 24 vezes sem cashback e 12
+              vezes com cashback, informe o segundo em "Comparar com outro
+              parcelamento". Os dois valem o mesmo preço parcelado, e cada um é
+              medido pelo dinheiro que precisa estar aplicado hoje para pagar as
+              parcelas dele, descontado o cashback. Vence o menor custo hoje,
+              mesmo que os prazos sejam diferentes.
             </p>
             <h2>Antecipar parcelas</h2>
             <p>

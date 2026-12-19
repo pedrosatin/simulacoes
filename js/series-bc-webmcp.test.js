@@ -190,6 +190,53 @@ test('Parcelamento reproduz o custo e o ponto de equilíbrio conferidos à mão'
   expect(fetch).not.toHaveBeenCalled()
 })
 
+test('Parcelamento compara um segundo plano e abate o cashback do custo hoje', async () => {
+  const [tool] = parcelamentoWebMCPTools()
+  const base = { ...parcela, parcelas: 24, cdi_anual_pct: 13.65 }
+  const sem = await executar(tool, base)
+  expect(sem.outro_parcelamento).toBeUndefined()
+  expect(sem.cashback_parcelado).toBeUndefined()
+
+  const r = await executar(tool, {
+    ...base,
+    cashback_a_vista_pct: 1,
+    outro_parcelamento: { parcelas: 12, cashback_pct: 5 },
+  })
+  expect(r.custo_hoje_parcelado).toBe(sem.custo_hoje_parcelado)
+  expect(r.cashback_a_vista).toBe(28)
+  expect(r.custo_a_vista).toBe(2772)
+  expect(r.outro_parcelamento).toMatchObject({
+    parcelas: 12,
+    valor_parcela: 250,
+    cashback: 150,
+    custo_hoje: 2688.35,
+  })
+  const empate = await executar(tool, {
+    valor_parcelado: 1000,
+    valor_a_vista: 950,
+    parcelas: 1,
+    primeira_parcela: 'no_ato',
+    cashback_parcelado_pct: 5,
+    cdi_anual_pct: 13.65,
+    outro_parcelamento: { parcelas: 1, cashback_pct: 5 },
+  })
+  expect(empate.melhor).toBe('empate')
+  expect(empate.ranking).toMatchObject({ melhor: 'empate', economia: 0 })
+  expect(empate.ranking.segunda_melhor).toBeUndefined()
+  expect(r.ranking.melhor).toBe('outro_parcelamento')
+  expect(r.ranking.segunda_melhor).toBe('parcelado')
+  expect(r.ranking.economia).toBeCloseTo(sem.custo_hoje_parcelado - 2688.35, 1)
+  await expect(
+    executar(tool, {
+      ...parcela,
+      parcelas: 60,
+      cdi_anual_pct: 100,
+      rentabilidade_pct_do_cdi: 200,
+      cashback_parcelado_pct: 30,
+    }),
+  ).rejects.toThrow('fora do intervalo')
+})
+
 test('Parcelamento identifica o CDI de referência e a antecipação fora da escala', async () => {
   fetch.mockRejectedValue(new Error('offline'))
   const [tool] = parcelamentoWebMCPTools()
@@ -310,6 +357,13 @@ test.each([
   [parcelamentoWebMCPTools, parcela, { cdi_anual_pct: -200 }, 'minimum'],
   [parcelamentoWebMCPTools, parcela, { valor_parcelado: '3.000' }, 'type'],
   [parcelamentoWebMCPTools, parcela, { outro: 1 }, 'additionalProperties'],
+  [parcelamentoWebMCPTools, parcela, { cashback_a_vista_pct: 31 }, 'maximum'],
+  [
+    parcelamentoWebMCPTools,
+    parcela,
+    { outro_parcelamento: { cashback_pct: 1 } },
+    'required',
+  ],
   [parcelamentoWebMCPTools, parcela, { valor_parcelado: 1.5e308 }, 'maximum'],
   [
     parcelamentoWebMCPTools,
