@@ -663,19 +663,44 @@ const isMoney = (value) => typeof value === 'number' && Number.isFinite(value)
  * tem ou recebe (ou um "vale" sem pista) não vira desconto, e "nenhum
  * dependente" só entra se a frase fala de filhos ou dependentes.
  */
-function readingFromAi(json, text) {
-  if (!json || typeof json !== 'object' || Array.isArray(json)) {
-    throw new TypeError('Resposta da IA sem objeto.')
+function aiDependents(deps, rules, accept, outside) {
+  if (!isMoney(deps)) return undefined
+  if (!Number.isInteger(deps) || deps < 0 || deps > 20) {
+    outside(deps)
+    return undefined
   }
-  const rules = interpretSalaryPhrase(text)
+  if (deps === 0) return rules.dependents !== undefined ? 0 : undefined
+  return accept(deps, 'dependents') ? deps : undefined
+}
+
+function aiDeductionsAndReceived(json, rules, accept, outside) {
   const receivedByRules = (value) =>
     rules.unused.some(
       (item) => item.motivo === 'recebido' && item.valor === value,
     ) ||
     rules.doubts.some((item) => item.kind === 'vale' && item.value === value)
+  const deductions = {}
+  let received = json.valeRefeicaoRecebido
+  AI_MONEY_FIELDS.forEach(([name, key]) => {
+    const value = json[name]
+    if (!accept(value, key)) return
+    if (key === 'mealVoucher' && value > 0 && receivedByRules(value)) {
+      if (!isMoney(received) || received <= 0) received = value
+      return
+    }
+    if (value > 0 && value <= MAX_TARGET_NET) deductions[key] = value
+    else if (value !== 0) outside(value)
+  })
+  return { deductions, received }
+}
+
+function readingFromAi(json, text) {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    throw new TypeError('Resposta da IA sem objeto.')
+  }
+  const rules = interpretSalaryPhrase(text)
   const cited = numerosDaFrase(text)
   const unused = []
-  // Valor numérico que a frase cita; o resto fica de fora com o motivo.
   const accept = (value, campo) => {
     if (!isMoney(value)) return false
     if (!valorDaFrase(value, cited)) {
@@ -686,69 +711,47 @@ function readingFromAi(json, text) {
   }
   const outside = (value) => unused.push({ valor: value, percentual: false })
 
-  const reading = {
+  let main
+  if (accept(json.valor, 'main')) {
+    if (json.valor >= 100 && json.valor <= MAX_TARGET_NET) main = json.valor
+    else outside(json.valor)
+  }
+
+  const dependents = aiDependents(json.dependentes, rules, accept, outside)
+  const { deductions, received } = aiDeductionsAndReceived(
+    json,
+    rules,
+    accept,
+    outside,
+  )
+
+  if (
+    isMoney(json.valorAnual) &&
+    json.valorAnual > 0 &&
+    accept(json.valorAnual, 'main')
+  ) {
+    unused.push({
+      valor: json.valorAnual,
+      percentual: false,
+      motivo: 'anual',
+    })
+  }
+  if (isMoney(received) && received > 0 && accept(received, 'mealVoucher')) {
+    unused.push({
+      valor: received,
+      percentual: false,
+      motivo: 'recebido',
+      campo: 'mealVoucher',
+    })
+  }
+  return {
     mode: json.modo === 'liquido' ? 'inverso' : 'direto',
-    main: undefined,
-    dependents: undefined,
-    deductions: {},
+    main,
+    dependents,
+    deductions,
     unused,
     doubts: [],
   }
-
-  if (accept(json.valor, 'main')) {
-    if (json.valor >= 100 && json.valor <= MAX_TARGET_NET) {
-      reading.main = json.valor
-    } else {
-      outside(json.valor)
-    }
-  }
-
-  const deps = json.dependentes
-  if (isMoney(deps)) {
-    if (Number.isInteger(deps) && deps >= 0 && deps <= 20) {
-      // "sem filhos" é 0 sem número na frase; sem falar de filhos, fica vazio.
-      if (deps === 0) {
-        if (rules.dependents !== undefined) reading.dependents = 0
-      } else if (accept(deps, 'dependents')) {
-        reading.dependents = deps
-      }
-    } else {
-      outside(deps)
-    }
-  }
-
-  let received = json.valeRefeicaoRecebido
-  AI_MONEY_FIELDS.forEach(([name, key]) => {
-    const value = json[name]
-    if (!accept(value, key)) return
-    if (key === 'mealVoucher' && value > 0 && receivedByRules(value)) {
-      if (!isMoney(received) || received <= 0) received = value
-      return
-    }
-    if (value > 0 && value <= MAX_TARGET_NET) reading.deductions[key] = value
-    else if (value !== 0) outside(value)
-  })
-
-  if (isMoney(json.valorAnual) && json.valorAnual > 0) {
-    if (accept(json.valorAnual, 'main')) {
-      unused.push({
-        valor: json.valorAnual,
-        percentual: false,
-        motivo: 'anual',
-      })
-    }
-  }
-  if (isMoney(received) && received > 0) {
-    if (accept(received, 'mealVoucher')) {
-      unused.push({
-        valor: received,
-        percentual: false,
-        motivo: 'recebido',
-        campo: 'mealVoucher',
-      })
-    }
-  }
-  return reading
 }
 
 // Textos da IA na página.
@@ -1094,6 +1097,7 @@ document.addEventListener('DOMContentLoaded', function () {
       : null
   // 'baixando' (download que a pessoa pediu) ou 'carregando' (do cache).
   let aiBusy = null
+  let aiLoaded = false
   let aiPercent = 0
   let aiError = ''
   let aiMegabytes = 340
@@ -1151,12 +1155,14 @@ document.addEventListener('DOMContentLoaded', function () {
     return ready.then(
       () => {
         aiBusy = null
+        aiLoaded = true
         renderAi()
       },
       (error) => {
         aiBusy = null
         if (busy === 'baixando') {
-          aiError = `Não deu para baixar o modelo (${error.message}). As frases seguem pelas regras.`
+          const reason = error?.message || 'erro desconhecido'
+          aiError = `Não deu para baixar o modelo (${reason}). As frases seguem pelas regras.`
         }
         renderAi()
       },
@@ -1167,6 +1173,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!ai || aiBusy) return
     if (ai.estado === 'pronto') {
       ai.soRegras = !ai.soRegras
+      if (ai.soRegras) cancelAiReading()
       renderAi()
       return
     }
@@ -1176,7 +1183,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Com o modelo já no aparelho, carrega ao focar a frase, antes de ler.
   phraseInput?.addEventListener('focus', () => {
-    if (aiActive() && !aiBusy) prepareAi('carregando')
+    if (aiActive() && !aiBusy && !aiLoaded) prepareAi('carregando')
   })
 
   if (ai) {

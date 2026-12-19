@@ -546,5 +546,21 @@ describe('AI on the page', () => {
       await flush()
       expect(text('phraseFeedback')).toBe('')
     })
+
+    it('does not flash progress on focus once loaded and cancels reading on "só regras"', async () => {
+      await ready({ 'ganho 6 mil': 'pendente' })
+      byId('salaryPhrase').dispatchEvent(new Event('focus'))
+      await flush()
+      expect(byId('phraseAiProgress').hidden).toBe(true)
+
+      byId('salaryPhrase').dispatchEvent(new Event('focus'))
+      expect(byId('phraseAiProgress').hidden).toBe(true)
+
+      type('ganho 6 mil')
+      press()
+      byId('phraseAiAction').click()
+      await flush()
+      expect(byId('grossSalary').value).toBe('')
+    })
   })
 })

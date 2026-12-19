@@ -302,27 +302,26 @@ function criarIaDaFrase(tarefa, ambiente = {}) {
   let estado = 'indisponivel'
   let preparando = null
 
+  async function testarCandidato(candidato) {
+    try {
+      const achado = await candidato.estado()
+      return achado === 'indisponivel' ? null : { candidato, achado }
+    } catch {
+      return null
+    }
+  }
+
   async function detectar() {
-    const candidatos = []
+    let escolhido = null
     if (config.LanguageModel?.availability) {
-      candidatos.push(() => motorNano(config.LanguageModel, tarefa))
+      escolhido = await testarCandidato(motorNano(config.LanguageModel, tarefa))
     }
-    if (config.gpu?.requestAdapter) {
-      candidatos.push(() => motorWebllm(config, tarefa))
+    if (!escolhido && config.gpu?.requestAdapter) {
+      escolhido = await testarCandidato(motorWebllm(config, tarefa))
     }
-    for (const criar of candidatos) {
-      const candidato = criar()
-      let achado
-      try {
-        achado = await candidato.estado()
-      } catch {
-        achado = 'indisponivel'
-      }
-      if (achado !== 'indisponivel') {
-        motor = candidato
-        estado = achado
-        break
-      }
+    if (escolhido) {
+      motor = escolhido.candidato
+      estado = escolhido.achado
     }
     return {
       motor: motor?.nome ?? null,
