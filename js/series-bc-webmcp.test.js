@@ -211,6 +211,18 @@ test('Parcelamento compara um segundo plano e abate o cashback do custo hoje', a
     cashback: 150,
     custo_hoje: 2688.35,
   })
+  const empate = await executar(tool, {
+    valor_parcelado: 1000,
+    valor_a_vista: 950,
+    parcelas: 1,
+    primeira_parcela: 'no_ato',
+    cashback_parcelado_pct: 5,
+    cdi_anual_pct: 13.65,
+    outro_parcelamento: { parcelas: 1, cashback_pct: 5 },
+  })
+  expect(empate.melhor).toBe('empate')
+  expect(empate.ranking).toMatchObject({ melhor: 'empate', economia: 0 })
+  expect(empate.ranking.segunda_melhor).toBeUndefined()
   expect(r.ranking.melhor).toBe('outro_parcelamento')
   expect(r.ranking.segunda_melhor).toBe('parcelado')
   expect(r.ranking.economia).toBeCloseTo(sem.custo_hoje_parcelado - 2688.35, 1)

@@ -1496,6 +1496,88 @@ describe('SimulationController', () => {
       expect(elements.installmentHead.textContent).toBe('Parcelado ')
     })
 
+    it('should read a decimal point and reject text in the percent fields', () => {
+      elements.productValue.value = '1.000,00'
+      elements.cashValue.value = '950,00'
+      elements.installments.value = '1'
+      elements.cdiPercent.value = '10.5'
+      elements.cashbackInstallment.value = '1.5'
+      expect(SimulationController.readOptions()).toMatchObject({
+        cdiPercent: 10.5,
+        cashbackInstallment: 1.5,
+      })
+
+      elements.cashbackInstallment.value = 'abc'
+      expect(SimulationController.getValidationError()).toContain(
+        'cashback entre 0% e 30%',
+      )
+    })
+
+    it('should show a tie instead of a winner when the costs match in cents', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      state.firstInstallment = '0'
+      elements.productValue.value = '1.000,00'
+      elements.cashValue.value = '950,00'
+      elements.installments.value = '1'
+      elements.cashbackInstallment.value = '5'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.recommendationTitle.textContent).toBe(
+        'Empate no custo hoje',
+      )
+      expect(elements.recommendationText.textContent).toBe(
+        'À vista e 1x com 5% de cashback têm o mesmo custo hoje. Avalie sua preferência pessoal.',
+      )
+      expect(elements.cashTotalCost.classList.contains('is-loser')).toBe(false)
+      expect(elements.installmentTotalCost.classList.contains('is-loser')).toBe(
+        false,
+      )
+
+      elements.altInstallments.value = '1'
+      elements.altCashback.value = '5'
+      await SimulationController.performSimulation()
+      expect(elements.recommendationText.textContent).toContain(
+        'À vista, 1x com 5% de cashback e 1x com 5% de cashback têm',
+      )
+    })
+
+    it('should not credit the investment for an advantage that is only cashback', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      state.firstInstallment = '0'
+      elements.productValue.value = '1.000,00'
+      elements.cashValue.value = '950,00'
+      elements.installments.value = '1'
+      elements.cashbackInstallment.value = '15'
+
+      await SimulationController.performSimulation()
+
+      expect(elements.recommendationText.textContent).toBe(
+        '1x com 15% de cashback custa R$\u00a0100,00 a menos hoje que à vista.',
+      )
+    })
+
+    it('should hide the previous result when the form becomes invalid', async () => {
+      getCdiRateSpy = jest
+        .spyOn(CdiAPI, 'getCdiRate')
+        .mockResolvedValue({ rate: 13.65 })
+      elements.productValue.value = '1.000,00'
+      elements.cashValue.value = '950,00'
+      elements.installments.value = '1'
+      elements.altInstallments.value = '1'
+      elements.altCashback.value = '15'
+      await SimulationController.performSimulation()
+      expect(elements.results.style.display).toBe('block')
+
+      elements.altInstallments.value = ''
+      expect(SimulationController.validateForm()).toBe(false)
+      expect(elements.results.style.display).toBe('none')
+    })
+
     it('should compare the plans when the store has a single price', async () => {
       getCdiRateSpy = jest
         .spyOn(CdiAPI, 'getCdiRate')

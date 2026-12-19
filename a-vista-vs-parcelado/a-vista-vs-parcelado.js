@@ -362,23 +362,44 @@ const FinancialCalculator = {
   },
 
   rankOptions(options) {
-    const [best, second] = options.toSorted((a, b) => a.cost - b.cost)
-    const savings = second.cost - best.cost
+    const ranked = options.toSorted((a, b) => a.cost - b.cost)
+    const [best, second] = ranked
+    const winners = ranked.filter(
+      (option) => Math.round(option.cost * 100) === Math.round(best.cost * 100),
+    )
+    const isTie = winners.length > 1
+    const savings = isTie ? 0 : second.cost - best.cost
     return {
       best,
       second,
+      winners,
+      isTie,
       savings,
       savingsPercent: (savings / best.cost) * 100,
     }
   },
 
-  generateRankingText({ best, second, savings, savingsPercent }) {
+  generateRankingText({
+    best,
+    second,
+    winners,
+    isTie,
+    savings,
+    savingsPercent,
+  }) {
     const value = Utils.formatCurrency(savings)
-    const name = best.name.charAt(0).toUpperCase() + best.name.slice(1)
+    const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+    if (isTie) {
+      const names = new Intl.ListFormat('pt-BR').format(
+        winners.map((option) => option.name),
+      )
+      return `${capitalize(names)} têm o mesmo custo hoje. Avalie sua preferência pessoal.`
+    }
+    const name = capitalize(best.name)
     if (savingsPercent <= 5) {
       return `${name} tem o menor custo hoje, mas a diferença para ${second.name} é pequena (${value}). Avalie sua preferência pessoal.`
     }
-    return `${name} custa ${value} a menos hoje que ${second.name}, já contando o cashback e o rendimento da aplicação.`
+    return `${name} custa ${value} a menos hoje que ${second.name}.`
   },
 
   // Gerar texto de recomendação
@@ -577,6 +598,10 @@ function simularParcelamento({
       installmentResult,
     ),
   ]
+  const pair = FinancialCalculator.rankOptions(options)
+  if (pair.isTie || cashbackCash > 0 || cashbackInstallment > 0) {
+    comparison.recommendation = FinancialCalculator.generateRankingText(pair)
+  }
   if (alternativeResult) {
     options.push(
       opcaoParcelada(
@@ -603,6 +628,7 @@ function simularParcelamento({
     installmentResult,
     alternativeResult,
     comparison,
+    isPairTied: pair.isTie,
     ranking: FinancialCalculator.rankOptions(options),
     anticipationResult,
     annualRate,
@@ -714,12 +740,9 @@ const SimulationController = {
     }
 
     // Com um resultado na tela, refaz a conta com a nova opção
-    if (
-      elements.results.style.display === 'block' &&
-      !this.getValidationError()
-    ) {
-      this.performSimulation({ scroll: false })
-    }
+    if (elements.results.style.display !== 'block') return
+    if (this.getValidationError()) this.hideResults()
+    else this.performSimulation({ scroll: false })
   },
 
   // Configurar validação do formulário
@@ -831,16 +854,22 @@ const SimulationController = {
     const message = this.getValidationError()
     if (message) {
       Utils.showError(message)
+      this.hideResults()
       return false
     }
     return true
+  },
+
+  hideResults() {
+    elements.results.style.display = 'none'
+    if (elements.resultsEmpty) elements.resultsEmpty.hidden = false
   },
 
   readOptions() {
     const isento = state.investment === 'isento'
     const noAto = state.firstInstallment === '0'
     const cdiPercent = elements.cdiPercent
-      ? parseLocaleNumber(elements.cdiPercent.value)
+      ? parseSignedRate(elements.cdiPercent.value)
       : CONFIG.DEFAULT_CDI_PERCENT[state.investment]
 
     const countText = elements.anticipateCount?.value ?? ''
@@ -854,7 +883,7 @@ const SimulationController = {
             offer: Utils.parseCurrencyInput(offerText),
           }
 
-    const percentOf = (input) => parseLocaleNumber(input?.value ?? '')
+    const percentOf = (input) => parseSignedRate(input?.value, 0)
     const altText = elements.altInstallments?.value ?? ''
     const altCashback = percentOf(elements.altCashback)
     const alternative =
@@ -975,7 +1004,6 @@ const SimulationController = {
     )
 
     const verdict = this.buildVerdict(comparison, context)
-    const isCashBetter = verdict.bestId === 'cash'
     setText(elements.recommendationTitle, verdict.title)
     setText(elements.recommendationText, verdict.text)
     setText(elements.savingsLabel, verdict.savingsLabel)
@@ -997,13 +1025,19 @@ const SimulationController = {
       pluralize(noAto ? installments - 1 : installments, 'mês', 'meses'),
     )
 
-    this.displayPlans(context, verdict.bestId)
+    this.displayPlans(context, verdict.winners)
     this.displayAnticipation(context.anticipation, cashResult, context)
 
     const recommendationCard = document.querySelector('.recommendation-card')
     if (recommendationCard) {
-      recommendationCard.classList.toggle('better-cash', isCashBetter)
-      recommendationCard.classList.toggle('better-installment', !isCashBetter)
+      recommendationCard.classList.toggle(
+        'better-cash',
+        verdict.winners.includes('cash'),
+      )
+      recommendationCard.classList.toggle(
+        'better-installment',
+        !verdict.winners.includes('cash'),
+      )
     }
 
     if (elements.resultsEmpty) elements.resultsEmpty.hidden = true
@@ -1014,9 +1048,19 @@ const SimulationController = {
 
   buildVerdict(comparison, { simulation, cashbackCash }) {
     const { alternativeResult, ranking } = simulation
+    if (ranking.isTie) {
+      return {
+        winners: ranking.winners.map((option) => option.id),
+        title: 'Empate no custo hoje',
+        text: FinancialCalculator.generateRankingText(ranking),
+        savingsLabel: 'Diferença entre as melhores opções:',
+        savings: 0,
+        savingsPercent: 0,
+      }
+    }
     if (alternativeResult) {
       return {
-        bestId: ranking.best.id,
+        winners: [ranking.best.id],
         title: `Melhor opção: ${ranking.best.name}`,
         text: FinancialCalculator.generateRankingText(ranking),
         savingsLabel: `Economia sobre ${ranking.second.name}:`,
@@ -1028,7 +1072,7 @@ const SimulationController = {
     const { savings, savingsPercent, recommendation: text } = comparison
     if (comparison.isCashBetter) {
       return {
-        bestId: 'cash',
+        winners: ['cash'],
         title: 'Melhor opção: à vista',
         text,
         savingsLabel: 'Economia sobre o custo hoje do parcelado:',
@@ -1037,7 +1081,7 @@ const SimulationController = {
       }
     }
     return {
-      bestId: 'installment',
+      winners: ['installment'],
       title: 'Melhor opção: parcelado',
       text,
       savingsLabel: `Vantagem do parcelado sobre o ${cashbackCash > 0 ? 'custo' : 'preço'} à vista:`,
@@ -1057,7 +1101,7 @@ const SimulationController = {
     if (!isento) elements.irPaid.textContent = 'já sem o IR'
   },
 
-  displayPlans(context, bestId) {
+  displayPlans(context, winners) {
     const { simulation } = context
     const { cashResult, installmentResult, alternativeResult: alt } = simulation
     const { cashbackGrowth, cashbackHorizon } = simulation
@@ -1125,7 +1169,9 @@ const SimulationController = {
       cash: elements.cashTotalCost,
       installment: elements.installmentTotalCost,
       alternative: elements.altTotalCost,
-    }).forEach(([id, el]) => el?.classList.toggle('is-loser', id !== bestId))
+    }).forEach(([id, el]) =>
+      el?.classList.toggle('is-loser', !winners.includes(id)),
+    )
   },
 
   // Bloco da antecipação: oferta, ponto de equilíbrio, taxas e o plano
@@ -1213,6 +1259,11 @@ function lerOutroParcelamentoWebMCP(outro) {
   }
 }
 
+function melhorDoParWebMCP({ isPairTied, comparison }) {
+  if (isPairTied) return 'empate'
+  return comparison.isCashBetter ? 'a_vista' : 'parcelado'
+}
+
 function apresentarOpcoesWebMCP(simulacao, alternative) {
   const { cashResult, installmentResult, alternativeResult, ranking } =
     simulacao
@@ -1225,8 +1276,10 @@ function apresentarOpcoesWebMCP(simulacao, alternative) {
     }),
     ...(alternativeResult && {
       ranking: {
-        melhor: OPCAO_WEBMCP[ranking.best.id],
-        segunda_melhor: OPCAO_WEBMCP[ranking.second.id],
+        melhor: ranking.isTie ? 'empate' : OPCAO_WEBMCP[ranking.best.id],
+        ...(!ranking.isTie && {
+          segunda_melhor: OPCAO_WEBMCP[ranking.second.id],
+        }),
         economia: asShown(ranking.savings),
         economia_pct: asShown(ranking.savingsPercent),
         recomendacao: FinancialCalculator.generateRankingText(ranking),
@@ -1259,7 +1312,7 @@ function parcelamentoWebMCPTools() {
     default: 0,
   }
 
-  const opcao = { type: 'string', enum: Object.values(OPCAO_WEBMCP) }
+  const opcoes = Object.values(OPCAO_WEBMCP)
 
   return [
     defineWebMCPTool({
@@ -1343,7 +1396,7 @@ function parcelamentoWebMCPTools() {
       ),
       outputSchema: toolObjectSchema(
         {
-          melhor: { type: 'string', enum: ['a_vista', 'parcelado'] },
+          melhor: { type: 'string', enum: ['a_vista', 'parcelado', 'empate'] },
           recomendacao: texto,
           economia: numero,
           economia_pct: numero,
@@ -1360,13 +1413,16 @@ function parcelamentoWebMCPTools() {
           meses: { type: 'integer' },
           cashback_a_vista: numero,
           cashback_parcelado: numero,
-          ranking: toolObjectSchema({
-            melhor: opcao,
-            segunda_melhor: opcao,
-            economia: numero,
-            economia_pct: numero,
-            recomendacao: texto,
-          }),
+          ranking: toolObjectSchema(
+            {
+              melhor: { ...texto, enum: [...opcoes, 'empate'] },
+              segunda_melhor: { ...texto, enum: opcoes },
+              economia: numero,
+              economia_pct: numero,
+              recomendacao: texto,
+            },
+            ['melhor', 'economia', 'economia_pct', 'recomendacao'],
+          ),
           outro_parcelamento: toolObjectSchema({
             parcelas,
             valor_parcela: numero,
@@ -1469,7 +1525,7 @@ function parcelamentoWebMCPTools() {
         if (cdi.fonte === 'fallback') avisos.push('CDI: taxa de referência.')
         const plano = apresentarAntecipacaoWebMCP(anticipationResult, avisos)
         return {
-          melhor: comparison.isCashBetter ? 'a_vista' : 'parcelado',
+          melhor: melhorDoParWebMCP(simulacao),
           recomendacao: comparison.recommendation,
           economia: asShown(comparison.savings),
           economia_pct: asShown(comparison.savingsPercent),
