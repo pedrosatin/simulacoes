@@ -76,6 +76,10 @@ jobs:
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:
           node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instala dependências
+        run: npm ci
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
@@ -108,6 +112,7 @@ jobs:
           done
 
           node scripts/stamp-sitemap.js _site/sitemap.xml
+          node scripts/build-markdown.js _site
 
           echo "::group::Arquivos publicados"
           find _site -type f | sort
