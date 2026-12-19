@@ -36,6 +36,23 @@ const plain = (markdown) =>
       .replace(/\\\|/g, '|'),
   )
 
+const cellsOf = (line) =>
+  line
+    .slice(2, -2)
+    .split(' | ')
+    .map((cell) => plain(cell))
+
+const tablesOf = (markdown) =>
+  markdown
+    .split('\n\n')
+    .filter((block) => block.startsWith('| '))
+    .map((block) =>
+      block
+        .split('\n')
+        .filter((_, index) => index !== 1)
+        .map(cellsOf),
+    )
+
 let site
 
 beforeAll(async () => {
@@ -75,9 +92,11 @@ const pageFacts = (dir) =>
         .querySelector('meta[name="description"]')
         .getAttribute('content'),
       canonical: doc.querySelector('link[rel="canonical"]').href,
-      texts: ['p', 'li', 'th', 'td'].flatMap(texts),
-      tables: [...doc.querySelectorAll(`${SECTION} table`)].map(
-        (table) => table.querySelectorAll('tbody tr').length,
+      texts: ['h2', 'h3', 'p', 'li', 'caption'].flatMap(texts),
+      tables: [...doc.querySelectorAll(`${SECTION} table`)].map((table) =>
+        [...table.rows].map((row) =>
+          [...row.cells].map((cell) => squash(cell.textContent)),
+        ),
       ),
     }
   })
@@ -100,14 +119,9 @@ describe('index.md de cada calculadora', () => {
     }
   })
 
-  it.each(withMarkdown)('%s: toda tabela tem linhas', async (dir) => {
+  it.each(withMarkdown)('%s: tabelas iguais às da página', async (dir) => {
     const facts = await pageFacts(dir)
-    const rows = read(dir, 'index.md')
-      .split('\n')
-      .filter((line) => line.startsWith('| '))
-    for (const count of facts.tables) expect(count).toBeGreaterThan(0)
-    const expected = facts.tables.reduce((sum, count) => sum + count + 2, 0)
-    expect(rows).toHaveLength(expected)
+    expect(tablesOf(read(dir, 'index.md'))).toEqual(facts.tables)
   })
 
   it('should not write markdown for regra-de-tres', () => {
