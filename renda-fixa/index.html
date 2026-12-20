@@ -447,11 +447,17 @@
                   <tr>
                     <th scope="col">Aplicação</th>
                     <th scope="col">Líquido a.a.</th>
-                    <th scope="col">No prazo</th>
+                    <th id="rfPrazoColuna" scope="col">No prazo</th>
+                    <th id="rfFocusColuna" scope="col" hidden>Pelo Focus</th>
                   </tr>
                 </thead>
                 <tbody id="rfResumo"></tbody>
               </table>
+
+              <p id="rfFocus" class="note" hidden>
+                <span class="note__tag">Focus</span>
+                <span id="rfFocusTexto"></span>
+              </p>
 
               <p class="note">
                 <span class="note__tag">LCI × CDB</span>
@@ -843,6 +849,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/financeiro.js"></script>
+    <script src="../js/focus.js"></script>
     <script src="../js/webmcp.js"></script>
     <script src="renda-fixa.js"></script>
   </body>

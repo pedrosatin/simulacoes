@@ -427,3 +427,39 @@ describe('buscarTaxas', () => {
     expect(Object.values(t).every((x) => x.fallback)).toBe(true)
   })
 })
+
+describe('simularRendaFixa com cenário mês a mês', () => {
+  const constante = (entrada) => ({
+    cdi: Array(13).fill(entrada.cdi),
+    selic: Array(13).fill(entrada.selicMeta),
+    ipca: Array(13).fill(entrada.ipca),
+  })
+
+  it.each([{ meses: 12 }, { dias: 100 }])(
+    'repete o resultado fixo quando o cenário não muda, em %o',
+    (prazo) => {
+      const entrada = { ...BASE, prazo, selicOver: BASE.cdi }
+      const fixo = simularRendaFixa(entrada)
+      const cenario = simularRendaFixa({
+        ...entrada,
+        cenario: constante(entrada),
+      })
+
+      for (const { id, liquido } of fixo.produtos) {
+        expect(produto(cenario, id).liquido).toBeCloseTo(liquido, 6)
+      }
+    },
+  )
+
+  it('a poupança cai quando a Selic do cenário passa abaixo de 8,5%', () => {
+    const entrada = { ...BASE, prazo: { meses: 12 } }
+    const emQueda = simularRendaFixa({
+      ...entrada,
+      cenario: { ...constante(entrada), selic: Array(12).fill(0.08) },
+    })
+
+    expect(produto(emQueda, 'poupanca').liquido).toBeLessThan(
+      produto(simularRendaFixa(entrada), 'poupanca').liquido,
+    )
+  })
+})

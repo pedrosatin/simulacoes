@@ -279,3 +279,20 @@ describe('correção (TR) economizada', () => {
     }
   })
 })
+
+describe('cdiPorMes', () => {
+  it('igual ao CDI constante repete o patrimônio', () => {
+    const fixo = compararAmortizarOuInvestir(BASE)
+    const caminho = compararAmortizarOuInvestir({
+      ...BASE,
+      cdiPorMes: Array(600).fill(BASE.cdiAnual),
+    })
+
+    for (const c of ['prazo', 'parcela', 'investir']) {
+      expect(caminho.caminhos[c].patrimonio).toBeCloseTo(
+        fixo.caminhos[c].patrimonio,
+        2,
+      )
+    }
+  })
+})
