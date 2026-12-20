@@ -262,6 +262,19 @@ describe('Amortizar ou investir UI com o Boletim Focus', () => {
   let originalFetch
 
   beforeEach(async () => {
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 4, 10),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+      ],
+    })
     limparCacheBCB()
     limparCacheFocus()
     originalFetch = global.fetch
@@ -274,6 +287,7 @@ describe('Amortizar ou investir UI com o Boletim Focus', () => {
   })
 
   afterEach(() => {
+    jest.useRealTimers()
     global.fetch = originalFetch
   })
 

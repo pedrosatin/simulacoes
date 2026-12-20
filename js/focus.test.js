@@ -1,5 +1,9 @@
 const { buscarFocus, cenarioFocus, limparCacheFocus } = require('./focus.js')
-const { fatorAcumulado, limparCacheBCB } = require('./financeiro.js')
+const {
+  fatorAcumulado,
+  fetchSerieBCB,
+  limparCacheBCB,
+} = require('./financeiro.js')
 const { respostaFocus, json } = require('./focus.fixture.js')
 
 const respostas = (url) =>
@@ -29,7 +33,8 @@ describe('Boletim Focus', () => {
     expect(focus.selicAtual).toBeCloseTo(0.1375)
     expect(focus.reunioes.map((r) => r.taxa)).toEqual([0.1375, 0.12, 0.1])
     expect(focus.ipcaAnual).toEqual({ 2026: 0.05, 2027: 0.04 })
-    expect(focus.ultimoAno).toBe(2028)
+    expect(focus.ultimoAnoSelic).toBe(2028)
+    expect(focus.ultimoAnoIpca).toBe(2027)
   })
 
   it('guarda o resultado e não consulta de novo', async () => {
@@ -71,6 +76,46 @@ describe('Boletim Focus', () => {
     expect(ipca[0]).toBeCloseTo(0.05)
     expect(ipca[1]).toBeCloseTo(0.04)
     expect(ipca[25]).toBeCloseTo(0.04)
+  })
+})
+
+describe('Boletim Focus: falhas e bordas', () => {
+  let originalFetch
+  let warnSpy
+
+  beforeEach(() => {
+    originalFetch = global.fetch
+    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    limparCacheBCB()
+    limparCacheFocus()
+  })
+
+  afterEach(() => {
+    global.fetch = originalFetch
+    warnSpy.mockRestore()
+  })
+
+  it('a falha da Selic meta não deixa NaN para quem consulta depois', async () => {
+    global.fetch = jest.fn(
+      (url) => respostaFocus(url) ?? Promise.reject(new Error('rede')),
+    )
+    await buscarFocus()
+
+    const meta = await fetchSerieBCB(432, { fallback: 13.75 })
+
+    expect(meta).toMatchObject({ valor: 13.75, fallback: true })
+  })
+
+  it('usa a mediana anual logo depois da última reunião, no mesmo ano', () => {
+    const focus = {
+      selicAtual: 0.14,
+      reunioes: [{ chave: 2028 * 12 + 4, taxa: 0.1125 }],
+      selicAnual: { 2028: 0.1025 },
+      ipcaAnual: { 2028: 0.04 },
+    }
+    const { selic } = cenarioFocus(focus, new Date(2028, 3, 10), 4)
+
+    expect(selic).toEqual([0.14, 0.1125, 0.1025, 0.1025])
   })
 })
 

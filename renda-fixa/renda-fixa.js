@@ -625,6 +625,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let campoComErro = null
   let focus = null
+  let enviado = null
 
   /** Mostra `erro` ({ campo, mensagem }) e marca o campo; null limpa. */
   function mostrarErro(erro) {
@@ -737,7 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const { melhor: lider } = comFocus
       setText(
         'rfFocusTexto',
-        `Se a Selic e o IPCA seguirem a expectativa do mercado (Boletim Focus de ${focus.data}), o maior rendimento é ${lider.nome}: ${formatCurrency(lider.liquido)}. O prefixado não muda. Depois de ${focus.ultimoAno}, vale a última expectativa.`,
+        `Se a Selic e o IPCA seguirem a expectativa do mercado (Boletim Focus de ${focus.data}), o maior rendimento é ${lider.nome}: ${formatCurrency(lider.liquido)}. O prefixado não muda. Depois de ${focus.ultimoAnoSelic} (Selic) e de ${focus.ultimoAnoIpca} (IPCA), vale a última expectativa.`,
       )
     }
 
@@ -756,19 +757,24 @@ document.addEventListener('DOMContentLoaded', () => {
       return
     }
 
-    const hoje = new Date()
-    const resultado = calcularRendaFixa(dados, taxas, hoje)
+    enviado = { dados, data: new Date() }
+    mostrarEnviado()
+
+    if (scroll) scrollToResult(resultsSection)
+  }
+
+  function mostrarEnviado() {
+    const { dados, data } = enviado
+    const resultado = calcularRendaFixa(dados, taxas, data)
     const comFocus =
       focus &&
       calcularRendaFixa(
         dados,
         taxas,
-        hoje,
-        cenarioFocus(focus, hoje, Math.ceil(resultado.diasUteis / 21)),
+        data,
+        cenarioFocus(focus, data, Math.ceil(resultado.diasUteis / 21)),
       )
     exibir(resultado, { ...dados, cdbPct: dados.cdbPct / 100 }, comFocus)
-
-    if (scroll) scrollToResult(resultsSection)
   }
 
   form.addEventListener('submit', (event) => {
@@ -778,6 +784,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   form.addEventListener('reset', () => {
     mostrarErro(null)
+    enviado = null
     resultsSection.style.display = 'none'
     byId('rfDetalheSection').hidden = true
     if (emptyState) emptyState.hidden = false
@@ -807,7 +814,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   buscarFocus().then((resposta) => {
     focus = resposta
-    if (resultsSection.style.display === 'block') calcular({ scroll: false })
+    if (focus && enviado) mostrarEnviado()
   })
 
   buscarTaxas().then((resposta) => {

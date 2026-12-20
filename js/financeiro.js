@@ -906,6 +906,11 @@ function itemDoSGS(item, faixa) {
   return { valor, data: item.data }
 }
 
+function comReserva(resultado, fallback) {
+  if (!resultado.fallback) return { ...resultado }
+  return { ...resultado, valor: fallback }
+}
+
 /**
  * Último valor de uma série do SGS do Banco Central, em % a.a. para as
  * séries de juros: { valor, data } com data em dd/mm/aaaa.
@@ -922,7 +927,7 @@ async function fetchSerieBCB(
 ) {
   const cache = bcbCache.get(codigo)
   if (cache && Date.now() - cache.timestamp < BCB_CACHE_MS) {
-    return { ...cache.resultado }
+    return comReserva(cache.resultado, fallback)
   }
 
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigo}/dados/ultimos/1?formato=json`
@@ -936,11 +941,11 @@ async function fetchSerieBCB(
       `Erro ao buscar a série ${codigo} do Banco Central:`,
       error.message,
     )
-    resultado = { valor: fallback, data: hojeDDMMAAAA(), fallback: true }
+    resultado = { data: hojeDDMMAAAA(), fallback: true }
   }
 
   bcbCache.set(codigo, { resultado, timestamp: Date.now() })
-  return { ...resultado }
+  return comReserva(resultado, fallback)
 }
 
 /** Última TR mensal mostrada na página de Financiamento. */

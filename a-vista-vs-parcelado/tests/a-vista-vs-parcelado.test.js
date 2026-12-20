@@ -15,6 +15,8 @@ const {
   fluxosDoParcelamento,
   limparCacheBCB,
 } = require('../../js/financeiro.js')
+const { limparCacheFocus } = require('../../js/focus.js')
+const { respostaFocus, json } = require('../../js/focus.fixture.js')
 const { parseISODateLocal } = require('../../js/utils.js')
 
 // Data fixa das aplicações: a parcela 5 vence em 151 dias, a 6 em 182 e a 12
@@ -1698,5 +1700,56 @@ describe('Parcelamento pelo Boletim Focus', () => {
       fixo.installmentResult.effectiveCost,
     )
     expect(emQueda.cashResult.effectiveCost).toBe(fixo.cashResult.effectiveCost)
+  })
+})
+
+describe('Parcelamento: Focus que chega depois do envio', () => {
+  let originalFetch
+
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  beforeEach(() => {
+    limparCacheBCB()
+    limparCacheFocus()
+    originalFetch = global.fetch
+    SimulationController.focus = null
+    SimulationController.enviado = null
+  })
+
+  afterEach(() => {
+    global.fetch = originalFetch
+    SimulationController.focus = null
+    SimulationController.enviado = null
+  })
+
+  it('usa o que foi enviado, e não o rascunho do formulário', async () => {
+    let liberar
+    const espera = new Promise((resolve) => (liberar = resolve))
+    global.fetch = jest.fn((url) =>
+      respostaFocus(url)
+        ? espera.then(() => respostaFocus(url))
+        : json([{ data: '27/01/2027', valor: '13.65' }]),
+    )
+    elements.productValue.value = '1200'
+    elements.cashValue.value = '1100'
+    elements.installments.value = '12'
+    await SimulationController.init()
+    await SimulationController.performSimulation({ scroll: false })
+    const enviado = SimulationController.enviado
+    elements.installments.value = ''
+
+    liberar()
+    await flush()
+    await flush()
+    await flush()
+
+    expect(elements.focusRow.hidden).toBe(false)
+    expect(elements.installmentFocusCost.textContent).toBe(
+      Utils.formatCurrency(
+        SimulationController.cenarioDoFocus(enviado).installmentResult
+          .effectiveCost,
+      ),
+    )
+    expect(elements.focusText.textContent).toContain('Boletim Focus')
   })
 })

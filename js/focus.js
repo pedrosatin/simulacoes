@@ -70,14 +70,18 @@ function lerFocus(reunioes, anuais, selicAtual) {
   if (lista.length === 0 || Object.keys(ipcaAnual).length === 0) {
     throw new Error('Expectativas incompletas')
   }
-  const anos = [...Object.keys(selicAnual), ...Object.keys(ipcaAnual)]
+  const anosComSelic = [
+    ...Object.keys(selicAnual).map(Number),
+    ...lista.map((r) => Math.floor(r.chave / 12)),
+  ]
   return {
     data: selic[0].Data.split('-').toReversed().join('/'),
     selicAtual,
     reunioes: lista,
     selicAnual,
     ipcaAnual,
-    ultimoAno: Math.max(...anos.map(Number)),
+    ultimoAnoSelic: Math.max(...anosComSelic),
+    ultimoAnoIpca: Math.max(...Object.keys(ipcaAnual).map(Number)),
   }
 }
 
@@ -120,7 +124,6 @@ function valorAteOAno(mapa, ano) {
 function cenarioFocus(focus, dataBase, meses) {
   const inicio = dataBase.getFullYear() * 12 + dataBase.getMonth()
   const ultimaReuniao = focus.reunioes.at(-1)
-  const anoDaUltima = Math.floor(ultimaReuniao.chave / 12)
   const selic = []
   const ipca = []
   for (let k = 0; k < Math.max(1, meses); k++) {
@@ -131,7 +134,9 @@ function cenarioFocus(focus, dataBase, meses) {
       taxa =
         focus.reunioes.findLast((r) => r.chave <= chave)?.taxa ??
         focus.selicAtual
-      if (ano > anoDaUltima) taxa = valorAteOAno(focus.selicAnual, ano) ?? taxa
+      if (chave > ultimaReuniao.chave) {
+        taxa = valorAteOAno(focus.selicAnual, ano) ?? taxa
+      }
     }
     selic.push(taxa)
     ipca.push(

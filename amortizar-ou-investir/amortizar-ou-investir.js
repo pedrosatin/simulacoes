@@ -470,7 +470,7 @@ if (typeof document !== 'undefined') {
       }
       setText(
         'focusText',
-        `Se o CDI seguir a expectativa do mercado (Boletim Focus de ${focus.data}): ${manchete(comFocus)}. Depois de ${focus.ultimoAno}, vale a última expectativa.`,
+        `Se o CDI seguir a expectativa do mercado (Boletim Focus de ${focus.data}): ${manchete(comFocus)}. Depois de ${focus.ultimoAnoSelic}, vale a última expectativa.`,
       )
     }
 

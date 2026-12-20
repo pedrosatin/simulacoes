@@ -707,9 +707,14 @@ const CdiAPI = {
   },
 }
 
+function mesesDoParcelamento({ installments, alternative }) {
+  return Math.max(installments, alternative?.installments ?? 0) + 1
+}
+
 // Controlador principal da simulação
 const SimulationController = {
   focus: null,
+  enviado: null,
 
   // Inicializar aplicação
   async init() {
@@ -717,8 +722,9 @@ const SimulationController = {
     this.setupFormValidation()
     buscarFocus().then((focus) => {
       this.focus = focus
-      if (elements.results.style.display !== 'block') return
-      if (!this.getValidationError()) this.performSimulation({ scroll: false })
+      if (focus && this.enviado) {
+        this.displayFocus(this.cenarioDoFocus(this.enviado))
+      }
     })
     await CdiAPI.updateRateDisplay()
   },
@@ -893,6 +899,7 @@ const SimulationController = {
   },
 
   hideResults() {
+    this.enviado = null
     elements.results.style.display = 'none'
     if (elements.resultsEmpty) elements.resultsEmpty.hidden = false
   },
@@ -974,14 +981,7 @@ const SimulationController = {
         dataAplicacao,
       }
       const simulation = simularParcelamento(entrada)
-      const meses =
-        Math.max(installments, options.alternative?.installments ?? 0) + 1
-      const comFocus =
-        this.focus &&
-        simularParcelamento({
-          ...entrada,
-          cdiPorMes: cenarioFocus(this.focus, dataAplicacao, meses).cdi,
-        })
+      this.enviado = entrada
       const { cashResult, installmentResult, comparison, anticipationResult } =
         simulation
 
@@ -995,13 +995,22 @@ const SimulationController = {
         anticipationMonth: options.anticipation?.month ?? 0,
         scroll,
       })
-      this.displayFocus(comFocus)
+      this.displayFocus(this.cenarioDoFocus(entrada))
     } catch (error) {
       Utils.showError('Erro ao realizar simulação. Tente novamente.')
       console.error('Erro na simulação:', error)
     } finally {
       elements.form.classList.remove('loading')
     }
+  },
+
+  cenarioDoFocus(entrada) {
+    if (!this.focus) return null
+    const meses = mesesDoParcelamento(entrada)
+    return simularParcelamento({
+      ...entrada,
+      cdiPorMes: cenarioFocus(this.focus, entrada.dataAplicacao, meses).cdi,
+    })
   },
 
   displayFocus(comFocus) {
@@ -1035,12 +1044,19 @@ const SimulationController = {
     const nome = (option) =>
       semVariantes && option.id === 'installment' ? 'parcelado' : option.name
     const verdict = ranking.isTie
-      ? 'há empate no custo hoje'
+      ? `há empate no custo hoje entre ${ranking.winners.map(nome).join(' e ')}`
       : `a melhor opção é ${nome(ranking.best)}, com economia de ${Utils.formatCurrency(ranking.savings)} sobre ${nome(ranking.second)}`
     const anticipation = anticipationResult
       ? ` A antecipação ${anticipationResult.worthIt ? 'compensa' : 'não compensa'}.`
       : ''
-    elements.focusText.textContent = `Se o CDI seguir a expectativa do mercado (Boletim Focus de ${this.focus.data}), ${verdict}.${anticipation}`
+    const { dataAplicacao } = this.enviado
+    const fim = dataAplicacao.getMonth() + mesesDoParcelamento(this.enviado) - 1
+    const alemDoFocus =
+      dataAplicacao.getFullYear() + Math.floor(fim / 12) >
+      this.focus.ultimoAnoSelic
+        ? ` Depois de ${this.focus.ultimoAnoSelic}, vale a última expectativa.`
+        : ''
+    elements.focusText.textContent = `Se o CDI seguir a expectativa do mercado (Boletim Focus de ${this.focus.data}), ${verdict}.${anticipation}${alemDoFocus}`
   },
 
   // Exibir resultados da simulação

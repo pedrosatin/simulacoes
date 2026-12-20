@@ -65,6 +65,12 @@ if (typeof document !== 'undefined') {
     <span id="anticipationYield"></span>
     <span id="planCost"></span>
     <span id="planNote"></span>
+    <span id="focusRow" hidden></span>
+    <span id="cashFocusCost"></span>
+    <span id="installmentFocusCost"></span>
+    <span id="altFocusCost" hidden></span>
+    <span id="focusNote" hidden></span>
+    <span id="focusText"></span>
     <span id="anticipationVerdict"></span>
   </div>
 `

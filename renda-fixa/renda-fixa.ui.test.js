@@ -190,12 +190,26 @@ describe('Renda fixa UI com o Boletim Focus', () => {
   let originalFetch
 
   beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 4, 10),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+      ],
+    })
     limparCacheBCB()
     limparCacheFocus()
     originalFetch = global.fetch
   })
 
   afterEach(() => {
+    jest.useRealTimers()
     global.fetch = originalFetch
   })
 
@@ -214,7 +228,31 @@ describe('Renda fixa UI com o Boletim Focus', () => {
     expect(document.getElementById('rfFocusColuna').hidden).toBe(false)
     const celulas = document.querySelectorAll('#rfResumo tr:first-child td')
     expect(celulas).toHaveLength(3)
+    const cdb = [...document.querySelectorAll('#rfResumo tr')].find((tr) =>
+      tr.textContent.includes('CDB, RDB ou LC'),
+    )
+    expect(cdb.cells[3].textContent).not.toBe(cdb.cells[2].textContent)
     expect(text('rfFocusTexto')).toContain('Boletim Focus de 11/12/2026')
+    expect(text('rfFocusTexto')).toContain(
+      'Depois de 2028 (Selic) e de 2027 (IPCA)',
+    )
+  })
+
+  it('o Focus que chega depois não lê o rascunho do formulário', async () => {
+    let liberar
+    const espera = new Promise((resolve) => (liberar = resolve))
+    await abrirPagina(fetchCom((url) => espera.then(() => respostaFocus(url))))
+    preencher({ prazo: '24' })
+    submeter()
+    document.getElementById('rfValor').value = ''
+
+    liberar()
+    await flush()
+    await flush()
+    await flush()
+
+    expect(document.getElementById('rfError').hidden).toBe(true)
+    expect(document.getElementById('rfFocusColuna').hidden).toBe(false)
   })
 
   it('sem o Focus mostra só o resultado de hoje', async () => {
