@@ -293,9 +293,17 @@ function aliquotaIRDoResgate(dataAplicacao, mes, mesBase = 0) {
   return aliquotaIRRegressivo(utilsDeData().diffInCalendarDays(inicio, fim))
 }
 
-/** x = P / [1 + ((1 + i)^k − 1) × (1 − IR)]: o aplicado que vira P líquido. */
-function aplicadoParaResgatar(parcela, taxaMensal, meses, ir) {
-  const rendimento = Math.pow(1 + taxaMensal, meses) - 1
+function fatorAcumulado(taxaMensal, meses, mesInicial = 0) {
+  if (!Array.isArray(taxaMensal)) return Math.pow(1 + taxaMensal, meses)
+  let fator = 1
+  for (let m = mesInicial; m < mesInicial + meses; m++) {
+    fator *= 1 + taxaMensal[Math.min(m, taxaMensal.length - 1)]
+  }
+  return fator
+}
+
+function aplicadoParaResgatar(parcela, fator, ir) {
+  const rendimento = fator - 1
   return parcela / (1 + rendimento * (1 - ir))
 }
 
@@ -317,7 +325,7 @@ function valorAplicarHoje(
 ) {
   if (meses <= 0) return parcela
   const ir = isento ? 0 : aliquotaIRDoResgate(dataAplicacao, meses)
-  return aplicadoParaResgatar(parcela, taxaMensal, meses, ir)
+  return aplicadoParaResgatar(parcela, fatorAcumulado(taxaMensal, meses), ir)
 }
 
 /**
@@ -346,8 +354,9 @@ function detalharAplicacao(
       const aliquota = isento
         ? 0
         : aliquotaIRDoResgate(dataAplicacao, mes, mesBase)
-      x = aplicadoParaResgatar(valor, taxaMensal, meses, aliquota)
-      bruto = x * (Math.pow(1 + taxaMensal, meses) - 1)
+      const fator = fatorAcumulado(taxaMensal, meses, mesBase)
+      x = aplicadoParaResgatar(valor, fator, aliquota)
+      bruto = x * (fator - 1)
     }
     aplicar += x
     rendimentoBruto += bruto
@@ -897,6 +906,11 @@ function itemDoSGS(item, faixa) {
   return { valor, data: item.data }
 }
 
+function comReserva(resultado, fallback) {
+  if (!resultado.fallback) return { ...resultado }
+  return { ...resultado, valor: fallback }
+}
+
 /**
  * Último valor de uma série do SGS do Banco Central, em % a.a. para as
  * séries de juros: { valor, data } com data em dd/mm/aaaa.
@@ -913,7 +927,7 @@ async function fetchSerieBCB(
 ) {
   const cache = bcbCache.get(codigo)
   if (cache && Date.now() - cache.timestamp < BCB_CACHE_MS) {
-    return { ...cache.resultado }
+    return comReserva(cache.resultado, fallback)
   }
 
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigo}/dados/ultimos/1?formato=json`
@@ -927,11 +941,11 @@ async function fetchSerieBCB(
       `Erro ao buscar a série ${codigo} do Banco Central:`,
       error.message,
     )
-    resultado = { valor: fallback, data: hojeDDMMAAAA(), fallback: true }
+    resultado = { data: hojeDDMMAAAA(), fallback: true }
   }
 
   bcbCache.set(codigo, { resultado, timestamp: Date.now() })
-  return { ...resultado }
+  return comReserva(resultado, fallback)
 }
 
 /** Última TR mensal mostrada na página de Financiamento. */
@@ -1052,6 +1066,7 @@ const financeiro = {
   taxaMensalDeAnual,
   taxaMensalDoCDI,
   fatorDoCDI,
+  fatorAcumulado,
   valorAplicarHoje,
   detalharAplicacao,
   valorPresenteLiquido,

@@ -456,6 +456,7 @@ test.each([
       expect(doc.getElementById(campo).value).toBe(antes)
       expect(
         page.fetch.mock.calls
+          .filter(([url]) => url.includes('api.bcb.gov.br'))
           .map(([url]) => Number(url.match(/sgs\.(\d+)\//)[1]))
           .toSorted((a, b) => a - b),
       ).toEqual(series)

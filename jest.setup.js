@@ -65,6 +65,12 @@ if (typeof document !== 'undefined') {
     <span id="anticipationYield"></span>
     <span id="planCost"></span>
     <span id="planNote"></span>
+    <span id="focusRow" hidden></span>
+    <span id="cashFocusCost"></span>
+    <span id="installmentFocusCost"></span>
+    <span id="altFocusCost" hidden></span>
+    <span id="focusNote" hidden></span>
+    <span id="focusText"></span>
     <span id="anticipationVerdict"></span>
   </div>
 `
@@ -77,6 +83,8 @@ Object.assign(global, utils)
 // js/financeiro.js tambem e carregado via <script> e fica global no browser.
 const financeiro = require('./js/financeiro.js')
 Object.assign(global, financeiro)
+
+Object.assign(global, require('./js/focus.js'))
 
 // js/folha.js (tabelas de INSS e IRRF) tambem e carregado via <script>.
 Object.assign(global, require('./js/folha.js'))

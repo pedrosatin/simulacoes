@@ -590,8 +590,22 @@
                     <td id="parcelaWealth" data-path="parcela"></td>
                     <td id="investirWealth" data-path="investir"></td>
                   </tr>
+                  <tr id="focusRow" hidden>
+                    <th scope="row">
+                      Pelo Focus
+                      <span class="ledger__note">juros esperados</span>
+                    </th>
+                    <td id="prazoFocus"></td>
+                    <td id="parcelaFocus"></td>
+                    <td id="investirFocus"></td>
+                  </tr>
                 </tfoot>
               </table>
+
+              <p id="focusNote" class="note" hidden>
+                <span class="note__tag">Focus</span>
+                <span id="focusText"></span>
+              </p>
 
               <p class="note">
                 <span class="note__tag">Reserva</span>
@@ -746,6 +760,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/financeiro.js"></script>
+    <script src="../js/focus.js"></script>
     <script src="../js/amortizar.js"></script>
     <script src="../js/webmcp.js"></script>
     <script src="amortizar-ou-investir.js"></script>
