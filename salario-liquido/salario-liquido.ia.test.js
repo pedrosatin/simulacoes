@@ -1,9 +1,5 @@
 /**
  * @jest-environment jsdom
- *
- * Frase lida pela IA do navegador no Salário Líquido: validação do JSON,
- * oferta de download, leitura que preenche o formulário, queda para as
- * regras e preferência "só regras". Motores falsos, sem rede.
  */
 
 const fs = require('fs')
@@ -200,44 +196,35 @@ describe('readingFromAi', () => {
   })
 })
 
-// --- Página ---
-
 const flush = async () => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0))
 }
 
-function gpu() {
-  return {
-    requestAdapter: async () => ({ features: new Set(['shader-f16']) }),
-  }
-}
-
-// WebLLM falso: responde pelo texto da frase. "pendente" só termina no
-// interruptGenerate, com a resposta pela metade, como no WebLLM.
-function fakeWebllm(answers) {
-  let interrupt = () => {}
-  const reply = (content) => ({ choices: [{ message: { content } }] })
-  const create = jest.fn(async ({ messages }) => {
-    const phrase = messages.at(-1).content
+function fakeNano(answers, availability = 'available') {
+  const prompt = jest.fn(async (phrase, { signal } = {}) => {
     const answer = answers[phrase] ?? '{"modo":"bruto"}'
     if (answer instanceof Error) throw answer
     if (answer === 'pendente') {
-      return new Promise((resolve) => {
-        interrupt = () => resolve(reply('{"modo'))
+      return new Promise((resolve, reject) => {
+        signal?.addEventListener('abort', () => {
+          const error = new Error('cancelado')
+          error.name = 'AbortError'
+          reject(error)
+        })
       })
     }
-    return reply(answer)
+    return answer
   })
+  const session = {
+    prompt,
+    clone: jest.fn(async () => session),
+    destroy: jest.fn(),
+  }
   return {
-    create,
-    hasModelInCache: async () => true,
-    CreateMLCEngine: jest.fn(async (id, { initProgressCallback }) => {
-      initProgressCallback({ progress: 0.42 })
-      return {
-        chat: { completions: { create } },
-        interruptGenerate: jest.fn(() => interrupt()),
-      }
-    }),
+    prompt,
+    session,
+    availability: jest.fn(async () => availability),
+    create: jest.fn(async () => session),
   }
 }
 
@@ -293,8 +280,8 @@ describe('AI on the page', () => {
     delete window.criarIaDaFrase
   })
 
-  it('stays as today without an engine', async () => {
-    loadPage({ LanguageModel: undefined, gpu: undefined })
+  it('stays as today without Gemini Nano', async () => {
+    loadPage({ LanguageModel: undefined })
     await flush()
     expect(byId('phraseAi').hidden).toBe(true)
     type('ganho 6 mil, 2 filhos')
@@ -302,30 +289,36 @@ describe('AI on the page', () => {
     expect(text('phraseFeedback')).toMatch(/^Entendi: salário bruto/)
   })
 
-  it('offers the download and fetches nothing until the click', async () => {
-    const webllm = fakeWebllm({})
-    const importar = jest.fn(async () => webllm)
-    loadPage({ LanguageModel: undefined, gpu: gpu(), importar })
+  it('stays as today when Gemini Nano is unavailable', async () => {
+    loadPage({ LanguageModel: fakeNano({}, 'unavailable') })
     await flush()
+    expect(byId('phraseAi').hidden).toBe(true)
+    type('ganho 6 mil, 2 filhos')
+    press()
+    expect(text('phraseFeedback')).toMatch(/^Entendi: salário bruto/)
+  })
 
+  it('offers Nano saying Chrome downloads it and starts on click', async () => {
+    const LanguageModel = fakeNano({}, 'downloadable')
+    loadPage({ LanguageModel })
+    await flush()
     expect(byId('phraseAi').hidden).toBe(false)
     expect(text('phraseAiAction')).toBe(
-      'Ler frases com IA no aparelho (baixa cerca de 340 MB uma vez)',
+      'Ler frases com a IA do Chrome (o Chrome baixa o modelo uma vez)',
     )
-    expect(importar).not.toHaveBeenCalled()
+    expect(LanguageModel.create).not.toHaveBeenCalled()
 
     // Sem aceitar, a frase vai pelas regras.
     type('ganho 6 mil, 2 filhos')
     press()
     expect(text('phraseFeedback')).toMatch(/^Entendi: /)
-    expect(importar).not.toHaveBeenCalled()
+    expect(LanguageModel.create).not.toHaveBeenCalled()
 
     byId('phraseAiAction').click()
+    expect(LanguageModel.create).toHaveBeenCalledTimes(1)
     expect(byId('phraseAiProgress').hidden).toBe(false)
     expect(text('phraseAiStatus')).toMatch(/^Baixando o modelo… /)
     await flush()
-    expect(importar).toHaveBeenCalledTimes(1)
-    expect(webllm.CreateMLCEngine).toHaveBeenCalledTimes(1)
     expect(byId('phraseAiProgress').hidden).toBe(true)
     expect(text('phraseAiStatus')).toBe(
       'Frases lidas pela IA do navegador, no aparelho.',
@@ -333,77 +326,55 @@ describe('AI on the page', () => {
     expect(text('phraseAiAction')).toBe('Usar só as regras')
   })
 
-  it('shows the download percentage', async () => {
+  it('shows the download percentage for Nano', async () => {
     let report
-    const webllm = fakeWebllm({})
-    webllm.CreateMLCEngine.mockImplementation(
-      (id, { initProgressCallback }) =>
+    const LanguageModel = fakeNano({}, 'downloadable')
+    LanguageModel.create.mockImplementation(
+      ({ monitor }) =>
         new Promise(() => {
-          report = initProgressCallback
+          monitor?.({
+            addEventListener: (eventName, listener) => {
+              if (eventName === 'downloadprogress') report = listener
+            },
+          })
         }),
     )
-    loadPage({
-      LanguageModel: undefined,
-      gpu: gpu(),
-      importar: async () => webllm,
-    })
+    loadPage({ LanguageModel })
     await flush()
     byId('phraseAiAction').click()
-    await flush()
-    report({ progress: 0.42 })
+    report({ loaded: 0.42 })
     expect(text('phraseAiStatus')).toBe('Baixando o modelo… 42%')
     expect(byId('phraseAiProgress').value).toBe(42)
     expect(byId('phraseAiAction').hidden).toBe(true)
   })
 
-  it('says when the download fails and keeps the rules', async () => {
-    const webllm = fakeWebllm({})
-    webllm.CreateMLCEngine.mockRejectedValue(new Error('sem memória de vídeo'))
-    loadPage({
-      LanguageModel: undefined,
-      gpu: gpu(),
-      importar: async () => webllm,
-    })
+  it('says when Nano preparation fails and keeps the rules', async () => {
+    const LanguageModel = fakeNano({}, 'downloadable')
+    LanguageModel.create.mockRejectedValue(new Error('espaço insuficiente'))
+    loadPage({ LanguageModel })
     await flush()
     byId('phraseAiAction').click()
     await flush()
     expect(text('phraseAiStatus')).toBe(
-      'Não deu para baixar o modelo (sem memória de vídeo). As frases seguem pelas regras.',
+      'Não deu para baixar o modelo (espaço insuficiente). As frases seguem pelas regras.',
     )
-    expect(text('phraseAiAction')).toMatch(/^Ler frases com IA/)
+    expect(text('phraseAiAction')).toBe(
+      'Ler frases com a IA do Chrome (o Chrome baixa o modelo uma vez)',
+    )
     type('ganho 3000')
     press()
     expect(text('phraseFeedback')).toMatch(/^Entendi: /)
   })
 
-  it('offers Nano saying Chrome downloads it', async () => {
-    const LanguageModel = {
-      availability: async () => 'downloadable',
-      create: jest.fn(async () => ({})),
-    }
-    loadPage({ LanguageModel, gpu: undefined })
-    await flush()
-    expect(text('phraseAiAction')).toBe(
-      'Ler frases com a IA do Chrome (o Chrome baixa o modelo uma vez)',
-    )
-    expect(LanguageModel.create).not.toHaveBeenCalled()
-    byId('phraseAiAction').click()
-    // Chamado dentro do clique, com a ativação do usuário.
-    expect(LanguageModel.create).toHaveBeenCalledTimes(1)
-  })
-
   describe('with the model ready', () => {
     const PHRASE =
       'Recebo 14500, sem filhos e tenho 2100 de vale, e 100 de plano'
-    let webllm
+    let nano
 
     const ready = async (answers, extra = {}) => {
-      webllm = fakeWebllm(answers)
-      window.localStorage.setItem('frase-ia:webllm', 'Qwen3-0.6B-q4f16_1-MLC')
+      nano = fakeNano(answers, 'available')
       loadPage({
-        LanguageModel: undefined,
-        gpu: gpu(),
-        importar: async () => webllm,
+        LanguageModel: nano,
         ...extra,
       })
       await flush()
@@ -449,12 +420,12 @@ describe('AI on the page', () => {
       type(PHRASE)
       press()
       await flush()
-      const calls = webllm.create.mock.calls.length
+      const calls = nano.prompt.mock.calls.length
       byId('phraseRulesOnce').click()
       expect(text('phraseFeedback')).toMatch(/^Entendi: salário bruto/)
       expect(byId('phraseQuestion').hidden).toBe(false)
       expect(byId('phraseRulesOnce').hidden).toBe(true)
-      expect(webllm.create.mock.calls.length).toBe(calls)
+      expect(nano.prompt.mock.calls.length).toBe(calls)
       // A próxima volta à IA.
       press()
       expect(text('phraseFeedback')).toBe('Lendo com a IA do navegador…')
@@ -469,13 +440,7 @@ describe('AI on the page', () => {
       type('ganho 6 mil')
       press()
       expect(text('phraseFeedback')).toMatch(/^Entendi: /)
-      expect(webllm.create).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          messages: expect.arrayContaining([
-            { role: 'user', content: 'ganho 6 mil' },
-          ]),
-        }),
-      )
+      expect(nano.prompt).not.toHaveBeenCalled()
 
       // Em outra visita a escolha continua.
       await ready({})

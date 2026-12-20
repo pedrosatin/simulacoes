@@ -1,9 +1,5 @@
 /**
  * @jest-environment jsdom
- *
- * IA do navegador para ler frases: escolha do motor, download, leitura com
- * prazo e preferência "só regras". Sem rede: o LanguageModel, a GPU e o
- * WebLLM são falsos, e o import do CDN é injetado.
  */
 
 const {
@@ -11,8 +7,6 @@ const {
   comPrazo,
   lerJsonDaIa,
   mensagensDaTarefa,
-  FRASE_IA_WEBLLM_URL,
-  FRASE_IA_CHAVE_BAIXADO,
 } = require('./frase-ia.js')
 
 const TAREFA = {
@@ -21,7 +15,6 @@ const TAREFA = {
   esquema: { type: 'object' },
 }
 
-// Armazenamento em memória, com a mesma interface do localStorage.
 function armazenamentoFalso(inicial = {}) {
   const dados = { ...inicial }
   return {
@@ -54,41 +47,10 @@ function nanoFalso(disponibilidade, resposta = '{"valor":6000}') {
   }
 }
 
-function gpuFalsa({ adaptador = true, f16 = true } = {}) {
-  return {
-    requestAdapter: jest.fn(async () =>
-      adaptador ? { features: new Set(f16 ? ['shader-f16'] : []) } : null,
-    ),
-  }
-}
-
-function webllmFalso({ resposta = '{"valor":6000}', emCache = true } = {}) {
-  const motor = {
-    chat: {
-      completions: {
-        create: jest.fn(async () => ({
-          choices: [{ message: { content: resposta } }],
-        })),
-      },
-    },
-    interruptGenerate: jest.fn(),
-  }
-  return {
-    motor,
-    hasModelInCache: jest.fn(async () => emCache),
-    CreateMLCEngine: jest.fn(async (id, { initProgressCallback }) => {
-      initProgressCallback({ progress: 0.25, text: '' })
-      initProgressCallback({ progress: 1, text: '' })
-      return motor
-    }),
-  }
-}
-
 describe('lerJsonDaIa', () => {
-  it('reads a plain, fenced or <think>-prefixed object', () => {
+  it('reads a plain or fenced object', () => {
     expect(lerJsonDaIa('{"a":1}')).toEqual({ a: 1 })
     expect(lerJsonDaIa('```json\n{"a":1}\n```')).toEqual({ a: 1 })
-    expect(lerJsonDaIa('<think> </think> {"a":1}')).toEqual({ a: 1 })
   })
 
   it.each(['', 'texto', '[1,2]', 'null', '42'])(
@@ -137,136 +99,62 @@ describe('comPrazo', () => {
   })
 })
 
-describe('criarIaDaFrase: escolha do motor', () => {
-  const importar = jest.fn()
-  beforeEach(() => importar.mockReset())
-
-  it('uses Gemini Nano when available, without touching WebLLM', async () => {
+describe('criarIaDaFrase: detecção', () => {
+  it('uses Gemini Nano when available', async () => {
     const ia = criarIaDaFrase(TAREFA, {
       LanguageModel: nanoFalso('available'),
-      gpu: gpuFalsa(),
-      importar,
       armazenamento: armazenamentoFalso(),
     })
-    await expect(ia.detectar()).resolves.toMatchObject({
-      motor: 'nano',
-      estado: 'pronto',
-    })
-    expect(importar).not.toHaveBeenCalled()
+    await expect(ia.detectar()).resolves.toEqual({ estado: 'pronto' })
   })
 
   it.each(['downloadable', 'downloading'])(
     'offers Nano when it is %s',
-    async (estado) => {
+    async (disponibilidade) => {
       const ia = criarIaDaFrase(TAREFA, {
-        LanguageModel: nanoFalso(estado),
-        gpu: undefined,
+        LanguageModel: nanoFalso(disponibilidade),
         armazenamento: armazenamentoFalso(),
       })
-      await expect(ia.detectar()).resolves.toMatchObject({
-        motor: 'nano',
-        estado: 'baixavel',
-      })
+      await expect(ia.detectar()).resolves.toEqual({ estado: 'baixavel' })
     },
   )
 
   it('checks availability without declaring languages', async () => {
     const nano = nanoFalso('available')
-    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano, gpu: undefined })
+    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano })
     await ia.detectar()
     await ia.preparar()
     expect(nano.availability).toHaveBeenCalledWith()
     expect(nano.create.mock.calls[0][0]).not.toHaveProperty('expectedInputs')
   })
 
-  it('falls to WebLLM when Nano is unavailable, offering the download without fetching the library', async () => {
-    const ia = criarIaDaFrase(TAREFA, {
-      LanguageModel: nanoFalso('unavailable'),
-      gpu: gpuFalsa(),
-      importar,
-      armazenamento: armazenamentoFalso(),
-    })
-    await expect(ia.detectar()).resolves.toMatchObject({
-      motor: 'webllm',
-      estado: 'baixavel',
-      megabytes: 340,
-    })
-    expect(importar).not.toHaveBeenCalled()
-  })
-
-  it('is ready when the model downloaded before is still in the cache', async () => {
-    const webllm = webllmFalso({ emCache: true })
-    importar.mockResolvedValue(webllm)
-    const ia = criarIaDaFrase(TAREFA, {
-      LanguageModel: undefined,
-      gpu: gpuFalsa(),
-      importar,
-      armazenamento: armazenamentoFalso({
-        [FRASE_IA_CHAVE_BAIXADO]: 'Qwen3-0.6B-q4f16_1-MLC',
-      }),
-    })
-    await expect(ia.detectar()).resolves.toMatchObject({ estado: 'pronto' })
-    expect(importar).toHaveBeenCalledWith(FRASE_IA_WEBLLM_URL)
-    expect(webllm.hasModelInCache).toHaveBeenCalledWith(
-      'Qwen3-0.6B-q4f16_1-MLC',
-    )
-  })
-
-  it('offers again when the browser evicted the model', async () => {
-    importar.mockResolvedValue(webllmFalso({ emCache: false }))
-    const armazenamento = armazenamentoFalso({
-      [FRASE_IA_CHAVE_BAIXADO]: 'Qwen3-0.6B-q4f16_1-MLC',
-    })
-    const ia = criarIaDaFrase(TAREFA, {
-      LanguageModel: undefined,
-      gpu: gpuFalsa(),
-      importar,
-      armazenamento,
-    })
-    await expect(ia.detectar()).resolves.toMatchObject({ estado: 'baixavel' })
-    expect(armazenamento.dados).toEqual({})
-  })
-
-  it('uses the f32 model on GPUs without shader-f16', async () => {
-    const webllm = webllmFalso()
-    const ia = criarIaDaFrase(TAREFA, {
-      LanguageModel: undefined,
-      gpu: gpuFalsa({ f16: false }),
-      importar: async () => webllm,
-      armazenamento: armazenamentoFalso(),
-    })
-    await ia.detectar()
-    await ia.preparar()
-    expect(webllm.CreateMLCEngine.mock.calls[0][0]).toBe(
-      'Qwen3-0.6B-q4f32_1-MLC',
-    )
-  })
-
   it.each([
-    ['no LanguageModel nor WebGPU', {}],
-    ['a WebGPU without adapter', { gpu: gpuFalsa({ adaptador: false }) }],
+    ['no LanguageModel', {}],
+    ['Nano unavailable', { LanguageModel: nanoFalso('unavailable') }],
     [
-      'Nano unavailable and no WebGPU',
-      { LanguageModel: nanoFalso('unavailable') },
+      'availability throwing',
+      {
+        LanguageModel: {
+          availability: jest.fn(async () => {
+            throw new Error('sem suporte')
+          }),
+        },
+      },
     ],
-  ])('finds no engine with %s', async (nome, ambiente) => {
+  ])('reports indisponivel with %s', async (nome, ambiente) => {
     const ia = criarIaDaFrase(TAREFA, {
       LanguageModel: undefined,
-      gpu: undefined,
       ...ambiente,
     })
-    await expect(ia.detectar()).resolves.toMatchObject({
-      motor: null,
-      estado: 'indisponivel',
-    })
+    await expect(ia.detectar()).resolves.toEqual({ estado: 'indisponivel' })
     await expect(ia.preparar()).rejects.toThrow()
   })
 })
 
-describe('criarIaDaFrase: download e leitura', () => {
+describe('criarIaDaFrase: preparação e leitura', () => {
   it('creates the Nano session at once (user activation) and reports progress', async () => {
     const nano = nanoFalso('downloadable')
-    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano, gpu: undefined })
+    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano })
     await ia.detectar()
     const aoProgresso = jest.fn()
     const pronto = ia.preparar({ aoProgresso })
@@ -282,7 +170,7 @@ describe('criarIaDaFrase: download e leitura', () => {
 
   it('reads with Nano using the schema as response constraint', async () => {
     const nano = nanoFalso('available', '{"valor":7000}')
-    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano, gpu: undefined })
+    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano })
     await ia.detectar()
     await expect(ia.ler('ganho 7 mil')).resolves.toEqual({ valor: 7000 })
     expect(nano.sessao.prompt).toHaveBeenCalledWith(
@@ -292,77 +180,41 @@ describe('criarIaDaFrase: download e leitura', () => {
     expect(nano.sessao.destroy).toHaveBeenCalled()
   })
 
-  it('downloads WebLLM only on preparar, warms it up and remembers it', async () => {
-    const webllm = webllmFalso()
-    const importar = jest.fn(async () => webllm)
-    const armazenamento = armazenamentoFalso()
-    const ia = criarIaDaFrase(TAREFA, {
-      LanguageModel: undefined,
-      gpu: gpuFalsa(),
-      importar,
-      armazenamento,
-    })
+  it('retries preparing after a failed create', async () => {
+    const nano = nanoFalso('downloadable')
+    nano.create.mockRejectedValueOnce(new Error('falhou'))
+    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano })
     await ia.detectar()
-    expect(importar).not.toHaveBeenCalled()
-
-    const aoProgresso = jest.fn()
-    await ia.preparar({ aoProgresso })
-    expect(aoProgresso.mock.calls).toEqual([[0.25], [1]])
-    expect(armazenamento.dados[FRASE_IA_CHAVE_BAIXADO]).toBe(
-      'Qwen3-0.6B-q4f16_1-MLC',
-    )
-    // Aquecimento: uma resposta curta com o mesmo esquema.
-    expect(webllm.motor.chat.completions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ max_tokens: 4 }),
-    )
+    await expect(ia.preparar()).rejects.toThrow('falhou')
+    await expect(ia.preparar()).resolves.toBe(nano.sessao)
+    expect(nano.create).toHaveBeenCalledTimes(2)
   })
 
-  it('reads with WebLLM in JSON mode with the schema', async () => {
-    const webllm = webllmFalso({ resposta: '{"valor":8000}' })
+  it('times out and aborts the Nano generation', async () => {
+    const nano = nanoFalso('available')
+    let aborted = false
+    nano.sessao.prompt.mockImplementation(
+      (texto, { signal }) =>
+        new Promise(() => {
+          signal?.addEventListener('abort', () => {
+            aborted = true
+          })
+        }),
+    )
     const ia = criarIaDaFrase(TAREFA, {
-      LanguageModel: undefined,
-      gpu: gpuFalsa(),
-      importar: async () => webllm,
-      armazenamento: armazenamentoFalso(),
-    })
-    await ia.detectar()
-    await expect(ia.ler('salário de 8 mil')).resolves.toEqual({ valor: 8000 })
-    const pedido = webllm.motor.chat.completions.create.mock.calls.at(-1)[0]
-    expect(pedido.messages.at(-1)).toEqual({
-      role: 'user',
-      content: 'salário de 8 mil',
-    })
-    expect(pedido.response_format).toEqual({
-      type: 'json_object',
-      schema: JSON.stringify(TAREFA.esquema),
-    })
-    expect(pedido.extra_body).toEqual({ enable_thinking: false })
-  })
-
-  it('times out and interrupts the generation', async () => {
-    const webllm = webllmFalso()
-    const ia = criarIaDaFrase(TAREFA, {
-      LanguageModel: undefined,
-      gpu: gpuFalsa(),
-      importar: async () => webllm,
-      armazenamento: armazenamentoFalso(),
+      LanguageModel: nano,
       tempoMaximo: 20,
     })
     await ia.detectar()
-    await ia.preparar()
-    webllm.motor.chat.completions.create.mockImplementation(
-      () => new Promise(() => {}),
-    )
     await expect(ia.ler('ganho 6 mil')).rejects.toMatchObject({
       name: 'TimeoutError',
     })
-    expect(webllm.motor.interruptGenerate).toHaveBeenCalled()
+    expect(aborted).toBe(true)
   })
 
   it('rejects a reply that is not JSON', async () => {
     const ia = criarIaDaFrase(TAREFA, {
       LanguageModel: nanoFalso('available', 'Claro! O salário é 6 mil.'),
-      gpu: undefined,
     })
     await ia.detectar()
     await expect(ia.ler('ganho 6 mil')).rejects.toMatchObject({

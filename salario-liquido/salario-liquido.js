@@ -1100,7 +1100,6 @@ document.addEventListener('DOMContentLoaded', function () {
   let aiLoaded = false
   let aiPercent = 0
   let aiError = ''
-  let aiMegabytes = 340
   let aiReading = null
   let readingCount = 0
 
@@ -1113,7 +1112,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function renderAi() {
     if (!ai || !aiBox) return
-    aiBox.hidden = ai.motor === null
+    aiBox.hidden = ai.estado === 'indisponivel'
     if (aiBox.hidden) return
     aiProgress.hidden = aiBusy === null
     aiProgress.value = aiPercent
@@ -1130,10 +1129,7 @@ document.addEventListener('DOMContentLoaded', function () {
       action = ai.soRegras ? 'Usar a IA do navegador' : 'Usar só as regras'
     } else {
       status = aiError
-      action =
-        ai.motor === 'nano'
-          ? 'Ler frases com a IA do Chrome (o Chrome baixa o modelo uma vez)'
-          : `Ler frases com IA no aparelho (baixa cerca de ${aiMegabytes} MB uma vez)`
+      action = 'Ler frases com a IA do Chrome (o Chrome baixa o modelo uma vez)'
     }
     setText('phraseAiStatus', status)
     aiAction.textContent = action
@@ -1188,10 +1184,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (ai) {
     ai.detectar()
-      .then((found) => {
-        aiMegabytes = found.megabytes ?? aiMegabytes
-        renderAi()
-      })
+      .then(() => renderAi())
       .catch(() => {})
   }
 
