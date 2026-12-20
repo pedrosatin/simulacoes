@@ -29,6 +29,7 @@ function motorFinanceiro() {
       tabelaSAC,
       tabelaPrice,
       taxaMensalDoCDI,
+      fatorAcumulado,
       aliquotaIRRegressivo,
       aliquotaIOFRegressivo,
       somarMesesCalendario,
@@ -73,8 +74,12 @@ function aplicarAportes(
   for (const { mes, valor } of aportes) {
     if (!(valor > 0)) continue
     const meses = horizonte - mes
-    const bruto =
-      meses > 0 ? valor * Math.expm1(meses * Math.log1p(taxaMensal)) : 0
+    let bruto = 0
+    if (meses > 0) {
+      bruto = Array.isArray(taxaMensal)
+        ? valor * (motor.fatorAcumulado(taxaMensal, meses, mes) - 1)
+        : valor * Math.expm1(meses * Math.log1p(taxaMensal))
+    }
     let iofAporte = 0
     let irAporte = 0
     if (!isento && bruto > 0) {
@@ -140,6 +145,7 @@ function compararAmortizarOuInvestir({
   extraMensal = 0,
   cdiAnual,
   percentualCDI = 1,
+  cdiPorMes,
   isento = false,
   dataBase = new Date(),
 }) {
@@ -147,6 +153,9 @@ function compararAmortizarOuInvestir({
   const tabela = sistema === 'price' ? motor.tabelaPrice : motor.tabelaSAC
   const horizonte = prazo
   const taxaInvestimento = motor.taxaMensalDoCDI(cdiAnual, percentualCDI)
+  const taxasDaAplicacao =
+    cdiPorMes?.map((cdi) => motor.taxaMensalDoCDI(cdi, percentualCDI)) ??
+    taxaInvestimento
   const extras = extrasDoPlano({ extraUnico, extraMensal }, horizonte)
   const primeiroExtra = extras.findIndex((valor, mes) => mes > 0 && valor > 0)
 
@@ -176,7 +185,7 @@ function compararAmortizarOuInvestir({
         valor: Math.max(0, total - pago[mes]) / 100,
       }))
       .filter(({ mes, valor }) => mes > 0 && valor > 0)
-    const aplicacao = aplicarAportes(aportes, taxaInvestimento, horizonte, {
+    const aplicacao = aplicarAportes(aportes, taxasDaAplicacao, horizonte, {
       isento,
       dataBase,
     })

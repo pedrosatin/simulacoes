@@ -16,3 +16,25 @@
 .ref__grid > * {
   align-self: start;
 }
+
+.calc__result {
+  container-type: inline-size;
+}
+
+@container (max-width: 480px) {
+  .has-focus :is(th, td) {
+    font-size: var(--text-sm);
+  }
+
+  .has-focus tr > * {
+    padding-inline: var(--space-1);
+  }
+
+  .has-focus tr > :first-child {
+    padding-left: var(--space-3);
+  }
+
+  .has-focus tr > :last-child {
+    padding-right: var(--space-3);
+  }
+}

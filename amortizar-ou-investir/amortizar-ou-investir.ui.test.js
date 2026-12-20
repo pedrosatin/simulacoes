@@ -6,6 +6,9 @@
 const fs = require('fs')
 const path = require('path')
 
+const { limparCacheFocus } = require('../js/focus.js')
+const { respostaFocus, json } = require('../js/focus.fixture.js')
+
 const HTML = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
 const MARKUP = HTML.slice(HTML.indexOf('<body>') + 6, HTML.indexOf('</body>'))
 
@@ -82,6 +85,7 @@ describe('Amortizar ou investir UI', () => {
     expect(scripts).toEqual([
       '../js/utils.js',
       '../js/financeiro.js',
+      '../js/focus.js',
       '../js/amortizar.js',
       '../js/webmcp.js',
       'amortizar-ou-investir.js',
@@ -251,5 +255,34 @@ describe('Amortizar ou investir UI', () => {
     expect(byId('payoffResults').hidden).toBe(true)
     expect(byId('payoffEmpty').hidden).toBe(false)
     expect(byId('payoffError').hidden).toBe(true)
+  })
+})
+
+describe('Amortizar ou investir UI com o Boletim Focus', () => {
+  let originalFetch
+
+  beforeEach(async () => {
+    limparCacheBCB()
+    limparCacheFocus()
+    originalFetch = global.fetch
+    global.fetch = jest.fn((url) => respostaFocus(url) ?? json(CDI_BCB))
+    start()
+    await flush()
+    await flush()
+    fill(EXAMPLE)
+    submit()
+  })
+
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  it('mostra o patrimônio dos três caminhos pelo Focus', () => {
+    expect(byId('focusRow').hidden).toBe(false)
+    for (const caminho of ['prazo', 'parcela', 'investir']) {
+      expect(text(`${caminho}Focus`)).toMatch(/\d,\d{2}$/)
+    }
+    expect(text('investirFocus')).not.toBe(text('investirWealth'))
+    expect(text('focusText')).toContain('Boletim Focus de 11/12/2026')
   })
 })

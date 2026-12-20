@@ -78,6 +78,8 @@ Object.assign(global, utils)
 const financeiro = require('./js/financeiro.js')
 Object.assign(global, financeiro)
 
+Object.assign(global, require('./js/focus.js'))
+
 // js/folha.js (tabelas de INSS e IRRF) tambem e carregado via <script>.
 Object.assign(global, require('./js/folha.js'))
 

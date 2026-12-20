@@ -81,12 +81,49 @@ function simularRendaFixa(entrada) {
     PRAZO_MINIMO_LCI_MESES,
   )
 
+  const { cenario } = entrada
+  const doMes = (lista, m) => lista[Math.min(m, lista.length - 1)]
+  const porMes = (fatorDoMes) => {
+    let fator = 1
+    for (let m = 0; m * 21 < diasUteis; m++) {
+      fator *= fatorDoMes(m, Math.min(21, diasUteis - m * 21))
+    }
+    return fator
+  }
+  const fatorCDI = (percentual) =>
+    cenario
+      ? porMes((m, du) => fatorDoCDI(doMes(cenario.cdi, m), percentual, du))
+      : fatorDoCDI(entrada.cdi, percentual, diasUteis)
+  const fatorIPCA = () => {
+    const comIPCA = (ipca) => (1 + entrada.ipcaReal) * (1 + ipca)
+    return cenario
+      ? porMes((m, du) => Math.pow(comIPCA(doMes(cenario.ipca, m)), du / 252))
+      : Math.pow(comIPCA(entrada.ipca), anos252)
+  }
+  const fatorSelicOver = () =>
+    cenario
+      ? porMes((m, du) => Math.pow(1 + doMes(cenario.cdi, m), du / 252))
+      : Math.pow(1 + entrada.selicOver, anos252)
+  const fatorPoupanca = () => {
+    if (!cenario) {
+      return Math.pow(
+        1 + taxaMensalPoupanca(entrada.selicMeta, entrada.tr),
+        mesesPoupanca,
+      )
+    }
+    let fator = 1
+    for (let m = 0; m < mesesPoupanca; m++) {
+      fator *= 1 + taxaMensalPoupanca(doMes(cenario.selic, m), entrada.tr)
+    }
+    return fator
+  }
+
   const definicoes = [
     {
       id: 'cdb',
       nome: 'CDB, RDB ou LC',
       detalhe: `${formatPercent(entrada.cdbPct * 100, 0)} do CDI`,
-      fator: fatorDoCDI(entrada.cdi, entrada.cdbPct, diasUteis),
+      fator: fatorCDI(entrada.cdbPct),
       tributado: true,
     },
     {
@@ -100,14 +137,14 @@ function simularRendaFixa(entrada) {
       id: 'ipca',
       nome: 'CDB IPCA+',
       detalhe: `IPCA + ${formatPercent(entrada.ipcaReal * 100)} a.a.`,
-      fator: Math.pow((1 + entrada.ipcaReal) * (1 + entrada.ipca), anos252),
+      fator: fatorIPCA(),
       tributado: true,
     },
     {
       id: 'lci',
       nome: 'LCI ou LCA',
       detalhe: `${formatPercent(entrada.lciPct * 100, 0)} do CDI, isenta`,
-      fator: fatorDoCDI(entrada.cdi, entrada.lciPct, diasUteis),
+      fator: fatorCDI(entrada.lciPct),
       tributado: false,
       disponivel: lciDisponivel,
     },
@@ -115,7 +152,7 @@ function simularRendaFixa(entrada) {
       id: 'tesouro',
       nome: 'Tesouro Selic',
       detalhe: `Selic over ${formatPercent(entrada.selicOver * 100)} a.a.`,
-      fator: Math.pow(1 + entrada.selicOver, anos252),
+      fator: fatorSelicOver(),
       tributado: true,
       custodia: true,
     },
@@ -123,10 +160,7 @@ function simularRendaFixa(entrada) {
       id: 'poupanca',
       nome: 'Poupança',
       detalhe: `${pluralize(mesesPoupanca, 'aniversário', 'aniversários')}, isenta`,
-      fator: Math.pow(
-        1 + taxaMensalPoupanca(entrada.selicMeta, entrada.tr),
-        mesesPoupanca,
-      ),
+      fator: fatorPoupanca(),
       tributado: false,
     },
   ]
@@ -279,8 +313,9 @@ async function buscarTaxas() {
   return Object.fromEntries(nomes.map((nome, i) => [nome, taxas[i]]))
 }
 
-function calcularRendaFixa(dados, taxas, dataAplicacao = new Date()) {
+function calcularRendaFixa(dados, taxas, dataAplicacao = new Date(), cenario) {
   return simularRendaFixa({
+    cenario,
     valor: dados.valor,
     prazo: dados.prazo,
     dataAplicacao,
@@ -589,6 +624,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let campoComErro = null
+  let focus = null
 
   /** Mostra `erro` ({ campo, mensagem }) e marca o campo; null limpa. */
   function mostrarErro(erro) {
@@ -607,7 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function exibir(resultado, dados) {
+  function exibir(resultado, dados, comFocus) {
     const { melhor, produtos } = resultado
 
     setFitText(byId('rfMelhorValor'), formatCurrency(melhor.liquido))
@@ -652,6 +688,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const liquido = document.createElement('td')
         liquido.textContent = formatCurrency(p.liquido)
         tr.append(th, taxa, liquido)
+        if (comFocus) {
+          const peloFocus = document.createElement('td')
+          peloFocus.textContent = formatCurrency(
+            comFocus.produtos.find((outro) => outro.id === p.id).liquido,
+          )
+          tr.append(peloFocus)
+        }
         return tr
       }),
     )
@@ -686,6 +729,18 @@ document.addEventListener('DOMContentLoaded', () => {
     )
     byId('rfDetalheSection').hidden = false
 
+    byId('rfFocusColuna').hidden = !comFocus
+    setText('rfPrazoColuna', comFocus ? 'Taxa de hoje' : 'No prazo')
+    byId('rfResumo').closest('table').classList.toggle('has-focus', !!comFocus)
+    byId('rfFocus').hidden = !comFocus
+    if (comFocus) {
+      const { melhor: lider } = comFocus
+      setText(
+        'rfFocusTexto',
+        `Se a Selic e o IPCA seguirem a expectativa do mercado (Boletim Focus de ${focus.data}), o maior rendimento é ${lider.nome}: ${formatCurrency(lider.liquido)}. O prefixado não muda. Depois de ${focus.ultimoAno}, vale a última expectativa.`,
+      )
+    }
+
     setText('rfEquivalencia', textoEquivalencia(resultado, dados.cdbPct))
 
     if (emptyState) emptyState.hidden = true
@@ -701,8 +756,17 @@ document.addEventListener('DOMContentLoaded', () => {
       return
     }
 
-    const resultado = calcularRendaFixa(dados, taxas)
-    exibir(resultado, { ...dados, cdbPct: dados.cdbPct / 100 })
+    const hoje = new Date()
+    const resultado = calcularRendaFixa(dados, taxas, hoje)
+    const comFocus =
+      focus &&
+      calcularRendaFixa(
+        dados,
+        taxas,
+        hoje,
+        cenarioFocus(focus, hoje, Math.ceil(resultado.diasUteis / 21)),
+      )
+    exibir(resultado, { ...dados, cdbPct: dados.cdbPct / 100 }, comFocus)
 
     if (scroll) scrollToResult(resultsSection)
   }
@@ -740,6 +804,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof registerWebMCPTools === 'function') {
     registerWebMCPTools(rendaFixaWebMCPTools())
   }
+
+  buscarFocus().then((resposta) => {
+    focus = resposta
+    if (resultsSection.style.display === 'block') calcular({ scroll: false })
+  })
 
   buscarTaxas().then((resposta) => {
     taxas.cdi = resposta.cdi.valor

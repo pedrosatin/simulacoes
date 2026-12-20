@@ -653,6 +653,15 @@
                     <td id="installmentTotalCost"></td>
                     <td id="altTotalCost" hidden></td>
                   </tr>
+                  <tr id="focusRow" hidden>
+                    <th scope="row">
+                      Pelo Focus
+                      <span class="ledger__note">juros esperados</span>
+                    </th>
+                    <td id="cashFocusCost"></td>
+                    <td id="installmentFocusCost"></td>
+                    <td id="altFocusCost" hidden></td>
+                  </tr>
                 </tfoot>
               </table>
 
@@ -700,6 +709,11 @@
                   <span id="anticipationVerdict"></span>
                 </p>
               </div>
+
+              <p id="focusNote" class="note" hidden>
+                <span class="note__tag">Focus</span>
+                <span id="focusText"></span>
+              </p>
 
               <p class="note">
                 <span class="note__tag">Base</span>
@@ -873,6 +887,7 @@
 
     <script src="../js/utils.js"></script>
     <script src="../js/financeiro.js"></script>
+    <script src="../js/focus.js"></script>
     <script src="../js/webmcp.js"></script>
     <script src="a-vista-vs-parcelado.js"></script>
   </body>

@@ -1661,3 +1661,42 @@ describe('SimulationController', () => {
     })
   })
 })
+
+describe('Parcelamento pelo Boletim Focus', () => {
+  const entrada = {
+    productValue: 1200,
+    cashValue: 1100,
+    installments: 12,
+    cdiRate: 13.65,
+    cdiPercent: 100,
+    isento: false,
+    noAto: false,
+    dataAplicacao: parseISODateLocal('2026-12-04'),
+  }
+
+  it('com o mesmo CDI em todos os meses dá o mesmo custo', () => {
+    const fixo = simularParcelamento(entrada)
+    const caminho = simularParcelamento({
+      ...entrada,
+      cdiPorMes: Array(13).fill(0.1365),
+    })
+
+    expect(caminho.installmentResult.effectiveCost).toBeCloseTo(
+      fixo.installmentResult.effectiveCost,
+      8,
+    )
+  })
+
+  it('com juros em queda o parcelamento custa mais hoje', () => {
+    const fixo = simularParcelamento(entrada)
+    const emQueda = simularParcelamento({
+      ...entrada,
+      cdiPorMes: [0.1365, 0.12, 0.1, 0.08],
+    })
+
+    expect(emQueda.installmentResult.effectiveCost).toBeGreaterThan(
+      fixo.installmentResult.effectiveCost,
+    )
+    expect(emQueda.cashResult.effectiveCost).toBe(fixo.cashResult.effectiveCost)
+  })
+})

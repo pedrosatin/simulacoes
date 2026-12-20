@@ -1,5 +1,4 @@
 // Amortizar o financiamento ou investir?
-// Depende de js/utils.js, js/financeiro.js e js/amortizar.js (globais).
 
 const PRAZO_MAXIMO = 420
 const TAXA_MENSAL_MAXIMA = 0.15
@@ -99,7 +98,7 @@ function validarEntrada({
 }
 
 /** Os três caminhos para uma entrada já validada. */
-function calcular(dados, dataBase = new Date()) {
+function calcular(dados, dataBase = new Date(), cdiPorMes) {
   const taxaMensal = taxaMensalInformada(
     dados.taxa,
     dados.periodo,
@@ -120,6 +119,7 @@ function calcular(dados, dataBase = new Date()) {
       extraMensal: dados.extraMensal ?? 0,
       cdiAnual: dados.cdi / 100,
       percentualCDI: dados.percentualCDI / 100,
+      cdiPorMes,
       isento: Boolean(dados.isento),
       dataBase,
     }),
@@ -392,6 +392,8 @@ if (typeof document !== 'undefined') {
       'trRate',
     ]
     let cdiEditado = false
+    let focus = null
+    let exibido = null
     const setText = (id, text) => {
       byId(id).textContent = text
     }
@@ -444,9 +446,38 @@ if (typeof document !== 'undefined') {
 
     const showError = (error) => renderFormError(errorBox, FIELDS, error)
     const hideResults = () => {
+      exibido = null
       result.hidden = true
       empty.hidden = false
     }
+
+    function exibirFocus() {
+      const { r, dados, dataBase } = exibido
+      byId('focusRow').hidden = !focus
+      byId('focusNote').hidden = !focus
+      if (!focus) return
+      const { cdi } = cenarioFocus(focus, dataBase, r.horizonte)
+      const comFocus = calcular(dados, dataBase, cdi)
+      for (const caminho of CAMINHOS) {
+        setText(
+          `${caminho}Focus`,
+          formatNumber(comFocus.caminhos[caminho].patrimonio, 2),
+        )
+        byId(`${caminho}Focus`).classList.toggle(
+          'is-best',
+          comFocus.diferenca > 0 && caminho === comFocus.vencedor,
+        )
+      }
+      setText(
+        'focusText',
+        `Se o CDI seguir a expectativa do mercado (Boletim Focus de ${focus.data}): ${manchete(comFocus)}. Depois de ${focus.ultimoAno}, vale a última expectativa.`,
+      )
+    }
+
+    buscarFocus().then((resposta) => {
+      focus = resposta
+      if (exibido) exibirFocus()
+    })
 
     function displayResults(r, dados) {
       // Na tabela de três colunas os valores vão sem o R$ (a legenda avisa).
@@ -523,7 +554,11 @@ if (typeof document !== 'undefined') {
         hideResults()
         return
       }
-      displayResults(calcular(dados), dados)
+      const dataBase = new Date()
+      const r = calcular(dados, dataBase)
+      exibido = { r, dados, dataBase }
+      exibirFocus()
+      displayResults(r, dados)
     })
   })
 }
