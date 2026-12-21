@@ -63,18 +63,18 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-1) var(--space-3);
-    padding: var(--space-3) 0;
+    padding: var(--space-3) var(--space-6);
     border-bottom: var(--border-1) solid var(--color-border);
   }
 
-  .scenarios tbody tr > th {
+  .ledger.scenarios tbody tr > th {
     grid-column: 1 / -1;
     padding: 0;
     border: 0;
     text-align: left;
   }
 
-  .scenarios tbody tr > td {
+  .ledger.scenarios tbody tr > td {
     padding: 0;
     border: 0;
     text-align: left;
