@@ -1,6 +1,6 @@
 const {
   compararParcelamentos,
-  rendimentoDeEmpate,
+  rendimentosDeEmpate,
   avaliarOferta,
 } = require('./parcelamentos.js')
 
@@ -43,9 +43,12 @@ describe('parcelamentos: Tim × Vivo', () => {
     expect(r.empate).toBe(false)
     expect(r.melhor.id).toBe('b')
     expect(r.economia).toBeCloseTo(8634.77 - 8136.6, 2)
-    expect(tim.empateRendimento.mensal * 100).toBeCloseTo(2.3934, 3)
-    expect(tim.empateRendimento.anual * 100).toBeCloseTo(32.82, 1)
-    expect(vivo.empateRendimento).toBeNull()
+    expect(r.economia).toBe(498.17)
+    expect(r.economiaPct).toBeCloseTo((498.17 / 8634.77) * 100, 6)
+    expect(tim.empatesRendimento).toHaveLength(1)
+    expect(tim.empatesRendimento[0].mensal * 100).toBeCloseTo(2.3934, 3)
+    expect(tim.empatesRendimento[0].anual * 100).toBeCloseTo(32.82, 1)
+    expect(vivo.empatesRendimento).toEqual([])
   })
 
   it('reproduz os custos hoje em aplicação isenta a 90% do CDI', () => {
@@ -136,14 +139,14 @@ describe('parcelamentos: regras e casos de borda', () => {
     expect(r.ranking.map((o) => o.id)).toEqual(['b', 'c', 'a'])
     expect(r.melhor.id).toBe('b')
     expect(r.segunda.id).toBe('c')
-    expect(r.ofertas[0].empateRendimento).not.toBeNull()
-    expect(r.ofertas[2].empateRendimento).not.toBeNull()
-    expect(r.ofertas[2].empateRendimento.mensal).toBeLessThan(
-      r.ofertas[0].empateRendimento.mensal,
+    expect(r.ofertas[0].empatesRendimento).toHaveLength(1)
+    expect(r.ofertas[2].empatesRendimento).toHaveLength(1)
+    expect(r.ofertas[2].empatesRendimento[0].mensal).toBeLessThan(
+      r.ofertas[0].empatesRendimento[0].mensal,
     )
   })
 
-  it('devolve null em rendimentoDeEmpate quando uma oferta domina em qualquer taxa', () => {
+  it('não acha empate quando uma oferta domina em qualquer taxa', () => {
     const cara = avaliarOferta(
       { id: 'a', nome: 'Cara', preco: 9500, parcelas: 10, noAto: false },
       { taxaMensal: 0.01, isento: true },
@@ -153,7 +156,79 @@ describe('parcelamentos: regras e casos de borda', () => {
       { taxaMensal: 0.01, isento: true },
     )
 
-    expect(rendimentoDeEmpate(cara, barata)).toBeNull()
+    expect(rendimentosDeEmpate(cara, barata)).toEqual([])
+  })
+
+  it('acha os dois empates quando a ordem se inverte duas vezes', () => {
+    const opcoes = { taxaMensal: 0.01, isento: true }
+    const a = avaliarOferta(
+      { id: 'a', nome: 'A', preco: 200, parcelas: 2, noAto: false },
+      opcoes,
+    )
+    const b = avaliarOferta(
+      {
+        id: 'b',
+        nome: 'B',
+        preco: 273,
+        parcelas: 1,
+        noAto: false,
+        cashbackPct: 27.4,
+      },
+      opcoes,
+    )
+
+    const empates = rendimentosDeEmpate(a, b)
+    expect(empates.map((e) => e.mensal * 100)).toEqual([
+      expect.closeTo(13.7245, 3),
+      expect.closeTo(17.5527, 3),
+    ])
+  })
+
+  it('acha empate acima de 100% ao mês', () => {
+    const opcoes = { taxaMensal: 0.01, isento: true }
+    const noAto = avaliarOferta(
+      { id: 'a', nome: 'A', preco: 100, parcelas: 1, noAto: true },
+      opcoes,
+    )
+    const depois = avaliarOferta(
+      { id: 'b', nome: 'B', preco: 300, parcelas: 1, noAto: false },
+      opcoes,
+    )
+
+    const [empate] = rendimentosDeEmpate(depois, noAto)
+    expect(empate.mensal).toBeCloseTo(2, 8)
+  })
+
+  it('diferença e economia saem dos custos arredondados ao centavo', () => {
+    const r = compararParcelamentos({
+      ofertas: [
+        {
+          id: 'a',
+          nome: 'A',
+          preco: 1000.01,
+          parcelas: 1,
+          noAto: true,
+          cashbackPct: 30,
+        },
+        {
+          id: 'b',
+          nome: 'B',
+          preco: 1000.02,
+          parcelas: 1,
+          noAto: true,
+          cashbackPct: 30,
+        },
+        { id: 'c', nome: 'C', preco: 2000, parcelas: 1, noAto: true },
+      ],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: true,
+      dataAplicacao: DATA_BASE,
+    })
+
+    expect(r.empate).toBe(true)
+    expect(r.economia).toBe(0)
+    expect(r.ofertas.map((o) => o.diferenca)).toEqual([0, 0, 1299.99])
   })
 
   it('aceita curva mensal do Focus em cdiPorMes', () => {

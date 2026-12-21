@@ -144,8 +144,17 @@ describe('comparar-parcelamentos: WebMCP comparar_parcelamentos', () => {
     expect(saida.ofertas[0].custo_hoje).toBe(8634.77)
     expect(saida.ofertas[1].custo_hoje).toBe(8136.6)
     expect(saida.economia).toBe(498.17)
-    expect(saida.ofertas[0].empate_rendimento_mensal_pct).toBeCloseTo(2.3934, 3)
-    expect(saida.ofertas[0].empate_rendimento_anual_pct).toBeCloseTo(32.82, 1)
+    expect(saida.ofertas[0].empates_rendimento).toHaveLength(1)
+    expect(saida.ofertas[0].empates_rendimento[0].mensal_pct).toBeCloseTo(
+      2.3934,
+      3,
+    )
+    expect(saida.ofertas[0].empates_rendimento[0].anual_pct).toBeCloseTo(
+      32.82,
+      1,
+    )
+    expect(saida.ofertas[1].empates_rendimento).toEqual([])
+    expect(saida.economia_pct).toBe(5.77)
     expect(saida.cdi).toEqual({ valor_pct: 13.65, fonte: 'informada' })
   })
 

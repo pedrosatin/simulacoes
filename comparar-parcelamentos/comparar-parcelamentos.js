@@ -77,14 +77,20 @@ function textoVeredito(r) {
 }
 
 function textoEmpateOferta(oferta, melhor, taxaMensal) {
-  if (!oferta.empateRendimento) {
+  const empates = oferta.empatesRendimento
+  if (!empates.length) {
     return `${melhor.nome} sai mais barata que ${oferta.nome} com qualquer rendimento.`
   }
-  const mensal = formatPercent(oferta.empateRendimento.mensal * 100, 2)
-  const anual = formatPercent(oferta.empateRendimento.anual * 100, 2)
-  const direcao =
-    oferta.empateRendimento.mensal < taxaMensal ? 'cair para' : 'chegar a'
-  return `${oferta.nome} empata com ${melhor.nome} se o rendimento (sem IR) ${direcao} ${mensal} a.m. (${anual} a.a.).`
+  const taxa = ({ mensal, anual }) =>
+    `${formatPercent(mensal * 100, 2)} a.m. (${formatPercent(anual * 100, 2)} a.a.)`
+  if (empates.length === 1) {
+    const direcao = empates[0].mensal < taxaMensal ? 'cair para' : 'chegar a'
+    return `${oferta.nome} empata com ${melhor.nome} se o rendimento (sem IR) ${direcao} ${taxa(empates[0])}.`
+  }
+  const lista = new Intl.ListFormat('pt-BR', { type: 'disjunction' }).format(
+    empates.map(taxa),
+  )
+  return `${oferta.nome} empata com ${melhor.nome} se o rendimento (sem IR) for ${lista}; a ordem entre as duas se inverte a cada um desses pontos.`
 }
 
 function frasesEmpate(r) {
@@ -143,8 +149,15 @@ function compararParcelamentosWebMCPTools({
       rendimento_liquido: numero,
       ir: numero,
       diferenca: numero,
-      empate_rendimento_mensal_pct: numero,
-      empate_rendimento_anual_pct: numero,
+      empates_rendimento: {
+        type: 'array',
+        description:
+          'Rendimentos mensais sem IR em que a oferta empata com a mais barata; a ordem entre as duas se inverte a cada um. Vazio: a mais barata vence com qualquer rendimento.',
+        items: toolObjectSchema({ mensal_pct: numero, anual_pct: numero }, [
+          'mensal_pct',
+          'anual_pct',
+        ]),
+      },
     },
     [
       'nome',
@@ -158,6 +171,7 @@ function compararParcelamentosWebMCPTools({
       'rendimento_liquido',
       'ir',
       'diferenca',
+      'empates_rendimento',
     ],
   )
 
@@ -270,16 +284,10 @@ function compararParcelamentosWebMCPTools({
             rendimento_liquido: asShown(o.rendimentoLiquido),
             ir: asShown(o.ir),
             diferenca: asShown(o.diferenca),
-            ...(o.empateRendimento && {
-              empate_rendimento_mensal_pct: asShown(
-                o.empateRendimento.mensal * 100,
-                4,
-              ),
-              empate_rendimento_anual_pct: asShown(
-                o.empateRendimento.anual * 100,
-                2,
-              ),
-            }),
+            empates_rendimento: o.empatesRendimento.map((e) => ({
+              mensal_pct: asShown(e.mensal * 100, 4),
+              anual_pct: asShown(e.anual * 100, 2),
+            })),
           })),
           ranking: r.ranking.map((o) => o.nome),
           cdi,
@@ -324,6 +332,7 @@ if (typeof document !== 'undefined') {
       cdiRate: CDI_REFERENCIA_PARCELAMENTOS,
       focus: null,
       enviado: null,
+      execucao: 0,
     }
 
     const setText = (id, text) => {
@@ -333,19 +342,9 @@ if (typeof document !== 'undefined') {
 
     bindMoneyMask(['offerAPrice', 'offerBPrice', 'offerCPrice'])
 
-    for (const key of ['A', 'B', 'C']) {
-      const input = byId(`offer${key}Installments`)
-      input.addEventListener('input', (e) => {
-        let value = parseInt(e.target.value.replace(/\D/g, ''), 10)
-        if (isNaN(value)) value = ''
-        else if (value > PARCELAS_MAXIMAS_COMPARAR)
-          value = PARCELAS_MAXIMAS_COMPARAR
-        e.target.value = value
-      })
-    }
-
     const showError = (error) => renderFormError(errorBox, FIELD_IDS, error)
     const hideResults = () => {
+      state.execucao++
       state.enviado = null
       resultCard.hidden = true
       resultEmpty.hidden = false
@@ -378,7 +377,8 @@ if (typeof document !== 'undefined') {
 
     removeOfferCBtn.addEventListener('click', () => {
       setThirdVisible(false)
-      if (!resultCard.hidden) executarSimulacao({ scroll: false })
+      if (resultCard.hidden) state.execucao++
+      else executarSimulacao({ scroll: false })
     })
 
     form.querySelectorAll('.choice button').forEach((button) => {
@@ -619,6 +619,7 @@ if (typeof document !== 'undefined') {
     }
 
     async function executarSimulacao({ scroll = true } = {}) {
+      const execucao = ++state.execucao
       const dados = lerFormulario()
       const erro = validarComparacao(dados)
       showError(erro)
@@ -628,6 +629,7 @@ if (typeof document !== 'undefined') {
       }
 
       const cdi = await consultaCDI
+      if (execucao !== state.execucao) return
       state.cdiRate = cdi.valor
       const entrada = {
         ...dados,

@@ -6,7 +6,7 @@ const CASHBACK_MAXIMO = 30
 const VALOR_MAXIMO_OFERTA = 1e9
 const OFERTAS_MINIMAS = 2
 const OFERTAS_MAXIMAS = 3
-const TAXA_EMPATE_MAX_MENSAL = 1
+const PONTOS_EMPATE = 20000
 
 function motorParcelamentos() {
   if (typeof valorPresenteLiquido === 'function') {
@@ -57,71 +57,53 @@ function avaliarOferta(
   }
 }
 
-function rendimentoDeEmpate(
+function coeficientesSemIR(oferta) {
+  const coef = []
+  for (const { valor, mes } of oferta.fluxos)
+    coef[mes] = (coef[mes] ?? 0) + valor
+  coef[0] = (coef[0] ?? 0) - oferta.cashback
+  return Array.from(coef, (c) => c ?? 0)
+}
+
+function rendimentosDeEmpate(
   ofertaA,
   ofertaB,
-  { taxaMaxima = TAXA_EMPATE_MAX_MENSAL, tolerancia = 1e-10 } = {},
+  { pontos = PONTOS_EMPATE, tolerancia = 1e-13 } = {},
 ) {
-  const { taxaAnualDeMensal: anualDe, valorPresenteLiquido: vpl } =
-    motorParcelamentos()
+  const { taxaAnualDeMensal: anualDe } = motorParcelamentos()
+  const a = coeficientesSemIR(ofertaA)
+  const b = coeficientesSemIR(ofertaB)
+  const coef = Array.from(
+    { length: Math.max(a.length, b.length) },
+    (_, k) => (a[k] ?? 0) - (b[k] ?? 0),
+  )
+  const escala = Math.max(1, ...coef.map(Math.abs))
+  const diferenca = (x) => coef.reduceRight((soma, c) => soma * x + c, 0)
+  const zero = (valor) => Math.abs(valor) < escala * 1e-12
 
-  const diferenca = (r) =>
-    vpl(ofertaA.fluxos, r, { isento: true }) -
-    ofertaA.cashback -
-    (vpl(ofertaB.fluxos, r, { isento: true }) - ofertaB.cashback)
-
-  const f0 = diferenca(0)
-  if (Math.abs(f0) < 1e-9) {
-    if (Math.abs(diferenca(0.01)) < 1e-9) return null
-    return { mensal: 0, anual: 0 }
-  }
-
-  const pontos = [
-    0,
-    0.0025,
-    0.005,
-    0.01,
-    0.02,
-    0.05,
-    0.1,
-    0.25,
-    0.5,
-    taxaMaxima,
-  ]
-  let baixo = pontos[0]
-  let fBaixo = f0
-
-  for (let i = 1; i < pontos.length; i++) {
-    const alto = pontos[i]
-    const fAlto = diferenca(alto)
-    if (Math.abs(fAlto) < 1e-9) {
-      return { mensal: alto, anual: anualDe(alto) }
-    }
-    if (Math.sign(fBaixo) !== Math.sign(fAlto)) {
-      let lo = baixo
-      let hi = alto
-      let fLo = fBaixo
-      for (let iter = 0; iter < 120 && hi - lo > tolerancia; iter++) {
+  const raizes = []
+  let xAnterior = 1
+  let fAnterior = diferenca(1)
+  for (let i = pontos - 1; i >= 1; i--) {
+    const x = i / pontos
+    const f = diferenca(x)
+    if (zero(f)) continue
+    if (!zero(fAnterior) && Math.sign(f) !== Math.sign(fAnterior)) {
+      let lo = x
+      let hi = xAnterior
+      const sinalLo = Math.sign(f)
+      while (hi - lo > tolerancia) {
         const meio = (lo + hi) / 2
-        const fMeio = diferenca(meio)
-        if (Math.abs(fMeio) < 1e-12) {
-          return { mensal: meio, anual: anualDe(meio) }
-        }
-        if (Math.sign(fMeio) === Math.sign(fLo)) {
-          lo = meio
-          fLo = fMeio
-        } else {
-          hi = meio
-        }
+        if (Math.sign(diferenca(meio)) === sinalLo) lo = meio
+        else hi = meio
       }
-      const mensal = (lo + hi) / 2
-      return { mensal, anual: anualDe(mensal) }
+      const mensal = 1 / ((lo + hi) / 2) - 1
+      raizes.push({ mensal, anual: anualDe(mensal) })
     }
-    baixo = alto
-    fBaixo = fAlto
+    xAnterior = x
+    fAnterior = f
   }
-
-  return null
+  return raizes
 }
 
 function compararParcelamentos({
@@ -144,25 +126,19 @@ function compararParcelamentos({
     avaliarOferta(oferta, { taxaMensal, taxasMensais, isento, dataAplicacao }),
   )
 
+  const centavos = (oferta) => Math.round(oferta.custoHoje * 100)
   const ranking = avaliadas.toSorted((a, b) => a.custoHoje - b.custoHoje)
   const [melhor, segunda] = ranking
-  const melhorCentavos = Math.round(melhor.custoHoje * 100)
-  const vencedoras = ranking.filter(
-    (o) => Math.round(o.custoHoje * 100) === melhorCentavos,
-  )
+  const vencedoras = ranking.filter((o) => centavos(o) === centavos(melhor))
   const empate = vencedoras.length > 1
-  const economia = empate ? 0 : segunda.custoHoje - melhor.custoHoje
+  const economia = empate ? 0 : (centavos(segunda) - centavos(melhor)) / 100
   const economiaPct =
-    melhor.custoHoje > 0 ? (economia / melhor.custoHoje) * 100 : 0
+    centavos(segunda) > 0 ? (economia / (centavos(segunda) / 100)) * 100 : 0
 
   for (const oferta of avaliadas) {
-    const empatadaComMelhor =
-      Math.round(oferta.custoHoje * 100) === melhorCentavos
-    oferta.diferenca = oferta.custoHoje - melhor.custoHoje
-    oferta.empateRendimento =
-      oferta.id === melhor.id || empatadaComMelhor
-        ? null
-        : rendimentoDeEmpate(oferta, melhor)
+    oferta.diferenca = (centavos(oferta) - centavos(melhor)) / 100
+    oferta.empatesRendimento =
+      oferta.diferenca === 0 ? [] : rendimentosDeEmpate(oferta, melhor)
   }
 
   const maiorPrazo = Math.max(
@@ -193,9 +169,8 @@ const parcelamentosExports = {
   VALOR_MAXIMO_OFERTA,
   OFERTAS_MINIMAS,
   OFERTAS_MAXIMAS,
-  TAXA_EMPATE_MAX_MENSAL,
   avaliarOferta,
-  rendimentoDeEmpate,
+  rendimentosDeEmpate,
   compararParcelamentos,
 }
 

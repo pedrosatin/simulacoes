@@ -214,6 +214,75 @@ describe('Comparar parcelamentos UI', () => {
     expect(byId('resultEmpty').hidden).toBe(false)
     expect(byId('formError').hidden).toBe(true)
   })
+
+  it('não corrige parcelas fora do intervalo: recusa', async () => {
+    await flush()
+    for (const parcelas of ['61', '1.5', '-12']) {
+      fill({
+        offerAPrice: '950000',
+        offerAInstallments: parcelas,
+        offerBPrice: '860000',
+        offerBInstallments: '12',
+      })
+      expect(byId('offerAInstallments').value).toBe(parcelas)
+      submit()
+      await flush()
+      expect(byId('formError').hidden).toBe(false)
+      expect(text('formError')).toMatch(/de 1 a 60 parcelas/)
+      expect(byId('resultCard').hidden).toBe(true)
+    }
+  })
+})
+
+describe('Comparar parcelamentos UI com o CDI ainda carregando', () => {
+  let liberar
+
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 21, 10),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+      ],
+    })
+    limparCacheBCB()
+    const pendentes = []
+    liberar = () =>
+      pendentes
+        .splice(0)
+        .forEach((resolve) =>
+          resolve({ ok: true, json: () => Promise.resolve(CDI_BCB) }),
+        )
+    global.fetch = jest.fn(
+      () => new Promise((resolve) => pendentes.push(resolve)),
+    )
+    start()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('Limpar descarta a simulação que esperava o CDI', async () => {
+    fill({
+      offerAPrice: '950000',
+      offerAInstallments: '21',
+      offerBPrice: '860000',
+      offerBInstallments: '12',
+    })
+    submit()
+    byId('compareForm').reset()
+    liberar()
+    for (let i = 0; i < 5; i++) await flush()
+    expect(byId('resultCard').hidden).toBe(true)
+    expect(byId('resultEmpty').hidden).toBe(false)
+  })
 })
 
 describe('Comparar parcelamentos UI com o Boletim Focus', () => {
