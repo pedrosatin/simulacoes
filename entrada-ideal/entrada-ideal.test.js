@@ -174,4 +174,16 @@ describe('entrada-ideal: regressões da revisão', () => {
     expect(r.recomendada.entrada).toBe(60000)
     expect(explicarMotivo(r, dados)).not.toMatch(/19,4%/)
   })
+
+  it('explica o limite do financiamento mínimo', () => {
+    const dados = { ...BASE, disponivel: 119500, reserva: 0, descontoAVista: 0 }
+    const r = calcular({ ...dados, taxa: 0.5 }, DATA_BASE)
+    expect(r.limites).toMatchObject({ maximo: 99000, maximoPor: 'preco' })
+    const forcado = {
+      ...r,
+      recomendada: { ...r.recomendada, aVista: false, entrada: 99000 },
+      limites: { ...r.limites, maximo: 99000, maximoPor: 'preco' },
+    }
+    expect(descreverLimite(forcado, dados)).toMatch(/financiamento mínimo/)
+  })
 })

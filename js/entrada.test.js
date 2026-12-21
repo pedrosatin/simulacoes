@@ -235,4 +235,28 @@ describe('simularEntrada: regressões da revisão', () => {
     expect(r.economiaPorMil).toBeGreaterThan(0)
     expect(r.taxaEquilibrioMensal).toBeNull()
   })
+
+  it('acha a menor entrada que cabe mesmo com a última parcela oscilando', () => {
+    const comBanco = simularEntrada({
+      ...BASE,
+      taxaMensal: 0,
+      entradaMinimaPct: 0.07,
+      parcelaMaxima: 1998.2,
+    })
+    expect(comBanco.limites.minimo).toBe(7000.01)
+    expect(comBanco.recomendada.parcelaMaior).toBeLessThanOrEqual(1998.2)
+    expect(
+      comBanco.pontos.every((p) => p.aVista || p.parcelaMaior <= 1998.2),
+    ).toBe(true)
+
+    const pouco = simularEntrada({
+      ...BASE,
+      taxaMensal: 0,
+      parcelaMaxima: 2148.43,
+      disponivel: 20001,
+    })
+    expect(pouco.viavel).toBe(true)
+    expect(pouco.recomendada.entrada).toBe(0.18)
+    expect(pouco.recomendada.parcelaMaior).toBeLessThanOrEqual(2148.43)
+  })
 })

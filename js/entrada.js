@@ -96,51 +96,76 @@ function calcularTaxaEquilibrioMensal(
   return (baixo + alto) / 2
 }
 
-function buscarMenorEntradaNaFaixa(
-  loCentavos,
-  hiCentavos,
-  parcelaMaxima,
-  parcelaEm,
-) {
+const VARREDURA_MAXIMA_CENTAVOS = 50000
+
+function buscarMenorEntradaNaFaixa(loCentavos, hiCentavos, teto, busca) {
   if (loCentavos > hiCentavos) return null
-  if (parcelaEm(loCentavos / 100) <= parcelaMaxima) return loCentavos / 100
-  if (parcelaEm(hiCentavos / 100) > parcelaMaxima) return null
+  const { parcelaEm, estimativaEm } = busca
+  const estimativa = (c) => estimativaEm(c / 100)
 
   let lo = loCentavos
-  let hi = hiCentavos
+  let hi = hiCentavos + 1
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2)
-    if (parcelaEm(mid / 100) <= parcelaMaxima) {
-      hi = mid
-    } else {
-      lo = mid + 1
-    }
+    if (estimativa(mid) <= teto) hi = mid
+    else lo = mid + 1
   }
-  return lo / 100
+
+  // A última parcela absorve o arredondamento e oscila: não é monotônica.
+  let melhor = null
+  for (let c = lo - 1; c >= loCentavos && estimativa(c) <= teto + 0.005; c--) {
+    if (parcelaEm(c / 100) <= teto) melhor = c
+  }
+  if (melhor !== null) return melhor / 100
+
+  const fim = Math.min(hiCentavos, lo + VARREDURA_MAXIMA_CENTAVOS)
+  for (let c = lo; c <= fim; c++) {
+    if (parcelaEm(c / 100) <= teto) return c / 100
+  }
+  return null
 }
 
 function buscarEntradaParaParcela({
-  preco,
+  inicioCentavos,
+  maxCentavos,
   parcelaMaxima,
   limiarDegrau,
-  parcelaEm,
+  busca,
 }) {
-  const maxCentavos = Math.round((preco - FINANCIADO_MINIMO) * 100)
-  if (maxCentavos < 0) return null
-
   if (limiarDegrau === null) {
-    return buscarMenorEntradaNaFaixa(0, maxCentavos, parcelaMaxima, parcelaEm)
+    return buscarMenorEntradaNaFaixa(
+      inicioCentavos,
+      maxCentavos,
+      parcelaMaxima,
+      busca,
+    )
   }
 
   const corte = Math.min(Math.round(limiarDegrau * 100), maxCentavos + 1)
   const antes = buscarMenorEntradaNaFaixa(
-    0,
+    inicioCentavos,
     corte - 1,
     parcelaMaxima,
-    parcelaEm,
+    busca,
   )
   if (antes !== null) return antes
-  return buscarMenorEntradaNaFaixa(corte, maxCentavos, parcelaMaxima, parcelaEm)
+  return buscarMenorEntradaNaFaixa(
+    Math.max(corte, inicioCentavos),
+    maxCentavos,
+    parcelaMaxima,
+    busca,
+  )
+}
+
+function estimarParcela(
+  motor,
+  { financiado, tarifas, taxaMensal, prazo, incluirIOF },
+) {
+  const base = financiado + tarifas
+  const principal = incluirIOF
+    ? base / (1 - motor.fatorIOF(taxaMensal, prazo))
+    : base
+  return motor.prestacaoPrice(principal, taxaMensal, prazo)
 }
 
 function validarParametrosEntrada({
@@ -189,7 +214,7 @@ function resolverLimites({
   parcelaMaxima,
   entradaMinimaPct,
   limiarDegrau,
-  parcelaEm,
+  busca,
 }) {
   const tetoCaixa = arredondarReais(disponivel - reserva)
   const tetoFinanciado = arredondarReais(preco - FINANCIADO_MINIMO)
@@ -202,22 +227,17 @@ function resolverLimites({
   const minBanco =
     entradaMinimaPct > 0 ? arredondarCimaCentavo(preco * entradaMinimaPct) : 0
   const comParcelaMax = Number.isFinite(parcelaMaxima) && parcelaMaxima > 0
-  const minParcela = comParcelaMax
-    ? buscarEntradaParaParcela({
-        preco,
-        parcelaMaxima,
-        limiarDegrau,
-        parcelaEm,
-      })
-    : 0
-
   let minimo = minBanco
   let minimoPor = minBanco > 0 ? 'banco' : 'nenhuma'
-  if (comParcelaMax) {
-    if (minParcela === null) {
-      minimo = null
-      minimoPor = 'parcela'
-    } else if (minParcela > minBanco) {
+  if (comParcelaMax && minBanco <= tetoFinanciado) {
+    const minParcela = buscarEntradaParaParcela({
+      inicioCentavos: Math.round(minBanco * 100),
+      maxCentavos: Math.round(tetoFinanciado * 100),
+      parcelaMaxima,
+      limiarDegrau,
+      busca,
+    })
+    if (minParcela === null || minParcela > minBanco) {
       minimo = minParcela
       minimoPor = 'parcela'
     }
@@ -276,6 +296,7 @@ function montarPontosTabela({
   aVista,
   avaliar,
   financiamentoViavel,
+  cabe,
 }) {
   const mapa = new Map()
   const adicionar = (opcao) => {
@@ -302,7 +323,7 @@ function montarPontosTabela({
   adicionar(recomendada)
   adicionar(aVista)
 
-  return [...mapa.values()].toSorted((a, b) => {
+  return [...mapa.values()].filter(cabe).toSorted((a, b) => {
     if (a.aVista !== b.aVista) return a.aVista ? 1 : -1
     return a.entrada - b.entrada
   })
@@ -365,6 +386,12 @@ function criarAvaliadorFinanciado(
   },
 ) {
   const cache = new Map()
+  const descontoPorMes = Array.from({ length: prazo + 1 }, (_, mes) =>
+    motor.valorPresenteLiquido([{ valor: 1, mes }], taxaAplicacao, {
+      isento,
+      dataAplicacao: dataCompra,
+    }),
+  )
   return (entrada) => {
     const chave = Math.round(entrada * 100)
     if (cache.has(chave)) return cache.get(chave)
@@ -379,10 +406,9 @@ function criarAvaliadorFinanciado(
       cobranca: 'financiado',
       iof: incluirIOF ? null : 0,
     })
-    const vplParcelas = motor.valorPresenteLiquido(
-      fluxosDoEmprestimo(emp),
-      taxaAplicacao,
-      { isento, dataAplicacao: dataCompra },
+    const vplParcelas = fluxosDoEmprestimo(emp).reduce(
+      (soma, { valor, mes }) => soma + valor * descontoPorMes[mes],
+      0,
     )
     const opcao = {
       entrada: e,
@@ -502,6 +528,22 @@ function simularEntrada(params) {
     incluirIOF,
   })
 
+  const parcelasPorCentavo = new Map()
+  const parcelaMaiorEm = (entrada) => {
+    const chave = Math.round(entrada * 100)
+    if (!parcelasPorCentavo.has(chave)) {
+      const emp = motor.simularEmprestimo({
+        valor: arredondarReais(preco - chave / 100),
+        prazo,
+        taxaMensal: taxaParaEntrada(chave / 100),
+        tarifas,
+        cobranca: 'financiado',
+        iof: incluirIOF ? null : 0,
+      })
+      parcelasPorCentavo.set(chave, Math.max(emp.parcela, emp.ultimaParcela))
+    }
+    return parcelasPorCentavo.get(chave)
+  }
   const limites = resolverLimites({
     preco,
     disponivel,
@@ -509,7 +551,17 @@ function simularEntrada(params) {
     parcelaMaxima,
     entradaMinimaPct,
     limiarDegrau,
-    parcelaEm: (entrada) => avaliar(entrada).parcelaMaior,
+    busca: {
+      parcelaEm: parcelaMaiorEm,
+      estimativaEm: (entrada) =>
+        estimarParcela(motor, {
+          financiado: preco - entrada,
+          tarifas,
+          taxaMensal: taxaParaEntrada(entrada),
+          prazo,
+          incluirIOF,
+        }),
+    },
   })
   const resumoLimites = {
     minimo: limites.minimo,
@@ -552,10 +604,12 @@ function simularEntrada(params) {
     })
   }
 
+  const comTeto = Number.isFinite(parcelaMaxima) && parcelaMaxima > 0
+  const cabe = (o) => !comTeto || o.aVista || o.parcelaMaior <= parcelaMaxima
   const candidatos = financiamentoViavel
-    ? gerarEntradasGrade(limites.minimo, limites.maximo, limiarDegrau).map(
-        avaliar,
-      )
+    ? gerarEntradasGrade(limites.minimo, limites.maximo, limiarDegrau)
+        .map(avaliar)
+        .filter(cabe)
     : []
   if (aVista) candidatos.push(aVista)
 
@@ -574,6 +628,7 @@ function simularEntrada(params) {
     aVista,
     avaliar,
     financiamentoViavel,
+    cabe,
   })
 
   return {

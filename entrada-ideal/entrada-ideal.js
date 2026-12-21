@@ -311,6 +311,9 @@ function descreverLimite(r, dados) {
   if (noMaximo && limites.maximoPor === 'disponivel') {
     return 'Entrada limitada pelo dinheiro disponível.'
   }
+  if (noMaximo && limites.maximoPor === 'preco') {
+    return `Entrada limitada a ${formatCurrency(limites.maximo)}: o financiamento mínimo considerado é de R$ 1.000,00. Acima disso, só pagando à vista.`
+  }
   if (noMinimo && limites.minimoPor === 'parcela') {
     return `Entrada mínima definida para a parcela caber em ${formatCurrency(dados.parcelaMaxima)}.`
   }
