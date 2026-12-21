@@ -199,6 +199,55 @@ describe('parcelamentos: regras e casos de borda', () => {
     expect(empate.mensal).toBeCloseTo(2, 8)
   })
 
+  it('acha dois empates muito próximos e empates enormes', () => {
+    const opcoes = { taxaMensal: 0.01, isento: true }
+    const oferta = (preco, parcelas, noAto, cashbackPct = 0) =>
+      avaliarOferta(
+        { id: 'x', nome: 'X', preco, parcelas, noAto, cashbackPct },
+        opcoes,
+      )
+    const mensais = (lista) => lista.map((e) => e.mensal * 100)
+
+    expect(
+      mensais(
+        rendimentosDeEmpate(
+          oferta(927.36, 2, false),
+          oferta(1213.93, 1, false, 25),
+        ),
+      ),
+    ).toEqual([expect.closeTo(23.60515, 4), expect.closeTo(23.608445, 4)])
+    expect(
+      mensais(rendimentosDeEmpate(oferta(30000, 1, false), oferta(1, 1, true))),
+    ).toEqual([expect.closeTo(2999900, 2)])
+    expect(
+      rendimentosDeEmpate(oferta(100, 2, false), oferta(100, 1, false)),
+    ).toEqual([])
+  })
+
+  it('arredonda o centavo como a tela', () => {
+    const r = compararParcelamentos({
+      ofertas: [
+        {
+          id: 'a',
+          nome: 'A',
+          preco: 1001.05,
+          parcelas: 1,
+          noAto: true,
+          cashbackPct: 10,
+        },
+        { id: 'b', nome: 'B', preco: 900.95, parcelas: 1, noAto: true },
+      ],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: true,
+      dataAplicacao: DATA_BASE,
+    })
+
+    expect(r.empate).toBe(false)
+    expect(r.melhor.id).toBe('a')
+    expect(r.economia).toBe(0.01)
+  })
+
   it('diferença e economia saem dos custos arredondados ao centavo', () => {
     const r = compararParcelamentos({
       ofertas: [

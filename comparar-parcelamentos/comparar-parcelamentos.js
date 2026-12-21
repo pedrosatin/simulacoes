@@ -79,7 +79,7 @@ function textoVeredito(r) {
 function textoEmpateOferta(oferta, melhor, taxaMensal) {
   const empates = oferta.empatesRendimento
   if (!empates.length) {
-    return `${melhor.nome} sai mais barata que ${oferta.nome} com qualquer rendimento.`
+    return `${melhor.nome} sai mais barata que ${oferta.nome} com qualquer rendimento positivo.`
   }
   const taxa = ({ mensal, anual }) =>
     `${formatPercent(mensal * 100, 2)} a.m. (${formatPercent(anual * 100, 2)} a.a.)`
@@ -152,7 +152,7 @@ function compararParcelamentosWebMCPTools({
       empates_rendimento: {
         type: 'array',
         description:
-          'Rendimentos mensais sem IR em que a oferta empata com a mais barata; a ordem entre as duas se inverte a cada um. Vazio: a mais barata vence com qualquer rendimento.',
+          'Rendimentos mensais positivos, sem IR, em que a oferta empata com a mais barata; a ordem entre as duas se inverte a cada um. Vazio: a mais barata vence com qualquer rendimento positivo (com rendimento zero as duas ainda podem empatar).',
         items: toolObjectSchema({ mensal_pct: numero, anual_pct: numero }, [
           'mensal_pct',
           'anual_pct',

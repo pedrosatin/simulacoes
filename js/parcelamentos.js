@@ -6,7 +6,9 @@ const CASHBACK_MAXIMO = 30
 const VALOR_MAXIMO_OFERTA = 1e9
 const OFERTAS_MINIMAS = 2
 const OFERTAS_MAXIMAS = 3
-const PONTOS_EMPATE = 20000
+const RENDIMENTO_MINIMO_EMPATE = 1e-9
+
+const centavosExibidos = (valor) => Math.round(Number(valor.toFixed(2)) * 100)
 
 function motorParcelamentos() {
   if (typeof valorPresenteLiquido === 'function') {
@@ -65,45 +67,58 @@ function coeficientesSemIR(oferta) {
   return Array.from(coef, (c) => c ?? 0)
 }
 
-function rendimentosDeEmpate(
-  ofertaA,
-  ofertaB,
-  { pontos = PONTOS_EMPATE, tolerancia = 1e-13 } = {},
-) {
+const avaliarTermos = (termos, x) =>
+  termos.reduce((soma, { e, c }) => soma + c * Math.pow(x, e), 0)
+
+function bissectar(termos, lo, hi) {
+  const sinalLo = Math.sign(avaliarTermos(termos, lo))
+  for (let i = 0; i < 200; i++) {
+    const meio = (lo + hi) / 2
+    if (meio <= lo || meio >= hi) break
+    if (Math.sign(avaliarTermos(termos, meio)) === sinalLo) lo = meio
+    else hi = meio
+  }
+  return (lo + hi) / 2
+}
+
+function raizesEntreZeroEUm(termos) {
+  if (termos.length < 2) return []
+  const e0 = termos[0].e
+  const h = termos.map(({ e, c }) => ({ e: e - e0, c }))
+  const derivada = h.slice(1).map(({ e, c }) => ({ e: e - 1, c: c * e }))
+  const cortes = [0, ...raizesEntreZeroEUm(derivada), 1]
+  const raizes = []
+  for (let i = 1; i < cortes.length; i++) {
+    const lo = cortes[i - 1]
+    const hi = cortes[i]
+    const fLo = avaliarTermos(h, lo)
+    const fHi = avaliarTermos(h, hi)
+    if (fLo !== 0 && fHi !== 0 && Math.sign(fLo) !== Math.sign(fHi)) {
+      raizes.push(bissectar(h, lo, hi))
+    }
+  }
+  return raizes
+}
+
+function rendimentosDeEmpate(ofertaA, ofertaB) {
   const { taxaAnualDeMensal: anualDe } = motorParcelamentos()
   const a = coeficientesSemIR(ofertaA)
   const b = coeficientesSemIR(ofertaB)
-  const coef = Array.from(
-    { length: Math.max(a.length, b.length) },
+  const d = Array.from(
+    { length: Math.max(a.length, b.length) + 1 },
     (_, k) => (a[k] ?? 0) - (b[k] ?? 0),
   )
-  const escala = Math.max(1, ...coef.map(Math.abs))
-  const diferenca = (x) => coef.reduceRight((soma, c) => soma * x + c, 0)
-  const zero = (valor) => Math.abs(valor) < escala * 1e-12
+  const termos = d
+    .map((c, k) => ({ e: k, c: c - (d[k - 1] ?? 0) }))
+    .filter(({ c }) => c !== 0)
 
-  const raizes = []
-  let xAnterior = 1
-  let fAnterior = diferenca(1)
-  for (let i = pontos - 1; i >= 1; i--) {
-    const x = i / pontos
-    const f = diferenca(x)
-    if (zero(f)) continue
-    if (!zero(fAnterior) && Math.sign(f) !== Math.sign(fAnterior)) {
-      let lo = x
-      let hi = xAnterior
-      const sinalLo = Math.sign(f)
-      while (hi - lo > tolerancia) {
-        const meio = (lo + hi) / 2
-        if (Math.sign(diferenca(meio)) === sinalLo) lo = meio
-        else hi = meio
-      }
-      const mensal = 1 / ((lo + hi) / 2) - 1
-      raizes.push({ mensal, anual: anualDe(mensal) })
-    }
-    xAnterior = x
-    fAnterior = f
-  }
-  return raizes
+  return raizesEntreZeroEUm(termos)
+    .map((x) => 1 / x - 1)
+    .filter(
+      (mensal) => mensal > RENDIMENTO_MINIMO_EMPATE && Number.isFinite(mensal),
+    )
+    .toSorted((m, n) => m - n)
+    .map((mensal) => ({ mensal, anual: anualDe(mensal) }))
 }
 
 function compararParcelamentos({
@@ -126,7 +141,7 @@ function compararParcelamentos({
     avaliarOferta(oferta, { taxaMensal, taxasMensais, isento, dataAplicacao }),
   )
 
-  const centavos = (oferta) => Math.round(oferta.custoHoje * 100)
+  const centavos = (oferta) => centavosExibidos(oferta.custoHoje)
   const ranking = avaliadas.toSorted((a, b) => a.custoHoje - b.custoHoje)
   const [melhor, segunda] = ranking
   const vencedoras = ranking.filter((o) => centavos(o) === centavos(melhor))
@@ -170,6 +185,7 @@ const parcelamentosExports = {
   OFERTAS_MINIMAS,
   OFERTAS_MAXIMAS,
   avaliarOferta,
+  centavosExibidos,
   rendimentosDeEmpate,
   compararParcelamentos,
 }

@@ -109,7 +109,7 @@ describe('comparar-parcelamentos: validação e textos', () => {
     })
 
     expect(frasesEmpate(r)).toEqual([
-      'Vivo sai mais barata que Loja A com qualquer rendimento.',
+      'Vivo sai mais barata que Loja A com qualquer rendimento positivo.',
     ])
   })
 })
