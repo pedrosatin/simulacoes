@@ -97,10 +97,7 @@ function frasesEmpate(r) {
   if (r.empate && r.vencedoras.length === r.ofertas.length) {
     return ['Todas as ofertas empatam no custo hoje.']
   }
-  const perdedoras = r.ranking.filter(
-    (o) =>
-      Math.round(o.custoHoje * 100) !== Math.round(r.melhor.custoHoje * 100),
-  )
+  const perdedoras = r.ranking.filter((o) => o.diferenca > 0)
   return perdedoras.map((o) => textoEmpateOferta(o, r.melhor, r.taxaMensal))
 }
 

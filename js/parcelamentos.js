@@ -6,9 +6,15 @@ const CASHBACK_MAXIMO = 30
 const VALOR_MAXIMO_OFERTA = 1e9
 const OFERTAS_MINIMAS = 2
 const OFERTAS_MAXIMAS = 3
-const RENDIMENTO_MINIMO_EMPATE = 1e-9
+const RENDIMENTO_MINIMO_EMPATE = 1e-6
 
-const centavosExibidos = (valor) => Math.round(Number(valor.toFixed(2)) * 100)
+const formatoCentavos = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: false,
+})
+const centavosExibidos = (valor) =>
+  Math.round(Number(formatoCentavos.format(valor)) * 100)
 
 function motorParcelamentos() {
   if (typeof valorPresenteLiquido === 'function') {
@@ -70,34 +76,64 @@ function coeficientesSemIR(oferta) {
 const avaliarTermos = (termos, x) =>
   termos.reduce((soma, { e, c }) => soma + c * Math.pow(x, e), 0)
 
-function bissectar(termos, lo, hi) {
-  const sinalLo = Math.sign(avaliarTermos(termos, lo))
+function bissectar(f, lo, hi) {
+  const sinalLo = Math.sign(f(lo))
   for (let i = 0; i < 200; i++) {
     const meio = (lo + hi) / 2
     if (meio <= lo || meio >= hi) break
-    if (Math.sign(avaliarTermos(termos, meio)) === sinalLo) lo = meio
+    if (Math.sign(f(meio)) === sinalLo) lo = meio
     else hi = meio
   }
   return (lo + hi) / 2
 }
 
-function raizesEntreZeroEUm(termos) {
-  if (termos.length < 2) return []
+function normalizar(termos) {
   const e0 = termos[0].e
-  const h = termos.map(({ e, c }) => ({ e: e - e0, c }))
-  const derivada = h.slice(1).map(({ e, c }) => ({ e: e - 1, c: c * e }))
-  const cortes = [0, ...raizesEntreZeroEUm(derivada), 1]
+  return termos.map(({ e, c }) => ({ e: e - e0, c }))
+}
+
+function derivar(termos) {
+  return termos.slice(1).map(({ e, c }) => ({ e: e - 1, c: c * e }))
+}
+
+function raizesNosTrechos(cortes, f, bissectarEm) {
   const raizes = []
   for (let i = 1; i < cortes.length; i++) {
-    const lo = cortes[i - 1]
-    const hi = cortes[i]
-    const fLo = avaliarTermos(h, lo)
-    const fHi = avaliarTermos(h, hi)
+    const fLo = f(cortes[i - 1])
+    const fHi = f(cortes[i])
     if (fLo !== 0 && fHi !== 0 && Math.sign(fLo) !== Math.sign(fHi)) {
-      raizes.push(bissectar(h, lo, hi))
+      raizes.push(bissectarEm(cortes[i - 1], cortes[i]))
     }
   }
   return raizes
+}
+
+function raizesEntreZeroEUm(termos) {
+  if (termos.length < 2) return []
+  const h = normalizar(termos)
+  const cortes = [0, ...raizesEntreZeroEUm(derivar(h)), 1]
+  return raizesNosTrechos(
+    cortes,
+    (x) => avaliarTermos(h, x),
+    (lo, hi) => bissectar((x) => avaliarTermos(h, x), lo, hi),
+  )
+}
+
+function somaGeometrica(x, n) {
+  if (x === 1) return n
+  if (x <= 0.5) return (1 - Math.pow(x, n)) / (1 - x)
+  const l = Math.log(x)
+  return Math.expm1(n * l) / Math.expm1(l)
+}
+
+function valorPresenteSemIR(oferta, x) {
+  const inicio = oferta.noAto ? 0 : 1
+  return (
+    oferta.valorParcela *
+      Math.pow(x, inicio) *
+      somaGeometrica(x, oferta.parcelas) -
+    oferta.cashback
+  )
 }
 
 function rendimentosDeEmpate(ofertaA, ofertaB) {
@@ -111,12 +147,21 @@ function rendimentosDeEmpate(ofertaA, ofertaB) {
   const termos = d
     .map((c, k) => ({ e: k, c: c - (d[k - 1] ?? 0) }))
     .filter(({ c }) => c !== 0)
+  if (termos.length < 2) return []
 
-  return raizesEntreZeroEUm(termos)
+  const xMaximo = 1 / (1 + RENDIMENTO_MINIMO_EMPATE)
+  const diferenca = (x) =>
+    x === 0
+      ? termos[0].c
+      : valorPresenteSemIR(ofertaA, x) - valorPresenteSemIR(ofertaB, x)
+  const extremos = raizesEntreZeroEUm(derivar(normalizar(termos))).filter(
+    (x) => x > 0 && x < xMaximo,
+  )
+
+  return raizesNosTrechos([0, ...extremos, xMaximo], diferenca, (lo, hi) =>
+    bissectar(diferenca, lo, hi),
+  )
     .map((x) => 1 / x - 1)
-    .filter(
-      (mensal) => mensal > RENDIMENTO_MINIMO_EMPATE && Number.isFinite(mensal),
-    )
     .toSorted((m, n) => m - n)
     .map((mensal) => ({ mensal, anual: anualDe(mensal) }))
 }

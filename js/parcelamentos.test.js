@@ -224,6 +224,54 @@ describe('parcelamentos: regras e casos de borda', () => {
     ).toEqual([])
   })
 
+  it('não inventa empate perto de rendimento zero', () => {
+    const opcoes = { taxaMensal: 0.01, isento: true }
+    const oferta = (parcelas, noAto) =>
+      avaliarOferta(
+        { id: 'x', nome: 'X', preco: 1000, parcelas, noAto },
+        opcoes,
+      )
+
+    expect(rendimentosDeEmpate(oferta(3, true), oferta(1, false))).toEqual([])
+    for (let n = 1; n <= 60; n++) {
+      for (let m = n + 1; m <= 60; m++) {
+        expect(rendimentosDeEmpate(oferta(n, false), oferta(m, false))).toEqual(
+          [],
+        )
+      }
+    }
+  })
+
+  it('arredonda o meio centavo como o Intl da tela', () => {
+    const r = compararParcelamentos({
+      ofertas: [
+        {
+          id: 'a',
+          nome: 'A',
+          preco: 1000.05,
+          parcelas: 1,
+          noAto: true,
+          cashbackPct: 10,
+        },
+        { id: 'b', nome: 'B', preco: 900.05, parcelas: 1, noAto: true },
+      ],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: true,
+      dataAplicacao: DATA_BASE,
+    })
+    const tela = new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    })
+
+    expect(tela.format(r.ofertas[0].custoHoje)).toBe(
+      tela.format(r.ofertas[1].custoHoje),
+    )
+    expect(r.empate).toBe(true)
+    expect(r.economia).toBe(0)
+  })
+
   it('arredonda o centavo como a tela', () => {
     const r = compararParcelamentos({
       ofertas: [

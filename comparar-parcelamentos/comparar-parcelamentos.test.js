@@ -1,4 +1,5 @@
 const { validateToolSchema } = require('../js/webmcp.js')
+const { compararParcelamentos } = require('../js/parcelamentos.js')
 const {
   validarComparacao,
   textoVeredito,
@@ -80,6 +81,30 @@ describe('comparar-parcelamentos: validação e textos', () => {
     expect(frase).toContain('Tim empata com Vivo')
     expect(frase).toContain('2,39% a.m.')
     expect(frase).toContain('32,82% a.a.')
+  })
+
+  it('fala da perdedora por um centavo arredondado', () => {
+    const r = compararParcelamentos({
+      ofertas: [
+        {
+          id: 'a',
+          nome: 'A',
+          preco: 1001.05,
+          parcelas: 1,
+          noAto: true,
+          cashbackPct: 10,
+        },
+        { id: 'b', nome: 'B', preco: 900.95, parcelas: 1, noAto: true },
+      ],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: true,
+      dataAplicacao: new Date(2026, 11, 21),
+    })
+
+    expect(r.melhor.id).toBe('a')
+    expect(frasesEmpate(r)).toHaveLength(1)
+    expect(frasesEmpate(r)[0]).toMatch(/^A sai mais barata que B/)
   })
 
   it('informa quando a mais barata vence com qualquer rendimento', () => {
