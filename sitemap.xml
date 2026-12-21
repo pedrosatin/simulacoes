@@ -11,6 +11,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://pedrosatin.github.io/simulacoes/comparar-parcelamentos/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://pedrosatin.github.io/simulacoes/salario-liquido/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

@@ -1,0 +1,186 @@
+const {
+  compararParcelamentos,
+  rendimentoDeEmpate,
+  avaliarOferta,
+} = require('./parcelamentos.js')
+
+const DATA_BASE = new Date(2026, 11, 21)
+
+const TIM = {
+  id: 'a',
+  nome: 'Tim',
+  preco: 9500,
+  parcelas: 21,
+  noAto: false,
+  cashbackPct: 0,
+}
+
+const VIVO = {
+  id: 'b',
+  nome: 'Vivo',
+  preco: 8600,
+  parcelas: 12,
+  noAto: false,
+  cashbackPct: 0,
+}
+
+describe('parcelamentos: Tim × Vivo', () => {
+  it('reproduz os custos hoje com CDB 100% do CDI e IR regressivo', () => {
+    const r = compararParcelamentos({
+      ofertas: [TIM, VIVO],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: false,
+      dataAplicacao: DATA_BASE,
+    })
+
+    const tim = r.ofertas[0]
+    const vivo = r.ofertas[1]
+    expect(tim.valorParcela).toBeCloseTo(9500 / 21, 6)
+    expect(vivo.valorParcela).toBeCloseTo(8600 / 12, 6)
+    expect(tim.custoHoje).toBeCloseTo(8634.77, 2)
+    expect(vivo.custoHoje).toBeCloseTo(8136.6, 2)
+    expect(r.empate).toBe(false)
+    expect(r.melhor.id).toBe('b')
+    expect(r.economia).toBeCloseTo(8634.77 - 8136.6, 2)
+    expect(tim.empateRendimento.mensal * 100).toBeCloseTo(2.3934, 3)
+    expect(tim.empateRendimento.anual * 100).toBeCloseTo(32.82, 1)
+    expect(vivo.empateRendimento).toBeNull()
+  })
+
+  it('reproduz os custos hoje em aplicação isenta a 90% do CDI', () => {
+    const r = compararParcelamentos({
+      ofertas: [TIM, VIVO],
+      cdiAnual: 13.65,
+      percentualCDI: 90,
+      isento: true,
+      dataAplicacao: DATA_BASE,
+    })
+
+    expect(r.ofertas[0].custoHoje).toBeCloseTo(8562.7, 2)
+    expect(r.ofertas[1].custoHoje).toBeCloseTo(8084.37, 2)
+    expect(r.ofertas[0].ir).toBeCloseTo(0, 10)
+    expect(r.ofertas[1].ir).toBeCloseTo(0, 10)
+    expect(r.melhor.id).toBe('b')
+  })
+})
+
+describe('parcelamentos: regras e casos de borda', () => {
+  it('trata oferta em 1x no ato como pagamento à vista sem rendimento', () => {
+    const r = compararParcelamentos({
+      ofertas: [
+        { id: 'a', nome: 'À vista', preco: 8000, parcelas: 1, noAto: true },
+        VIVO,
+      ],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: false,
+      dataAplicacao: DATA_BASE,
+    })
+
+    const aVista = r.ofertas[0]
+    expect(aVista.custoHoje).toBe(8000)
+    expect(aVista.rendimentoLiquido).toBe(0)
+    expect(aVista.ir).toBe(0)
+    expect(r.melhor.id).toBe('a')
+  })
+
+  it('abate cashback 1:1 no custo hoje', () => {
+    const sem = avaliarOferta(VIVO, {
+      taxaMensal: 0.01,
+      isento: true,
+    })
+    const com = avaliarOferta(
+      { ...VIVO, cashbackPct: 5 },
+      { taxaMensal: 0.01, isento: true },
+    )
+
+    expect(com.cashback).toBeCloseTo(430, 10)
+    expect(com.custoHoje).toBeCloseTo(sem.custoHoje - 430, 10)
+  })
+
+  it('detecta empate em centavos', () => {
+    const r = compararParcelamentos({
+      ofertas: [
+        { id: 'a', nome: 'Loja A', preco: 1000, parcelas: 1, noAto: true },
+        { id: 'b', nome: 'Loja B', preco: 1000.004, parcelas: 1, noAto: true },
+      ],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: true,
+      dataAplicacao: DATA_BASE,
+    })
+
+    expect(r.empate).toBe(true)
+    expect(r.vencedoras).toHaveLength(2)
+    expect(r.economia).toBe(0)
+  })
+
+  it('ordena 3 ofertas e calcula empate de cada uma contra a mais barata', () => {
+    const claro = {
+      id: 'c',
+      nome: 'Claro',
+      preco: 8900,
+      parcelas: 18,
+      noAto: false,
+      cashbackPct: 0,
+    }
+    const r = compararParcelamentos({
+      ofertas: [TIM, VIVO, claro],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: false,
+      dataAplicacao: DATA_BASE,
+    })
+
+    expect(r.ranking.map((o) => o.id)).toEqual(['b', 'c', 'a'])
+    expect(r.melhor.id).toBe('b')
+    expect(r.segunda.id).toBe('c')
+    expect(r.ofertas[0].empateRendimento).not.toBeNull()
+    expect(r.ofertas[2].empateRendimento).not.toBeNull()
+    expect(r.ofertas[2].empateRendimento.mensal).toBeLessThan(
+      r.ofertas[0].empateRendimento.mensal,
+    )
+  })
+
+  it('devolve null em rendimentoDeEmpate quando uma oferta domina em qualquer taxa', () => {
+    const cara = avaliarOferta(
+      { id: 'a', nome: 'Cara', preco: 9500, parcelas: 10, noAto: false },
+      { taxaMensal: 0.01, isento: true },
+    )
+    const barata = avaliarOferta(
+      { id: 'b', nome: 'Barata', preco: 8600, parcelas: 12, noAto: false },
+      { taxaMensal: 0.01, isento: true },
+    )
+
+    expect(rendimentoDeEmpate(cara, barata)).toBeNull()
+  })
+
+  it('aceita curva mensal do Focus em cdiPorMes', () => {
+    const curva = Array.from({ length: 22 }, () => 0.1)
+    const comCurva = compararParcelamentos({
+      ofertas: [TIM, VIVO],
+      cdiAnual: 13.65,
+      percentualCDI: 100,
+      isento: false,
+      dataAplicacao: DATA_BASE,
+      cdiPorMes: curva,
+    })
+    const taxaFixa = compararParcelamentos({
+      ofertas: [TIM, VIVO],
+      cdiAnual: 10,
+      percentualCDI: 100,
+      isento: false,
+      dataAplicacao: DATA_BASE,
+    })
+
+    expect(comCurva.ofertas[0].custoHoje).toBeCloseTo(
+      taxaFixa.ofertas[0].custoHoje,
+      6,
+    )
+    expect(comCurva.ofertas[1].custoHoje).toBeCloseTo(
+      taxaFixa.ofertas[1].custoHoje,
+      6,
+    )
+  })
+})

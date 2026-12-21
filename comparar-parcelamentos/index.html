@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Comparar parcelamentos: preços e prazos diferentes</title>
+    <meta
+      name="description"
+      content="Compare 2 ou 3 ofertas parceladas com preços, prazos e cashback diferentes considerando CDI e IR regressivo. Descubra qual sai mais barata hoje."
+    />
+    <meta
+      name="keywords"
+      content="comparar parcelamentos, comparar ofertas parceladas, qual parcelamento sai mais barato, valor presente, CDI, imposto de renda, cashback"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/comparar-parcelamentos/"
+    />
+    <meta
+      property="og:title"
+      content="Comparar parcelamentos: qual oferta sai mais barata hoje"
+    />
+    <meta
+      property="og:description"
+      content="Compare 2 ou 3 ofertas parceladas com preços e prazos diferentes considerando o CDI atual e o imposto de renda."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Online" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/comparar-parcelamentos/"
+    />
+    <meta
+      property="twitter:title"
+      content="Comparar parcelamentos: qual oferta sai mais barata hoje"
+    />
+    <meta
+      property="twitter:description"
+      content="Compare 2 ou 3 ofertas parceladas com preços e prazos diferentes considerando o CDI atual e o imposto de renda."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/comparar-parcelamentos/"
+    />
+
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+    <link rel="manifest" href="../manifest.json" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Comparar parcelamentos",
+        "description": "Compare 2 ou 3 ofertas de compra com preços, parcelas e cashback diferentes pelo custo hoje, considerando CDI e IR regressivo.",
+        "url": "https://pedrosatin.github.io/simulacoes/comparar-parcelamentos/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="comparar-parcelamentos.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../irpf/" class="site-nav__link">Imposto de renda</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+              <li><a href="../fgts/" class="site-nav__link">FGTS</a></li>
+              <li><a href="../clt-ou-pj/" class="site-nav__link">CLT ou PJ</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../comparar-parcelamentos/" class="site-nav__link" aria-current="page">Comparar parcelamentos</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../entrada-ideal/" class="site-nav__link">Entrada ideal</a></li>
+              <li><a href="../amortizar-ou-investir/" class="site-nav__link">Amortizar ou investir</a></li>
+              <li><a href="../cet-emprestimo/" class="site-nav__link">CET de empréstimo</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+              <li><a href="../alcool-ou-gasolina/" class="site-nav__link">Álcool ou gasolina</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../irpf/" class="site-menu__link">Imposto de renda</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+                <li><a href="../seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+                <li><a href="../fgts/" class="site-menu__link">FGTS</a></li>
+                <li><a href="../clt-ou-pj/" class="site-menu__link">CLT ou PJ</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../comparar-parcelamentos/" class="site-menu__link" aria-current="page">Comparar parcelamentos</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../entrada-ideal/" class="site-menu__link">Entrada ideal</a></li>
+                <li><a href="../amortizar-ou-investir/" class="site-menu__link">Amortizar ou investir</a></li>
+                <li><a href="../cet-emprestimo/" class="site-menu__link">CET de empréstimo</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+                <li><a href="../alcool-ou-gasolina/" class="site-menu__link">Álcool ou gasolina</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main id="conteudo" class="page" tabindex="-1">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Comparar parcelamentos</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Qual parcelamento sai mais barato</h1>
+          <p class="lede">
+            Compare ofertas de lojas com preços e prazos diferentes pelo quanto
+            você precisa ter aplicado hoje para pagar cada parcela no
+            vencimento.
+          </p>
+          <p class="meta">
+            <span class="meta__series">
+              CDI <span id="cdiRate" class="num meta__rate">Carregando...</span>
+            </span>
+            <span id="cdiDate" class="meta__source"></span>
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="compareForm" class="calc__form" novalidate>
+            <p class="offers-tip">À vista? Use 1 parcela no ato.</p>
+
+            <fieldset class="fieldset offer-card" id="offerA">
+              <div class="offer-card__head">
+                <legend class="legend eyebrow">Oferta A</legend>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="offerAName"
+                  >Loja ou oferta (opcional)</label
+                >
+                <div class="input">
+                  <input
+                    type="text"
+                    id="offerAName"
+                    placeholder="Loja A"
+                    maxlength="40"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="offerAPrice"
+                    >Preço total</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="offerAPrice"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="offerAInstallments"
+                    >Parcelas</label
+                  >
+                  <div class="input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="offerAInstallments"
+                      placeholder="12"
+                      min="1"
+                      max="60"
+                      required
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >vezes</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <span id="offerAFirstLabel" class="field__label"
+                    >Primeira parcela</span
+                  >
+                  <div
+                    class="choice"
+                    role="group"
+                    aria-labelledby="offerAFirstLabel"
+                  >
+                    <button
+                      type="button"
+                      data-offer="a"
+                      data-first="30"
+                      aria-pressed="true"
+                    >
+                      Em 30 dias
+                    </button>
+                    <button
+                      type="button"
+                      data-offer="a"
+                      data-first="0"
+                      aria-pressed="false"
+                    >
+                      No ato
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="offerACashback"
+                    >Cashback (opcional)</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="offerACashback"
+                      placeholder="0"
+                      autocomplete="off"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset offer-card" id="offerB">
+              <div class="offer-card__head">
+                <legend class="legend eyebrow">Oferta B</legend>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="offerBName"
+                  >Loja ou oferta (opcional)</label
+                >
+                <div class="input">
+                  <input
+                    type="text"
+                    id="offerBName"
+                    placeholder="Loja B"
+                    maxlength="40"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="offerBPrice"
+                    >Preço total</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="offerBPrice"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="offerBInstallments"
+                    >Parcelas</label
+                  >
+                  <div class="input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="offerBInstallments"
+                      placeholder="12"
+                      min="1"
+                      max="60"
+                      required
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >vezes</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <span id="offerBFirstLabel" class="field__label"
+                    >Primeira parcela</span
+                  >
+                  <div
+                    class="choice"
+                    role="group"
+                    aria-labelledby="offerBFirstLabel"
+                  >
+                    <button
+                      type="button"
+                      data-offer="b"
+                      data-first="30"
+                      aria-pressed="true"
+                    >
+                      Em 30 dias
+                    </button>
+                    <button
+                      type="button"
+                      data-offer="b"
+                      data-first="0"
+                      aria-pressed="false"
+                    >
+                      No ato
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="offerBCashback"
+                    >Cashback (opcional)</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="offerBCashback"
+                      placeholder="0"
+                      autocomplete="off"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset offer-card" id="offerC" hidden>
+              <div class="offer-card__head">
+                <legend class="legend eyebrow">Oferta C</legend>
+                <button
+                  type="button"
+                  id="removeOfferCBtn"
+                  class="offer-card__remove"
+                >
+                  Remover
+                </button>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="offerCName"
+                  >Loja ou oferta (opcional)</label
+                >
+                <div class="input">
+                  <input
+                    type="text"
+                    id="offerCName"
+                    placeholder="Loja C"
+                    maxlength="40"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="offerCPrice"
+                    >Preço total</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="offerCPrice"
+                      placeholder="0,00"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="offerCInstallments"
+                    >Parcelas</label
+                  >
+                  <div class="input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="offerCInstallments"
+                      placeholder="12"
+                      min="1"
+                      max="60"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >vezes</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <span id="offerCFirstLabel" class="field__label"
+                    >Primeira parcela</span
+                  >
+                  <div
+                    class="choice"
+                    role="group"
+                    aria-labelledby="offerCFirstLabel"
+                  >
+                    <button
+                      type="button"
+                      data-offer="c"
+                      data-first="30"
+                      aria-pressed="true"
+                    >
+                      Em 30 dias
+                    </button>
+                    <button
+                      type="button"
+                      data-offer="c"
+                      data-first="0"
+                      aria-pressed="false"
+                    >
+                      No ato
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="offerCCashback"
+                    >Cashback (opcional)</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="offerCCashback"
+                      placeholder="0"
+                      autocomplete="off"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="offer-add">
+              <button
+                type="button"
+                id="addOfferBtn"
+                class="btn btn--secondary"
+              >
+                Adicionar oferta
+              </button>
+            </div>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Onde o dinheiro fica</legend>
+
+              <div class="field">
+                <span id="investmentTypeLabel" class="field__label"
+                  >Aplicação</span
+                >
+                <div
+                  class="choice"
+                  role="group"
+                  aria-labelledby="investmentTypeLabel"
+                >
+                  <button
+                    type="button"
+                    data-investment="cdi"
+                    aria-pressed="true"
+                  >
+                    Com IR
+                  </button>
+                  <button
+                    type="button"
+                    data-investment="isento"
+                    aria-pressed="false"
+                  >
+                    Isenta de IR
+                  </button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="cdiPercent"
+                  >Rentabilidade</label
+                >
+                <div class="input">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="cdiPercent"
+                    value="100"
+                    autocomplete="off"
+                    aria-describedby="cdiPercent-help"
+                  />
+                  <span class="input__affix input__affix--end" aria-hidden="true"
+                    >% do CDI</span
+                  >
+                </div>
+                <span id="cdiPercent-help" class="field__hint"
+                  >Isenta de IR costuma render ~90%.</span
+                >
+              </div>
+            </fieldset>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Comparar</button>
+              <button type="reset" class="btn btn--secondary">Limpar</button>
+            </div>
+
+            <p id="formError" class="form-error" role="alert" hidden></p>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="verdictTitle"
+            aria-live="polite"
+          >
+            <p id="resultEmpty" class="result-empty">
+              Informe o preço e as parcelas de cada oferta para comparar.
+            </p>
+
+            <article id="resultCard" class="result" hidden>
+              <div class="result__head">
+                <h2 id="verdictTitle" class="result__label">Recomendação</h2>
+                <p id="savingsValue" class="result__figure num fit-text"></p>
+                <p class="result__context">
+                  <span id="savingsLabel"></span>
+                  <strong id="savingsPercent" class="num"></strong>
+                </p>
+                <p id="verdictText" class="result__verdict"></p>
+              </div>
+
+              <table id="offersTable" class="ledger offers">
+                <caption class="eyebrow">
+                  Comparativo
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Item</span>
+                    </th>
+                    <th id="headA" scope="col">Loja A</th>
+                    <th id="headB" scope="col">Loja B</th>
+                    <th id="headC" scope="col" hidden>Loja C</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Valor da parcela</th>
+                    <td id="installmentA" class="num"></td>
+                    <td id="installmentB" class="num"></td>
+                    <td id="installmentC" class="num" hidden></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Total pago</th>
+                    <td id="totalA" class="num"></td>
+                    <td id="totalB" class="num"></td>
+                    <td id="totalC" class="num" hidden></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Rendimento líquido
+                      <span id="irNote" class="ledger__note"></span>
+                    </th>
+                    <td id="returnA" class="num"></td>
+                    <td id="returnB" class="num"></td>
+                    <td id="returnC" class="num" hidden></td>
+                  </tr>
+                  <tr id="cashbackRow" hidden>
+                    <th scope="row">
+                      Cashback
+                      <span class="ledger__note">creditado na compra</span>
+                    </th>
+                    <td id="cashbackA" class="num"></td>
+                    <td id="cashbackB" class="num"></td>
+                    <td id="cashbackC" class="num" hidden></td>
+                  </tr>
+                  <tr id="grossCostRow">
+                    <th scope="row">
+                      Se fosse isento
+                      <span class="ledger__note">custo hoje sem o IR</span>
+                    </th>
+                    <td id="grossCostA" class="num"></td>
+                    <td id="grossCostB" class="num"></td>
+                    <td id="grossCostC" class="num" hidden></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Custo hoje</th>
+                    <td id="costA" class="num"></td>
+                    <td id="costB" class="num"></td>
+                    <td id="costC" class="num" hidden></td>
+                  </tr>
+                  <tr id="focusRow" hidden>
+                    <th scope="row">
+                      Pelo Focus
+                      <span class="ledger__note">juros esperados</span>
+                    </th>
+                    <td id="focusCostA" class="num"></td>
+                    <td id="focusCostB" class="num"></td>
+                    <td id="focusCostC" class="num" hidden></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div id="rankingBlock" class="ranking-block" hidden>
+                <p class="eyebrow ranking-block__title">Ranking</p>
+                <ol id="rankingList" class="ranking-list"></ol>
+              </div>
+
+              <div id="breakEvenBlock" class="note">
+                <span class="note__tag">Rendimento de empate</span>
+                <div id="breakEvenText"></div>
+              </div>
+
+              <p id="focusNote" class="note" hidden>
+                <span class="note__tag">Focus</span>
+                <span id="focusText"></span>
+              </p>
+
+              <p class="note">
+                <span class="note__tag">Base</span>
+                <span
+                  ><span id="applicationRate"></span>, ou
+                  <span id="monthlyRate" class="num"></span> ao mês antes do IR,
+                  em até <span id="investmentPeriod" class="num"></span>. IOF
+                  ignorado: é zero em resgates a partir de 30 dias.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">Como o cálculo funciona</h2>
+            <p>
+              Quando duas lojas vendem o mesmo produto por preços e prazos
+              diferentes, olhar só o total pago ou só a parcela engana: pagar
+              mais tarde deixa o dinheiro rendendo até cada vencimento. Esta
+              calculadora traz todas as parcelas para o valor de hoje e compara
+              o quanto você precisa ter aplicado agora para pagar cada oferta.
+            </p>
+            <p>
+              Para a parcela P que vence daqui a k meses, o valor a aplicar hoje
+              é P ÷ [1 + ((1 + i)<sup>k</sup> − 1) × (1 − IR)], onde i é a taxa
+              mensal da aplicação. Se a primeira parcela for no ato, ela vence
+              hoje (mês 0) e não rende; em 30 dias, as parcelas vencem nos meses
+              1 a n. O cashback do cartão entra como crédito na hora da compra e
+              abate o custo hoje real por real.
+            </p>
+            <table class="ref-table">
+              <caption>
+                IR regressivo da renda fixa
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Prazo da aplicação</th>
+                  <th scope="col">Alíquota</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Até 180 dias</th>
+                  <td>22,5%</td>
+                </tr>
+                <tr>
+                  <th scope="row">De 181 a 360 dias</th>
+                  <td>20%</td>
+                </tr>
+                <tr>
+                  <th scope="row">De 361 a 720 dias</th>
+                  <td>17,5%</td>
+                </tr>
+                <tr>
+                  <th scope="row">Acima de 720 dias</th>
+                  <td>15%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              A tabela segue a Lei 11.033/2004, usando os dias corridos reais
+              entre a data da compra e cada vencimento mensal. Em aplicações
+              isentas (como LCI e LCA), a alíquota é zero. A taxa parte do CDI
+              anual publicado pelo Banco Central (série 4389), com percentual
+              aplicado sobre a taxa diária base 252.
+            </p>
+            <h2>Rendimento de empate e Boletim Focus</h2>
+            <p>
+              O rendimento de empate mostra a taxa mensal e anual (sem IR) na
+              qual uma oferta mais cara passaria a custar o mesmo que a mais
+              barata. Se a oferta vencedora tem preço menor e prazo maior ou
+              igual, ela continua mais barata com qualquer rendimento positivo.
+            </p>
+            <p>
+              Quando o Boletim Focus do Banco Central está disponível, a tabela
+              mostra também o custo hoje projetado com a trajetória esperada da
+              Selic (assumindo CDI igual à Selic menos 0,10 ponto percentual).
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>Estimativas educativas.</p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/financeiro.js"></script>
+    <script src="../js/focus.js"></script>
+    <script src="../js/parcelamentos.js"></script>
+    <script src="../js/webmcp.js"></script>
+    <script src="comparar-parcelamentos.js"></script>
+  </body>
+</html>
