@@ -19,6 +19,8 @@ function motorEntrada() {
   }
 }
 
+const FINANCIADO_MINIMO = 1000
+
 function arredondarReais(valor) {
   return Math.round(valor * 100) / 100
 }
@@ -75,13 +77,13 @@ function calcularTaxaEquilibrioMensal(
   }
 
   let baixo = 0
-  if (diferenca(baixo) >= 0) return 0
+  if (diferenca(baixo) >= 0) return null
 
   let alto = 0.1
   while (diferenca(alto) < 0 && alto < 1) {
     alto = Math.min(alto * 2, 1)
   }
-  if (diferenca(alto) < 0) return alto
+  if (diferenca(alto) < 0) return null
 
   for (let i = 0; i < 60 && alto - baixo > 1e-9; i++) {
     const meio = (baixo + alto) / 2
@@ -123,7 +125,7 @@ function buscarEntradaParaParcela({
   limiarDegrau,
   parcelaEm,
 }) {
-  const maxCentavos = Math.round(preco * 100) - 1
+  const maxCentavos = Math.round((preco - FINANCIADO_MINIMO) * 100)
   if (maxCentavos < 0) return null
 
   if (limiarDegrau === null) {
@@ -190,8 +192,12 @@ function resolverLimites({
   parcelaEm,
 }) {
   const tetoCaixa = arredondarReais(disponivel - reserva)
-  const maximoFinanciado = arredondarReais(Math.min(preco - 0.01, tetoCaixa))
-  const maximoPor = reserva > 0 && tetoCaixa < preco ? 'reserva' : 'disponivel'
+  const tetoFinanciado = arredondarReais(preco - FINANCIADO_MINIMO)
+  const maximoFinanciado = Math.min(tetoFinanciado, tetoCaixa)
+  let maximoPor = 'preco'
+  if (tetoCaixa < tetoFinanciado) {
+    maximoPor = reserva > 0 ? 'reserva' : 'disponivel'
+  }
 
   const minBanco =
     entradaMinimaPct > 0 ? arredondarCimaCentavo(preco * entradaMinimaPct) : 0
@@ -323,6 +329,7 @@ function criarOpcaoAVista(preco, disponivel, descontoAVista, tetoCaixa) {
     iof: 0,
     principal: 0,
     parcela: 0,
+    parcelaMaior: 0,
     totalPago: valorAVista,
     juros: 0,
     custoHoje: valorAVista,
@@ -384,6 +391,7 @@ function criarAvaliadorFinanciado(
       iof: emp.iof,
       principal: emp.principal,
       parcela: emp.parcela,
+      parcelaMaior: Math.max(emp.parcela, emp.ultimaParcela),
       totalPago: arredondarReais(e + emp.totalPago),
       juros: arredondarReais(emp.totalPago - emp.principal),
       custoHoje: arredondarReais(e + vplParcelas),
@@ -406,8 +414,9 @@ function resultadoInviavel(motivo, extras = {}) {
     minima: null,
     maxima: null,
     aVista: null,
+    taxaReferenciaMensal: null,
     economiaPorMil: 0,
-    taxaEquilibrioMensal: 0,
+    taxaEquilibrioMensal: null,
     pontos: [],
     ...extras,
   }
@@ -471,6 +480,11 @@ function simularEntrada(params) {
     : motor.taxaMensalDoCDI(cdiAnual, percentualCDI)
 
   const limiarDegrau = resolverLimiarDegrau(preco, degrau)
+  if (limiarDegrau !== null && degrau.taxaMensal > taxaMensal) {
+    return resultadoInviavel(
+      'A taxa com entrada maior precisa ser menor ou igual à taxa principal.',
+    )
+  }
   const taxaParaEntrada = (entrada) =>
     limiarDegrau !== null && entrada >= limiarDegrau
       ? degrau.taxaMensal
@@ -495,7 +509,7 @@ function simularEntrada(params) {
     parcelaMaxima,
     entradaMinimaPct,
     limiarDegrau,
-    parcelaEm: (entrada) => avaliar(entrada).parcela,
+    parcelaEm: (entrada) => avaliar(entrada).parcelaMaior,
   })
   const resumoLimites = {
     minimo: limites.minimo,
@@ -512,14 +526,15 @@ function simularEntrada(params) {
   )
   const financiamentoViavel =
     limites.minimo !== null && limites.minimo <= limites.maximo
-  const economiaPorMil = calcularEconomiaPorMil(motor, {
-    prazo,
-    taxaMensal,
-    taxaAplicacao,
-    isento,
-    dataCompra,
-    incluirIOF,
-  })
+  const economiaNaTaxa = (taxa) =>
+    calcularEconomiaPorMil(motor, {
+      prazo,
+      taxaMensal: taxa,
+      taxaAplicacao,
+      isento,
+      dataCompra,
+      incluirIOF,
+    })
   const taxaEquilibrioMensal = calcularTaxaEquilibrioMensal(motor, {
     prazo,
     taxaAplicacao,
@@ -531,7 +546,8 @@ function simularEntrada(params) {
   if (!financiamentoViavel && !aVista) {
     return resultadoInviavel(motivoInviavel(limites.minimoPor), {
       limites: resumoLimites,
-      economiaPorMil,
+      taxaReferenciaMensal: taxaMensal,
+      economiaPorMil: economiaNaTaxa(taxaMensal),
       taxaEquilibrioMensal,
     })
   }
@@ -546,6 +562,9 @@ function simularEntrada(params) {
   const recomendada = escolherMelhor(candidatos)
   const minima = financiamentoViavel ? avaliar(limites.minimo) : aVista
   const maxima = financiamentoViavel ? avaliar(limites.maximo) : aVista
+  let taxaReferenciaMensal = taxaMensal
+  if (!recomendada.aVista) taxaReferenciaMensal = recomendada.taxaMensal
+  else if (financiamentoViavel) taxaReferenciaMensal = maxima.taxaMensal
   const pontos = montarPontosTabela({
     preco,
     minimo: limites.minimo,
@@ -565,7 +584,8 @@ function simularEntrada(params) {
     minima,
     maxima,
     aVista,
-    economiaPorMil,
+    taxaReferenciaMensal,
+    economiaPorMil: economiaNaTaxa(taxaReferenciaMensal),
     taxaEquilibrioMensal,
     pontos,
   }

@@ -5,7 +5,7 @@ const CDI_MAXIMO = 100
 const PERCENTUAL_CDI_MAXIMO = 300
 const CDI_REFERENCIA = 13.65
 
-function validarDegrau(degrauPct, degrauTaxa, periodo, convencao) {
+function validarDegrau(degrauPct, degrauTaxa, taxa, periodo, convencao) {
   const temPct = Number.isFinite(degrauPct)
   const temTaxa = Number.isFinite(degrauTaxa)
   return primeiraFalha([
@@ -30,6 +30,11 @@ function validarDegrau(degrauPct, degrauTaxa, periodo, convencao) {
           TAXA_MENSAL_MAXIMA,
       'tierRate',
       'Taxa da faixa acima de 15% ao mês.',
+    ],
+    [
+      temTaxa && degrauTaxa > taxa,
+      'tierRate',
+      'A taxa com entrada maior precisa ser menor ou igual à taxa principal.',
     ],
   ])
 }
@@ -176,7 +181,7 @@ function validarEntrada({
       descontoAVista,
       percentualCDI,
       cdi,
-    }) ?? validarDegrau(degrauPct, degrauTaxa, periodo, convencao)
+    }) ?? validarDegrau(degrauPct, degrauTaxa, taxa, periodo, convencao)
   )
 }
 
@@ -245,6 +250,10 @@ function calcularRendimentoAnualLiquido(prazo, taxaMensal, isento, dataCompra) {
   return Math.pow(1 + liquidoNoPrazo, 12 / prazo) - 1
 }
 
+function arredondarCentavos(valor) {
+  return Math.round(valor * 100) / 100
+}
+
 function formatarPctCurto(fracao) {
   const pct = fracao * 100
   const inteiro = Math.abs(pct - Math.round(pct)) < 0.05
@@ -262,7 +271,10 @@ function manchete(r) {
 function explicarMotivo(r, dados) {
   if (!r.viavel) return ''
   const rec = r.recomendada
-  const taxaFinAnual = formatPercent(taxaAnualDeMensal(r.taxaMensal) * 100, 1)
+  const taxaFinAnual = formatPercent(
+    taxaAnualDeMensal(r.taxaReferenciaMensal) * 100,
+    1,
+  )
   const taxaInvAnual = formatPercent(r.rendimentoAnualLiquido * 100, 1)
 
   if (rec.aVista) {
@@ -479,7 +491,10 @@ function entradaWebMCPTools({
           limite: descreverLimite(r, dadosFinais),
           cdi,
           economia_por_mil: asShown(r.economiaPorMil),
-          taxa_equilibrio_mensal_pct: asShown(r.taxaEquilibrioMensal * 100, 4),
+          taxa_equilibrio_mensal_pct:
+            r.taxaEquilibrioMensal === null
+              ? null
+              : asShown(r.taxaEquilibrioMensal * 100, 4),
           recomendada: mapearOpcaoTool(r.recomendada),
           pontos: r.pontos.map(mapearOpcaoTool),
         }
@@ -621,12 +636,16 @@ if (typeof document !== 'undefined') {
         th.appendChild(nota)
         tr.appendChild(th)
 
-        const diferenca = Math.max(0, ponto.custoHoje - melhorCusto)
+        const diferenca = arredondarCentavos(ponto.custoHoje - melhorCusto)
+        const sinal = diferenca < 0 ? '−' : '+'
         const colunas = [
           ['Parcela', ponto.aVista ? '—' : formatNumber(ponto.parcela, 2)],
           ['Juros', formatNumber(ponto.juros, 2)],
           ['Custo hoje', formatNumber(ponto.custoHoje, 2)],
-          ['Diferença', ehMelhor ? '—' : `+${formatNumber(diferenca, 2)}`],
+          [
+            'Diferença',
+            ehMelhor ? '—' : `${sinal}${formatNumber(Math.abs(diferenca), 2)}`,
+          ],
         ]
 
         for (const [label, valor] of colunas) {
@@ -644,7 +663,17 @@ if (typeof document !== 'undefined') {
       setFitText(byId('headline'), manchete(r))
       setText('reason', explicarMotivo(r, dados))
 
-      const limite = descreverLimite(r, dados)
+      const empate = r.pontos.some(
+        (p) => p.custoHoje < r.recomendada.custoHoje - 0.005,
+      )
+      const limite = [
+        descreverLimite(r, dados),
+        empate
+          ? 'Diferenças abaixo de R$ 1,00 contam como empate: fica a menor entrada, que deixa mais dinheiro livre.'
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
       byId('limitNote').hidden = !limite
       setText('limitNote', limite)
 
@@ -662,7 +691,9 @@ if (typeof document !== 'undefined') {
       setText('summarySavings', formatCurrency(economiaMinima))
       setText(
         'summaryBreakEven',
-        `${formatPercent(r.taxaEquilibrioMensal * 100, 2)} a.m.`,
+        r.taxaEquilibrioMensal === null
+          ? 'Nenhuma: mesmo a 0%, o IOF faz financiar custar mais'
+          : `${formatPercent(r.taxaEquilibrioMensal * 100, 2)} a.m.`,
       )
 
       renderTabela(r)
@@ -685,7 +716,9 @@ if (typeof document !== 'undefined') {
       event.preventDefault()
       const dados = {
         preco: parseSignedMoney(byId('price').value) || NaN,
-        disponivel: parseSignedMoney(byId('available').value),
+        disponivel: byId('available').value.trim()
+          ? parseSignedMoney(byId('available').value)
+          : NaN,
         reserva: parseSignedMoney(byId('reserve').value),
         parcelaMaxima: parseSignedMoney(byId('maxInstallment').value),
         taxa: parseSignedRate(byId('rate').value),

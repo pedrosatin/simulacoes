@@ -175,3 +175,64 @@ describe('simularEntrada', () => {
     }
   })
 })
+
+describe('simularEntrada: regressões da revisão', () => {
+  it('não recomenda financiamento residual quando dá para pagar à vista', () => {
+    const r = simularEntrada({ ...BASE, disponivel: 120000, reserva: 0 })
+    expect(r.limites.maximo).toBe(99000)
+    expect(r.limites.maximoPor).toBe('preco')
+    expect(r.recomendada.aVista).toBe(true)
+    expect(r.recomendada.custoHoje).toBe(100000)
+    expect(r.pontos.every((p) => p.aVista || p.financiado >= 1000)).toBe(true)
+  })
+
+  it('respeita a parcela máxima também na última parcela', () => {
+    const r = simularEntrada({
+      ...BASE,
+      taxaMensal: 0,
+      parcelaMaxima: 2148.43,
+    })
+    expect(r.viavel).toBe(true)
+    expect(r.recomendada.parcelaMaior).toBeLessThanOrEqual(2148.43)
+    for (const p of r.pontos) {
+      expect(p.parcelaMaior).toBeLessThanOrEqual(2148.43)
+    }
+  })
+
+  it('recusa degrau com taxa maior que a principal', () => {
+    const r = simularEntrada({
+      ...BASE,
+      taxaMensal: 0,
+      degrau: { aPartirDePct: 0.5, taxaMensal: 0.05 },
+      entradaMinimaPct: 0.5,
+      parcelaMaxima: 2100,
+    })
+    expect(r.viavel).toBe(false)
+    expect(r.motivo).toMatch(/menor ou igual à taxa principal/)
+  })
+
+  it('explica a economia pela taxa da opção recomendada', () => {
+    const comDegrau = simularEntrada({
+      ...BASE,
+      degrau: { aPartirDePct: 0.5, taxaMensal: 0.012 },
+    })
+    const soTaxaDoDegrau = simularEntrada({ ...BASE, taxaMensal: 0.012 })
+    expect(comDegrau.recomendada.entrada).toBe(60000)
+    expect(comDegrau.taxaReferenciaMensal).toBe(0.012)
+    expect(comDegrau.economiaPorMil).toBeCloseTo(
+      soTaxaDoDegrau.economiaPorMil,
+      2,
+    )
+  })
+
+  it('não inventa taxa de equilíbrio quando o IOF pesa mais mesmo a 0%', () => {
+    const r = simularEntrada({
+      ...BASE,
+      prazo: 1,
+      taxaMensal: 0,
+      cdiAnual: 0.05,
+    })
+    expect(r.economiaPorMil).toBeGreaterThan(0)
+    expect(r.taxaEquilibrioMensal).toBeNull()
+  })
+})

@@ -149,3 +149,29 @@ describe('entrada-ideal: WebMCP calcular_entrada_ideal', () => {
     expect(inviavel.motivo).toMatch(/entrada mínima/i)
   })
 })
+
+describe('entrada-ideal: regressões da revisão', () => {
+  it('recusa taxa com entrada maior acima da taxa principal', () => {
+    expect(
+      validarEntrada({ ...BASE, taxa: 0, degrauPct: 50, degrauTaxa: 5 }),
+    ).toEqual({
+      campo: 'tierRate',
+      mensagem:
+        'A taxa com entrada maior precisa ser menor ou igual à taxa principal.',
+    })
+  })
+
+  it('exige o dinheiro disponível', () => {
+    expect(validarEntrada({ ...BASE, disponivel: NaN })).toEqual({
+      campo: 'available',
+      mensagem: 'Informe o dinheiro disponível.',
+    })
+  })
+
+  it('cita a taxa da faixa recomendada no motivo', () => {
+    const dados = { ...BASE, degrauPct: 50, degrauTaxa: 1.2 }
+    const r = calcular(dados, DATA_BASE)
+    expect(r.recomendada.entrada).toBe(60000)
+    expect(explicarMotivo(r, dados)).not.toMatch(/19,4%/)
+  })
+})
