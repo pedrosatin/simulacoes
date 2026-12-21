@@ -6,56 +6,6 @@
   color: var(--color-text-muted);
 }
 
-.plans:not(.has-alt) :is(th, td):nth-child(3) {
-  padding-right: var(--space-6);
-}
-
-.plans.has-alt :is(th, td):not(:first-child) {
-  font-size: var(--text-sm);
-}
-
-.plans.has-alt :is(th, td):not(:first-child, :last-child) {
-  padding-inline: var(--space-1);
-}
-
-.calc__result {
-  container-type: inline-size;
-}
-
-@container (max-width: 560px) {
-  .plans.has-alt tr {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: var(--space-3) var(--space-6);
-    border-bottom: var(--border-1) solid var(--color-rule);
-  }
-
-  .plans.has-alt tr[hidden] {
-    display: none;
-  }
-
-  .plans.has-alt tr > :is(th, td):is(*, :first-child, :last-child) {
-    padding: 0;
-    border: 0;
-  }
-
-  .plans.has-alt tr > :first-child {
-    grid-column: 1 / -1;
-    padding-bottom: var(--space-1);
-  }
-
-  .plans.has-alt tfoot tr {
-    border-top: var(--border-2) solid var(--color-rule-strong);
-    border-bottom: 0;
-  }
-}
-
-@media (max-width: 400px) {
-  .plans.has-alt tr {
-    padding-inline: var(--space-4);
-  }
-}
-
 /* Bloco da antecipação: um segundo .ledger dentro do cartão, aberto pelo
    mesmo fio que separa o comparativo do topo. */
 .anticipation {
