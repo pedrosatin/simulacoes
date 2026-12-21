@@ -259,4 +259,27 @@ describe('simularEntrada: regressões da revisão', () => {
     expect(pouco.recomendada.entrada).toBe(0.18)
     expect(pouco.recomendada.parcelaMaior).toBeLessThanOrEqual(2148.43)
   })
+
+  it('considera o arredondamento do valor financiado na parcela máxima', () => {
+    const r = simularEntrada({
+      ...BASE,
+      preco: 99996.65,
+      disponivel: 20000,
+      reserva: 20000,
+      parcelaMaxima: 3025.64,
+    })
+    expect(r.viavel).toBe(true)
+    expect(r.recomendada.entrada).toBe(0)
+    expect(r.recomendada.parcelaMaior).toBe(3025.64)
+  })
+
+  it('a entrada máxima mostrada também respeita a parcela máxima', () => {
+    const r = simularEntrada({
+      ...BASE,
+      taxaMensal: 0,
+      parcelaMaxima: 2148.43,
+      disponivel: 20001,
+    })
+    expect(r.maxima.parcelaMaior).toBeLessThanOrEqual(2148.43)
+  })
 })

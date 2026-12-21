@@ -113,7 +113,11 @@ function buscarMenorEntradaNaFaixa(loCentavos, hiCentavos, teto, busca) {
 
   // A última parcela absorve o arredondamento e oscila: não é monotônica.
   let melhor = null
-  for (let c = lo - 1; c >= loCentavos && estimativa(c) <= teto + 0.005; c--) {
+  for (
+    let c = lo - 1;
+    c >= loCentavos && estimativa(c) <= teto + 0.005 + 1e-9;
+    c--
+  ) {
     if (parcelaEm(c / 100) <= teto) melhor = c
   }
   if (melhor !== null) return melhor / 100
@@ -162,9 +166,9 @@ function estimarParcela(
   { financiado, tarifas, taxaMensal, prazo, incluirIOF },
 ) {
   const base = financiado + tarifas
-  const principal = incluirIOF
-    ? base / (1 - motor.fatorIOF(taxaMensal, prazo))
-    : base
+  const principal = arredondarReais(
+    incluirIOF ? base / (1 - motor.fatorIOF(taxaMensal, prazo)) : base,
+  )
   return motor.prestacaoPrice(principal, taxaMensal, prazo)
 }
 
@@ -613,12 +617,21 @@ function simularEntrada(params) {
     : []
   if (aVista) candidatos.push(aVista)
 
+  const financiados = candidatos.filter((c) => !c.aVista)
+  if (candidatos.length === 0) {
+    return resultadoInviavel(motivoInviavel('parcela'), {
+      limites: resumoLimites,
+      taxaReferenciaMensal: taxaMensal,
+      economiaPorMil: economiaNaTaxa(taxaMensal),
+      taxaEquilibrioMensal,
+    })
+  }
   const recomendada = escolherMelhor(candidatos)
-  const minima = financiamentoViavel ? avaliar(limites.minimo) : aVista
-  const maxima = financiamentoViavel ? avaliar(limites.maximo) : aVista
+  const minima = financiados[0] ?? aVista
+  const maxima = financiados.at(-1) ?? aVista
   let taxaReferenciaMensal = taxaMensal
   if (!recomendada.aVista) taxaReferenciaMensal = recomendada.taxaMensal
-  else if (financiamentoViavel) taxaReferenciaMensal = maxima.taxaMensal
+  else if (financiados.length > 0) taxaReferenciaMensal = maxima.taxaMensal
   const pontos = montarPontosTabela({
     preco,
     minimo: limites.minimo,
