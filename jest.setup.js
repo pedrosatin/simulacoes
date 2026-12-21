@@ -109,4 +109,5 @@ Object.assign(global, require('./js/amortizar.js'))
 // js/cet.js (custo efetivo total de empréstimo) tambem vem via <script>.
 Object.assign(global, require('./js/cet.js'))
 Object.assign(global, require('./js/entrada.js'))
+Object.assign(global, require('./js/parcelamentos.js'))
 Object.assign(global, require('./js/ui.js'))

@@ -41,6 +41,7 @@ const GROUPS = [
     routes: [
       { dir: 'juros-compostos', label: 'Juros compostos' },
       { dir: 'a-vista-vs-parcelado', label: 'À vista ou parcelado' },
+      { dir: 'comparar-parcelamentos', label: 'Comparar parcelamentos' },
       { dir: 'renda-fixa', label: 'Renda fixa' },
       { dir: 'financiamento', label: 'Financiamento' },
       { dir: 'entrada-ideal', label: 'Entrada ideal' },
