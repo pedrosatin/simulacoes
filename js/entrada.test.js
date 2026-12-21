@@ -281,5 +281,6 @@ describe('simularEntrada: regressões da revisão', () => {
       disponivel: 20001,
     })
     expect(r.maxima.parcelaMaior).toBeLessThanOrEqual(2148.43)
+    expect(r.maxima.entrada).toBe(0.88)
   })
 })

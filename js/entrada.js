@@ -280,6 +280,15 @@ function gerarEntradasGrade(minimo, maximo, limiarDegrau) {
   return [...valores].toSorted((a, b) => a - b).map((c) => c / 100)
 }
 
+function maiorEntradaQueCabe(limites, piso, avaliar, cabe) {
+  const fim = Math.round(piso.entrada * 100)
+  for (let c = Math.round(limites.maximo * 100); c > fim; c--) {
+    const opcao = avaliar(c / 100)
+    if (cabe(opcao)) return opcao
+  }
+  return piso
+}
+
 function escolherMelhor(candidatos) {
   let menorCusto = Infinity
   for (const c of candidatos) {
@@ -628,7 +637,10 @@ function simularEntrada(params) {
   }
   const recomendada = escolherMelhor(candidatos)
   const minima = financiados[0] ?? aVista
-  const maxima = financiados.at(-1) ?? aVista
+  const maxima =
+    financiados.length > 0
+      ? maiorEntradaQueCabe(limites, financiados.at(-1), avaliar, cabe)
+      : aVista
   let taxaReferenciaMensal = taxaMensal
   if (!recomendada.aVista) taxaReferenciaMensal = recomendada.taxaMensal
   else if (financiados.length > 0) taxaReferenciaMensal = maxima.taxaMensal
