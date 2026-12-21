@@ -126,13 +126,12 @@ function somaGeometrica(x, n) {
   return Math.expm1(n * l) / Math.expm1(l)
 }
 
-function valorPresenteSemIR(oferta, x) {
+function parcelasSemIR(oferta, x) {
   const inicio = oferta.noAto ? 0 : 1
   return (
     oferta.valorParcela *
-      Math.pow(x, inicio) *
-      somaGeometrica(x, oferta.parcelas) -
-    oferta.cashback
+    Math.pow(x, inicio) *
+    somaGeometrica(x, oferta.parcelas)
   )
 }
 
@@ -140,20 +139,26 @@ function rendimentosDeEmpate(ofertaA, ofertaB) {
   const { taxaAnualDeMensal: anualDe } = motorParcelamentos()
   const a = coeficientesSemIR(ofertaA)
   const b = coeficientesSemIR(ofertaB)
-  const d = Array.from(
-    { length: Math.max(a.length, b.length) + 1 },
-    (_, k) => (a[k] ?? 0) - (b[k] ?? 0),
-  )
+  const residuo = 1e-9 * Math.max(1, ...a.map(Math.abs), ...b.map(Math.abs))
+  const d = Array.from({ length: Math.max(a.length, b.length) + 1 }, (_, k) => {
+    const c = (a[k] ?? 0) - (b[k] ?? 0)
+    return Math.abs(c) < residuo ? 0 : c
+  })
   const termos = d
     .map((c, k) => ({ e: k, c: c - (d[k - 1] ?? 0) }))
     .filter(({ c }) => c !== 0)
   if (termos.length < 2) return []
 
   const xMaximo = 1 / (1 + RENDIMENTO_MINIMO_EMPATE)
-  const diferenca = (x) =>
-    x === 0
-      ? termos[0].c
-      : valorPresenteSemIR(ofertaA, x) - valorPresenteSemIR(ofertaB, x)
+  const cashback = ofertaA.cashback - ofertaB.cashback
+  const cashbackSemResiduo = Math.abs(cashback) < residuo ? 0 : cashback
+  const diferenca = (x) => {
+    if (x === 0) return termos[0].c
+    if (x <= 0.5) return d.reduceRight((soma, c) => soma * x + c, 0)
+    return (
+      parcelasSemIR(ofertaA, x) - parcelasSemIR(ofertaB, x) - cashbackSemResiduo
+    )
+  }
   const extremos = raizesEntreZeroEUm(derivar(normalizar(termos))).filter(
     (x) => x > 0 && x < xMaximo,
   )

@@ -242,6 +242,35 @@ describe('parcelamentos: regras e casos de borda', () => {
     }
   })
 
+  it('não cria empate com resíduo de ponto flutuante no cashback', () => {
+    const opcoes = { taxaMensal: 0.01, isento: true }
+    const curta = avaliarOferta(
+      {
+        id: 'a',
+        nome: 'A',
+        preco: 4800,
+        parcelas: 48,
+        noAto: false,
+        cashbackPct: 9,
+      },
+      opcoes,
+    )
+    const longa = avaliarOferta(
+      {
+        id: 'b',
+        nome: 'B',
+        preco: 6000,
+        parcelas: 60,
+        noAto: false,
+        cashbackPct: 7.2,
+      },
+      opcoes,
+    )
+
+    expect(longa.cashback).toBeCloseTo(432, 10)
+    expect(rendimentosDeEmpate(longa, curta)).toEqual([])
+  })
+
   it('arredonda o meio centavo como o Intl da tela', () => {
     const r = compararParcelamentos({
       ofertas: [
