@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Quanto dar de entrada no financiamento? Calculadora</title>
+    <meta
+      name="description"
+      content="Calcule quanto dar de entrada no financiamento do carro: compare o custo hoje das parcelas com o rendimento no CDI, respeitando sua reserva e parcela máxima."
+    />
+    <meta
+      name="keywords"
+      content="quanto dar de entrada, entrada ideal, financiar carro ou pagar à vista, entrada financiamento veículo, tabela Price, CDI, IOF"
+    />
+    <meta name="author" content="satinP" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="Portuguese" />
+
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://pedrosatin.github.io/simulacoes/entrada-ideal/"
+    />
+    <meta
+      property="og:title"
+      content="Quanto dar de entrada no financiamento? Calculadora"
+    />
+    <meta
+      property="og:description"
+      content="Descubra quanto dar de entrada ao financiar um carro comparando o custo das parcelas com o rendimento líquido no CDI."
+    />
+    <meta
+      property="og:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+    <meta property="og:site_name" content="Simulações Online" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:url"
+      content="https://pedrosatin.github.io/simulacoes/entrada-ideal/"
+    />
+    <meta
+      property="twitter:title"
+      content="Quanto dar de entrada no financiamento? Calculadora"
+    />
+    <meta
+      property="twitter:description"
+      content="Descubra quanto dar de entrada ao financiar um carro comparando o custo das parcelas com o rendimento líquido no CDI."
+    />
+    <meta
+      property="twitter:image"
+      content="https://pedrosatin.github.io/simulacoes/favicon.svg"
+    />
+
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="apple-touch-icon" href="../favicon.svg" />
+    <link
+      rel="canonical"
+      href="https://pedrosatin.github.io/simulacoes/entrada-ideal/"
+    />
+
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f6f6f3"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111214"
+    />
+    <link rel="manifest" href="../manifest.json" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Quanto dar de entrada no financiamento? Calculadora",
+        "description": "Calcule quanto dar de entrada no financiamento do carro comparando o custo hoje das parcelas com o rendimento líquido no CDI.",
+        "url": "https://pedrosatin.github.io/simulacoes/entrada-ideal/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "satinP"
+        },
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    </script>
+
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/global.css" />
+    <link rel="stylesheet" href="entrada-ideal.css" />
+  </head>
+  <body>
+    <!-- nav:start (gerado por scripts/build-nav.js) -->
+    <a class="skip-link visually-hidden" href="#conteudo">Ir para o conteúdo</a>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="../" class="wordmark">Simulações</a>
+        <nav class="site-nav" aria-label="Calculadoras">
+          <div class="site-nav__inline">
+            <ul class="site-nav__list" aria-label="Trabalho">
+              <li><a href="../salario-liquido/" class="site-nav__link">Salário líquido</a></li>
+              <li><a href="../irpf/" class="site-nav__link">Imposto de renda</a></li>
+              <li><a href="../ferias/" class="site-nav__link">Férias</a></li>
+              <li><a href="../decimo-terceiro/" class="site-nav__link">13º salário</a></li>
+              <li><a href="../rescisao-trabalhista/" class="site-nav__link">Rescisão</a></li>
+              <li><a href="../seguro-desemprego/" class="site-nav__link">Seguro-desemprego</a></li>
+              <li><a href="../fgts/" class="site-nav__link">FGTS</a></li>
+              <li><a href="../clt-ou-pj/" class="site-nav__link">CLT ou PJ</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Dinheiro">
+              <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
+              <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
+              <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../entrada-ideal/" class="site-nav__link" aria-current="page">Entrada ideal</a></li>
+              <li><a href="../amortizar-ou-investir/" class="site-nav__link">Amortizar ou investir</a></li>
+              <li><a href="../cet-emprestimo/" class="site-nav__link">CET de empréstimo</a></li>
+              <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
+              <li><a href="../quitar-dividas/" class="site-nav__link">Quitar dívidas</a></li>
+              <li><a href="../alcool-ou-gasolina/" class="site-nav__link">Álcool ou gasolina</a></li>
+            </ul>
+            <ul class="site-nav__list" aria-label="Matemática">
+              <li><a href="../regra-de-tres/" class="site-nav__link">Regra de três</a></li>
+            </ul>
+          </div>
+          <button type="button" class="site-menu__toggle" popovertarget="site-menu">
+            Calculadoras
+          </button>
+          <div id="site-menu" class="site-menu" popover>
+            <div class="site-menu__group">
+              <p id="site-menu-trabalho" class="eyebrow site-menu__title">Trabalho</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-trabalho">
+                <li><a href="../salario-liquido/" class="site-menu__link">Salário líquido</a></li>
+                <li><a href="../irpf/" class="site-menu__link">Imposto de renda</a></li>
+                <li><a href="../ferias/" class="site-menu__link">Férias</a></li>
+                <li><a href="../decimo-terceiro/" class="site-menu__link">13º salário</a></li>
+                <li><a href="../rescisao-trabalhista/" class="site-menu__link">Rescisão</a></li>
+                <li><a href="../seguro-desemprego/" class="site-menu__link">Seguro-desemprego</a></li>
+                <li><a href="../fgts/" class="site-menu__link">FGTS</a></li>
+                <li><a href="../clt-ou-pj/" class="site-menu__link">CLT ou PJ</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-dinheiro" class="eyebrow site-menu__title">Dinheiro</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
+                <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
+                <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
+                <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../entrada-ideal/" class="site-menu__link" aria-current="page">Entrada ideal</a></li>
+                <li><a href="../amortizar-ou-investir/" class="site-menu__link">Amortizar ou investir</a></li>
+                <li><a href="../cet-emprestimo/" class="site-menu__link">CET de empréstimo</a></li>
+                <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
+                <li><a href="../quitar-dividas/" class="site-menu__link">Quitar dívidas</a></li>
+                <li><a href="../alcool-ou-gasolina/" class="site-menu__link">Álcool ou gasolina</a></li>
+              </ul>
+            </div>
+            <div class="site-menu__group">
+              <p id="site-menu-matematica" class="eyebrow site-menu__title">Matemática</p>
+              <ul class="site-menu__list" aria-labelledby="site-menu-matematica">
+                <li><a href="../regra-de-tres/" class="site-menu__link">Regra de três</a></li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <!-- nav:end -->
+
+    <main id="conteudo" class="page" tabindex="-1">
+      <div class="container">
+        <header class="page-header">
+          <nav class="breadcrumb" aria-label="Trilha">
+            <ol>
+              <li><a href="../">Simulações</a></li>
+              <li aria-current="page">Entrada ideal</li>
+            </ol>
+          </nav>
+          <h1 class="page-title">Quanto dar de entrada no financiamento?</h1>
+          <p class="lede">
+            Vai comprar um carro financiado? Veja quanto vale a pena dar de
+            entrada comparando o custo das parcelas com o dinheiro rendendo no
+            CDI, sem tocar na sua reserva.
+          </p>
+          <p class="meta">
+            <span class="meta__series">
+              CDI <span id="cdiLast" class="num meta__rate">Carregando...</span>
+            </span>
+            <span id="cdiLastDate" class="meta__source"></span>
+          </p>
+        </header>
+
+        <div class="calc">
+          <form id="downPaymentForm" class="calc__form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Compra e dinheiro</legend>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="price">Preço do carro</label>
+                  <div class="input input--lg">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="price"
+                      placeholder="100.000,00"
+                      autocomplete="off"
+                      aria-describedby="price-help"
+                      required
+                    />
+                  </div>
+                  <span id="price-help" class="field__hint"
+                    >Valor negociado do veículo ou bem.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="available"
+                    >Dinheiro disponível</label
+                  >
+                  <div class="input input--lg">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="available"
+                      placeholder="80.000,00"
+                      autocomplete="off"
+                      aria-describedby="available-help"
+                      required
+                    />
+                  </div>
+                  <span id="available-help" class="field__hint"
+                    >Tudo o que você tem hoje, incluindo a reserva.</span
+                  >
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="reserve"
+                    >Reserva que não quer tocar</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="reserve"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="reserve-help"
+                    />
+                  </div>
+                  <span id="reserve-help" class="field__hint"
+                    >Opcional. Esse valor não entra na entrada.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="maxInstallment"
+                    >Parcela máxima</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="maxInstallment"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="maxInstallment-help"
+                    />
+                  </div>
+                  <span id="maxInstallment-help" class="field__hint"
+                    >Opcional. Maior parcela que cabe no mês.</span
+                  >
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Financiamento</legend>
+
+              <div class="field">
+                <label class="field__label" for="rate">Taxa de juros</label>
+                <div class="rate-row">
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="rate"
+                      placeholder="1,49"
+                      autocomplete="off"
+                      required
+                      aria-describedby="rate-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <select
+                    id="ratePeriod"
+                    class="select"
+                    aria-label="Período da taxa"
+                  >
+                    <option value="mes" selected>ao mês</option>
+                    <option value="ano">ao ano</option>
+                  </select>
+                </div>
+                <span id="rate-help" class="field__hint"
+                  >Juros do banco ou concessionária (Price, com IOF financiado).</span
+                >
+                <span
+                  id="ratePreview"
+                  class="field__hint num rate-preview"
+                  aria-live="polite"
+                  hidden
+                ></span>
+              </div>
+
+              <div id="conventionField" class="field" hidden>
+                <label class="field__label" for="rateConvention"
+                  >Taxa anual informada</label
+                >
+                <select
+                  id="rateConvention"
+                  class="select"
+                  aria-describedby="rateConvention-help"
+                >
+                  <option value="efetiva" selected>efetiva</option>
+                  <option value="nominal">nominal</option>
+                </select>
+                <span id="rateConvention-help" class="field__hint"
+                  >A nominal dividida por 12 dá a taxa do mês.</span
+                >
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="term">Prazo</label>
+                  <div class="input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      id="term"
+                      value="48"
+                      min="1"
+                      max="420"
+                      required
+                      aria-describedby="term-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >meses</span
+                    >
+                  </div>
+                  <span id="term-help" class="field__hint"
+                    >Número de parcelas, de 1 a 420.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="minDownPct"
+                    >Entrada mínima exigida</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="minDownPct"
+                      placeholder="0"
+                      autocomplete="off"
+                      aria-describedby="minDownPct-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <span id="minDownPct-help" class="field__hint"
+                    >Opcional. Mínimo pedido pelo banco.</span
+                  >
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="fees"
+                    >Tarifas (TAC, registro)</label
+                  >
+                  <div class="input">
+                    <span class="input__affix" aria-hidden="true">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="fees"
+                      placeholder="0,00"
+                      autocomplete="off"
+                      aria-describedby="fees-help"
+                    />
+                  </div>
+                  <span id="fees-help" class="field__hint"
+                    >Opcional. Entram financiadas no contrato.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="cashDiscount"
+                    >Desconto à vista</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="cashDiscount"
+                      placeholder="0"
+                      autocomplete="off"
+                      aria-describedby="cashDiscount-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <span id="cashDiscount-help" class="field__hint"
+                    >Opcional. Vale só pagando tudo à vista.</span
+                  >
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="visually-hidden">Taxa menor com entrada maior</legend>
+              <details class="disclosure">
+                <summary>
+                  Taxa menor a partir de X% de entrada
+                  <span class="disclosure__summary">opcional</span>
+                </summary>
+                <div class="disclosure__body">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="tierPct"
+                        >A partir de</label
+                      >
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="tierPct"
+                          placeholder="50"
+                          autocomplete="off"
+                          aria-describedby="tierPct-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >%</span
+                        >
+                      </div>
+                      <span id="tierPct-help" class="field__hint"
+                        >Percentual mínimo de entrada para a taxa cair.</span
+                      >
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="tierRate"
+                        >Taxa nessa faixa</label
+                      >
+                      <div class="input">
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          id="tierRate"
+                          placeholder="0,00"
+                          autocomplete="off"
+                          aria-describedby="tierRate-help"
+                        />
+                        <span
+                          class="input__affix input__affix--end"
+                          aria-hidden="true"
+                          >%</span
+                        >
+                      </div>
+                      <span id="tierRate-help" class="field__hint"
+                        >No mesmo período da taxa principal.</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="legend eyebrow">Se deixar aplicado</legend>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="cdiPercent"
+                    >Rentabilidade</label
+                  >
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="cdiPercent"
+                      value="100"
+                      autocomplete="off"
+                      aria-describedby="cdiPercent-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >% do CDI</span
+                    >
+                  </div>
+                  <span id="cdiPercent-help" class="field__hint"
+                    >CDB e Tesouro Selic rendem perto de 100%.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="cdi">CDI ao ano</label>
+                  <div class="input">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      id="cdi"
+                      value="13,65"
+                      autocomplete="off"
+                      aria-describedby="cdi-help"
+                    />
+                    <span
+                      class="input__affix input__affix--end"
+                      aria-hidden="true"
+                      >%</span
+                    >
+                  </div>
+                  <span id="cdi-help" class="field__hint"
+                    >O último do Banco Central, mantido no prazo todo.</span
+                  >
+                </div>
+              </div>
+
+              <label class="checkbox">
+                <input type="checkbox" id="exempt" />
+                Isento de IR (LCI, LCA)
+              </label>
+            </fieldset>
+
+            <p id="formError" class="form-error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary">Calcular</button>
+              <button type="reset" class="btn btn--ghost">Limpar</button>
+            </div>
+          </form>
+
+          <section
+            class="calc__result"
+            aria-labelledby="resultTitle"
+            aria-live="polite"
+          >
+            <p id="resultEmpty" class="result-empty">
+              Informe o preço do carro, quanto você tem disponível, a taxa e o
+              prazo para ver a entrada que custa menos hoje.
+            </p>
+
+            <article id="resultCard" class="result" hidden>
+              <div class="result__head">
+                <h2 id="resultTitle" class="result__label">Recomendação</h2>
+                <p
+                  id="headline"
+                  class="result__verdict result__verdict--headline num fit-text"
+                ></p>
+                <p id="reason" class="result__context"></p>
+                <p id="limitNote" class="result__context result__limit" hidden></p>
+              </div>
+
+              <table class="ledger">
+                <caption class="eyebrow">
+                  Resumo da opção recomendada
+                </caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">Parcela</th>
+                    <td id="summaryInstallment" class="num"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Sobra investida</th>
+                    <td id="summaryLeftover" class="num"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Custo hoje</th>
+                    <td id="summaryCostToday" class="num"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Economia frente à entrada mínima</th>
+                    <td id="summarySavings" class="num"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Taxa de equilíbrio
+                      <span class="ledger__note">onde financiar e dar entrada empatam</span>
+                    </th>
+                    <td id="summaryBreakEven" class="num"></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <table class="ledger scenarios">
+                <caption class="eyebrow">
+                  Cenários de entrada, em reais
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Entrada</th>
+                    <th scope="col">Parcela</th>
+                    <th scope="col">Juros</th>
+                    <th scope="col">Custo hoje</th>
+                    <th scope="col">Diferença</th>
+                  </tr>
+                </thead>
+                <tbody id="scenariosBody"></tbody>
+              </table>
+
+              <p id="focusNote" class="note" hidden>
+                <span class="note__tag">Focus</span>
+                <span id="focusText"></span>
+              </p>
+
+              <p class="note">
+                <span class="note__tag">Liquidez</span>
+                <span
+                  >O dinheiro que vira entrada fica preso no carro. Defina sua
+                  reserva antes de aumentar a entrada para não precisar recorrer
+                  a crédito mais caro depois.</span
+                >
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <section class="section" aria-labelledby="howTitle">
+          <div class="prose">
+            <h2 id="howTitle">O que é o custo hoje</h2>
+            <p>
+              Cada entrada possível é avaliada pelo custo total trazido a valor
+              de hoje: a entrada paga no ato somada ao valor que você precisa
+              deixar aplicado hoje para pagar cada parcela no vencimento, já
+              descontando o Imposto de Renda regressivo sobre o rendimento de
+              cada resgate. Quanto menor o custo hoje, melhor o negócio.
+            </p>
+            <h2>Por que o ótimo quase sempre fica num extremo</h2>
+            <p>
+              Quando a taxa do financiamento é única, o custo hoje cresce ou cai
+              em linha reta conforme a entrada sobe. Se o financiamento custa
+              mais do que a aplicação rende líquida de IR, cada R$ 1.000 a mais
+              de entrada economiza dinheiro e o ótimo é dar a maior entrada
+              possível, limitado pela sua reserva ou pelo caixa disponível. Se o
+              financiamento tem taxa subsidiada abaixo do rendimento líquido, o
+              ótimo é dar a menor entrada possível, limitado pela exigência do
+              banco ou pela parcela máxima que cabe no mês.
+            </p>
+            <p>
+              O ponto intermediário só vence quando o banco reduz a taxa a
+              partir de um percentual de entrada — por exemplo, taxa zero a
+              partir de 50%. Nesse caso, vale subir a entrada até destravar a
+              taxa menor e parar ali.
+            </p>
+            <h2>Premissas e o que fica de fora</h2>
+            <ul>
+              <li>
+                <strong>Sistema Price:</strong> parcelas fixas mensais, padrão
+                nos financiamentos de veículos.
+              </li>
+              <li>
+                <strong>Financiamento mínimo de R$ 1.000:</strong> entradas
+                mais perto do preço do que isso contam só como pagamento à
+                vista.
+              </li>
+              <li>
+                <strong>IOF e tarifas financiados:</strong> o IOF de crédito
+                para pessoa física (0,38% de adicional mais 0,0082% ao dia sobre
+                o principal de cada parcela, limitado a 365 dias) e as tarifas
+                informadas entram no valor financiado.
+              </li>
+              <li>
+                <strong>IR regressivo:</strong> cada parcela é paga resgatando a
+                aplicação na data de vencimento, com alíquota de 22,5% até 180
+                dias, 20% até 360, 17,5% até 720 e 15% acima disso (ou zero em
+                aplicações isentas como LCI e LCA).
+              </li>
+              <li>
+                <strong>Fora da conta:</strong> seguro do carro, IPVA,
+                manutenção, depreciação e eventuais seguros prestamistas
+                embutidos no contrato.
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p>
+          Ferramenta educativa. Os valores são estimativas e não são proposta de
+          crédito. Confira o CET do contrato antes de assinar.
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a
+              href="https://github.com/pedrosatin/simulacoes"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Código no GitHub</a
+            >
+          </li>
+          <li>
+            Feito por
+            <a
+              href="https://github.com/pedrosatin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@pedrosatin</a
+            >
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/financeiro.js"></script>
+    <script src="../js/cet.js"></script>
+    <script src="../js/focus.js"></script>
+    <script src="../js/entrada.js"></script>
+    <script src="../js/webmcp.js"></script>
+    <script src="entrada-ideal.js"></script>
+  </body>
+</html>
