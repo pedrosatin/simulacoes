@@ -271,6 +271,25 @@ describe('parcelamentos: regras e casos de borda', () => {
     expect(rendimentosDeEmpate(longa, curta)).toEqual([])
   })
 
+  it('mantém diferença real de centavos em preços de bilhão', () => {
+    const opcoes = { taxaMensal: 0.01, isento: true }
+    const oferta = (preco) =>
+      avaliarOferta(
+        {
+          id: 'x',
+          nome: 'X',
+          preco,
+          parcelas: 60,
+          noAto: false,
+          cashbackPct: 30,
+        },
+        opcoes,
+      )
+
+    const [empate] = rendimentosDeEmpate(oferta(1e9), oferta(999999999.75))
+    expect(empate.mensal * 100).toBeCloseTo(5.30575, 3)
+  })
+
   it('arredonda o meio centavo como o Intl da tela', () => {
     const r = compararParcelamentos({
       ofertas: [

@@ -7,6 +7,7 @@ const VALOR_MAXIMO_OFERTA = 1e9
 const OFERTAS_MINIMAS = 2
 const OFERTAS_MAXIMAS = 3
 const RENDIMENTO_MINIMO_EMPATE = 1e-6
+const RESIDUO_MAXIMO_EMPATE = 1e-6
 
 const formatoCentavos = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
@@ -139,7 +140,10 @@ function rendimentosDeEmpate(ofertaA, ofertaB) {
   const { taxaAnualDeMensal: anualDe } = motorParcelamentos()
   const a = coeficientesSemIR(ofertaA)
   const b = coeficientesSemIR(ofertaB)
-  const residuo = 1e-9 * Math.max(1, ...a.map(Math.abs), ...b.map(Math.abs))
+  const residuo = Math.min(
+    RESIDUO_MAXIMO_EMPATE,
+    1e-9 * Math.max(1, ...a.map(Math.abs), ...b.map(Math.abs)),
+  )
   const d = Array.from({ length: Math.max(a.length, b.length) + 1 }, (_, k) => {
     const c = (a[k] ?? 0) - (b[k] ?? 0)
     return Math.abs(c) < residuo ? 0 : c
