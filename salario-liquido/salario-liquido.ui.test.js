@@ -41,22 +41,22 @@ describe('Salário Líquido UI', () => {
     expect(document.getElementById('dependents').value).toBe('0')
   })
 
-  it('should alert and abort when gross salary is 0 or negative', () => {
+  it('should show inline error and abort when gross salary is 0 or negative', () => {
     document.getElementById('grossSalary').value = '0'
     document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
 
-    expect(alertMock).toHaveBeenCalledWith(
+    expect(text('salaryError')).toBe(
       'Por favor, insira um salário bruto válido.',
     )
     expect(document.getElementById('salaryResults').style.display).toBe('none')
   })
 
-  it('should alert and abort when dependents is negative', () => {
+  it('should show inline error and abort when dependents is negative', () => {
     document.getElementById('grossSalary').value = '3000'
     document.getElementById('dependents').value = '-1'
     document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
 
-    expect(alertMock).toHaveBeenCalledWith(
+    expect(text('salaryError')).toBe(
       'O número de dependentes não pode ser negativo.',
     )
     expect(document.getElementById('salaryResults').style.display).toBe('none')
@@ -225,4 +225,23 @@ describe('Salário Líquido UI', () => {
     input.dispatchEvent(new Event('input'))
     expect(input.value).toBe('5.000,00')
   })
+  it.each(['direto', 'inverso'])(
+    'oculta o resultado ao editar em modo %s',
+    (modo) => {
+      document.querySelector(`[data-mode="${modo}"]`).click()
+      const campo = document.getElementById('grossSalary')
+      const resultado = document.getElementById('salaryResults')
+      campo.value = '5.000,00'
+      campo.form.dispatchEvent(new Event('submit'))
+      expect(resultado.style.display).not.toBe('none')
+      campo.value = ''
+      campo.dispatchEvent(new Event('input', { bubbles: true }))
+      expect(resultado.style.display).toBe('none')
+      campo.checkValidity()
+      expect(campo.getAttribute('aria-invalid')).toBe('true')
+      expect(
+        document.getElementById('grossSalary-help').nextElementSibling.id,
+      ).toBe('salaryError')
+    },
+  )
 })
