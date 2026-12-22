@@ -369,6 +369,7 @@ if (typeof document !== 'undefined') {
     }
 
     function display(simulacao) {
+      mostrarCompetencia(undefined, TABELA_SEGURO_DESEMPREGO.vigencia)
       const { direito } = simulacao
       byId('sdDetails').hidden = !direito
       byId('sdChecklist').hidden = !direito

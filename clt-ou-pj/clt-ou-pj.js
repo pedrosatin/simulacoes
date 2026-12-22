@@ -644,6 +644,7 @@ if (typeof document !== 'undefined') {
     }
 
     function display(s) {
+      mostrarCompetencia()
       const { clt, pj, mei: resultadoMEI, melhor, incluirFGTS } = s
       const destaque = mancheteCLTPJ(s)
       setText('cpTitle', destaque.titulo)

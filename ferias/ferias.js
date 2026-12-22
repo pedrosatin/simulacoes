@@ -258,6 +258,7 @@ if (typeof document !== 'undefined') {
     }
 
     function displayResults(result) {
+      mostrarCompetencia()
       const summary = summarizeVacation(result)
 
       setFitText(byId('displayNet'), formatCurrency(result.net))

@@ -208,6 +208,7 @@ if (typeof document !== 'undefined') {
     }
 
     function displayResults(result) {
+      mostrarCompetencia()
       const summary = summarizeThirteenth(result)
 
       setFitText(

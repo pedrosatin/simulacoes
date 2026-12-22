@@ -285,7 +285,27 @@ function bindMoneyMask(ids, { allowNegative = false } = {}) {
   }
 }
 
+const VIGENCIA_FOLHA = '01/01/2026'
+
+function competenciaFolha(data = new Date(), vigencia = VIGENCIA_FOLHA) {
+  const [dia, mes, ano] = vigencia.split('/').map(Number)
+  const periodo = data.getFullYear()
+  const referencia = vigencia.startsWith('01/01/') ? String(ano) : vigencia
+  if (periodo === ano && data >= new Date(ano, mes - 1, dia))
+    return 'Tabelas de ' + referencia
+  const pedido = periodo === ano ? data.toLocaleDateString('pt-BR') : periodo
+  return `Estimativa com as tabelas de ${referencia}. Ainda não confirmamos os valores de ${pedido}.`
+}
+
+function mostrarCompetencia(data, vigencia) {
+  const aviso = document.getElementById('competencia')
+  if (aviso) aviso.textContent = competenciaFolha(data, vigencia)
+}
+
 const utilsExports = {
+  VIGENCIA_FOLHA,
+  competenciaFolha,
+  mostrarCompetencia,
   formatCurrency,
   formatNumber,
   formatPercent,
