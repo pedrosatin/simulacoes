@@ -67,6 +67,7 @@ function lerReais(texto, campo, nome, opcoes = {}) {
   }
   if (bruto.trim() === '' && !obrigatorio) return { valor: vazio }
   const valor = parseLocaleNumber(numero ? texto : bruto)
+  if (Number.isNaN(valor)) return erroCampo(campo, PRECISION_ERROR_MESSAGE)
   if (obrigatorio && !(valor > 0)) return erroCampo(campo, `Informe ${nome}.`)
   if (valor > maximo) {
     return erroCampo(

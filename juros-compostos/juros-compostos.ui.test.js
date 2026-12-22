@@ -238,6 +238,30 @@ describe('JurosCompostosCalculadora', () => {
       expect(document.querySelector('.result-empty').hidden).toBe(true)
     })
 
+    it('mantém aporte inicial vazio com R$ 200 mensais, 10% a.a. e 5 anos em R$ 15.312,25', () => {
+      set('jurosAporteInicial', '')
+      set('jurosAporteMensal', '200,00')
+      set('jurosTaxa', '10')
+      set('jurosTaxaPeriodo', 'anual')
+      set('jurosTempo', '5')
+      set('jurosTempoPeriodo', 'anos')
+      click('calcJurosBtn')
+
+      expect(text('jurosMontante').replace(/\s/g, ' ')).toBe('R$ 15.312,25')
+    })
+
+    it('recusa 24 noves em aporte inicial sem calcular', () => {
+      set('jurosAporteInicial', '9'.repeat(24))
+      click('calcJurosBtn')
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Valor alto demais para calcular com precisão',
+      )
+      expect(document.getElementById('jurosResultado').style.display).not.toBe(
+        'block',
+      )
+    })
+
     it('should fill the evolution table with one row per year', () => {
       set('jurosTempo', '3')
       set('jurosTempoPeriodo', 'anos')

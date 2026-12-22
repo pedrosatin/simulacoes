@@ -244,4 +244,17 @@ describe('Salário Líquido UI', () => {
       ).toBe('salaryError')
     },
   )
+
+  it('recusa 24 noves sem arredondar nem exibir resultado', () => {
+    const campo = document.getElementById('grossSalary')
+    const raw = '9'.repeat(24)
+    campo.value = raw
+    campo.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(campo.value).toBe(raw)
+    document.getElementById('salaryForm').dispatchEvent(new Event('submit'))
+    expect(text('salaryError')).toBe(
+      'Valor alto demais para calcular com precisão',
+    )
+    expect(document.getElementById('salaryResults').style.display).toBe('none')
+  })
 })
