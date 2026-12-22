@@ -305,7 +305,7 @@ describe('diffInCalendarDays', () => {
   })
 })
 
-describe('competência da estimativa', () => {
+describe('competência da estimativa ', () => {
   afterEach(() => jest.useRealTimers())
   test.each([
     [2026, 11, 31, false],
@@ -327,4 +327,3 @@ describe('competência da estimativa', () => {
     ).toBe(aviso)
   })
 })
-
