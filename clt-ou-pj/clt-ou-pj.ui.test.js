@@ -230,4 +230,26 @@ describe('CLT ou PJ UI', () => {
     expect(byId('cltSalario').getAttribute('aria-invalid')).toBe('true')
     expect(byId('cpResults').style.display).toBe('none')
   })
+
+  it('aplica o limite do MEI de 2027 e atualiza o ano de abertura', () => {
+    byId('pjAnoMei').value = '2027'
+    byId('pjAnoMei').dispatchEvent(new Event('change', { bubbles: true }))
+    expect(byId('pjAbertura').options[0].textContent).toBe('Antes de 2027')
+    expect(byId('pjAbertura').options[12].textContent).toBe(
+      'Em dezembro de 2027',
+    )
+
+    fill({ cltSalario: '500000', pjFaturamento: '9000000' })
+    submit()
+    expect(byId('cpMeiTable').hidden).toBe(false)
+    expect(text('cpMeiCaption')).toBe('Como MEI (limite de 2027)')
+    expect(text('cpMeiDasNote')).toMatch(/mínimo de 2026/)
+    expect(text('cpMeiExcesso')).toBe('')
+
+    byId('pjAbertura').value = '12'
+    fill({ pjFaturamento: '916668' })
+    submit()
+    expect(byId('cpMeiTable').hidden).toBe(true)
+    expect(text('cpMeiExcesso')).toMatch(/limite do MEI de 2027, R\$ 9\.166,67/)
+  })
 })

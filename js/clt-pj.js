@@ -445,24 +445,37 @@ function liquidoAnualPJ({
   }
 }
 
-/**
- * Enquadramento e líquido do ano como MEI em 2026.
- * - atividade: 'servicos' (ISS), 'comercio' (ICMS) ou 'ambos'.
- * - mesAbertura: 1 a 12 se o MEI abriu em 2026; vazio se abriu antes.
- *
- * Fora do limite, `cabe` é false e `excesso` diz se passou em até 20% ou
- * mais; o líquido fica null.
- */
+function limitesMEI(ano = MEI.ano) {
+  const competencia = Number.isInteger(ano) ? ano : MEI.ano
+  let regra = {
+    ano: MEI.ano,
+    limiteAnual: MEI.limiteAnual,
+    limiteMensal: MEI.limiteMensal,
+  }
+  for (const proximo of MEI.proximos) {
+    if (competencia >= proximo.ano) regra = proximo
+  }
+  return {
+    ano: competencia,
+    limiteAnual: regra.limiteAnual,
+    limiteMensal: regra.limiteMensal,
+  }
+}
+
 function mei({
   faturamento,
   atividade = 'servicos',
   mesAbertura = null,
   planoSaude = 0,
   previdencia = 0,
+  ano = MEI.ano,
 }) {
   const receita = centavos(naoNegativo(faturamento))
+  const regra = limitesMEI(ano)
   const meses = mesAbertura ? 13 - mesAbertura : 12
-  const limite = mesAbertura ? MEI.limiteMensal * meses : MEI.limiteAnual
+  const limite = mesAbertura
+    ? centavos(regra.limiteMensal * meses)
+    : regra.limiteAnual
   const inss = centavos(SALARIO_MINIMO * MEI.inssPercentual)
   const icms = atividade === 'servicos' ? 0 : MEI.icms
   const iss = atividade === 'comercio' ? 0 : MEI.iss
@@ -480,6 +493,7 @@ function mei({
   )
 
   return {
+    ano: regra.ano,
     faturamento: receita,
     meses,
     limite,
@@ -612,6 +626,7 @@ function compararCLTePJ({ clt, pj, incluirFGTS = true }) {
     mesAbertura: pj.mesAbertura,
     planoSaude: pj.planoSaude,
     previdencia: pj.previdencia,
+    ano: pj.anoMEI,
   })
 
   const alvo = incluirFGTS ? resultadoCLT.comFGTS : resultadoCLT.liquido
@@ -656,6 +671,7 @@ const cltPJ = {
   retencaoProLabore,
   distribuicaoDividendos,
   liquidoAnualPJ,
+  limitesMEI,
   mei,
   degrausEquilibrio,
   faturamentoEquilibrio,
