@@ -296,11 +296,11 @@
               <fieldset class="fieldset">
                 <legend class="legend eyebrow">Taxa e prazo</legend>
 
-                <div class="field-row">
-                  <div class="field">
-                    <label class="field__label" for="jurosTaxa"
-                      >Taxa de juros</label
-                    >
+                <div class="field">
+                  <label class="field__label" for="jurosTaxa"
+                    >Taxa de juros</label
+                  >
+                  <div class="rate-row">
                     <div class="input">
                       <input
                         type="text"
@@ -315,21 +315,20 @@
                         >%</span
                       >
                     </div>
-                  </div>
-                  <div class="field">
-                    <label class="field__label" for="jurosTaxaPeriodo"
-                      >Período da taxa</label
+                    <select
+                      id="jurosTaxaPeriodo"
+                      class="select"
+                      aria-label="Período da taxa"
                     >
-                    <select id="jurosTaxaPeriodo" class="select">
                       <option value="anual">ao ano</option>
                       <option value="mensal">ao mês</option>
                     </select>
                   </div>
                 </div>
 
-                <div class="field-row">
-                  <div class="field">
-                    <label class="field__label" for="jurosTempo">Prazo</label>
+                <div class="field">
+                  <label class="field__label" for="jurosTempo">Prazo</label>
+                  <div class="rate-row">
                     <div class="input">
                       <input
                         type="text"
@@ -339,12 +338,11 @@
                         autocomplete="off"
                       />
                     </div>
-                  </div>
-                  <div class="field">
-                    <label class="field__label" for="jurosTempoPeriodo"
-                      >Unidade</label
+                    <select
+                      id="jurosTempoPeriodo"
+                      class="select"
+                      aria-label="Unidade do prazo"
                     >
-                    <select id="jurosTempoPeriodo" class="select">
                       <option value="anos">anos</option>
                       <option value="meses">meses</option>
                     </select>
