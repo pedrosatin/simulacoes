@@ -516,14 +516,16 @@ function doubtOf(origin) {
  * frase. Campos que a frase não cita voltam a vazio: a frase descreve o caso
  * inteiro.
  */
-function interpretSalaryPhrase(text) {
-  // Valores até o teto do cálculo inverso (R$ 100 milhões).
-  const fields = PHRASE_FIELDS.map((field) =>
+function salaryPhraseFields() {
+  return PHRASE_FIELDS.map((field) =>
     field.tipo === 'valor'
       ? Object.assign({}, field, { maximo: MAX_TARGET_NET })
       : field,
   )
-  const { valores, naoUsados, origens } = lerFrase(text, fields)
+}
+
+function interpretSalaryPhrase(text) {
+  const { valores, naoUsados, origens } = lerFrase(text, salaryPhraseFields())
   const inverse = valores.liquido !== undefined
   const deductions = {}
   PHRASE_DEDUCTIONS.forEach(([key]) => {
@@ -673,7 +675,7 @@ function aiDependents(deps, rules, accept, outside) {
   return accept(deps, 'dependents') ? deps : undefined
 }
 
-function aiDeductionsAndReceived(json, rules, accept, outside) {
+function aiDeductionsAndReceived(json, rules, accept, outside, sumPool) {
   const receivedByRules = (value) =>
     rules.unused.some(
       (item) => item.motivo === 'recebido' && item.valor === value,
@@ -683,7 +685,7 @@ function aiDeductionsAndReceived(json, rules, accept, outside) {
   let received = json.valeRefeicaoRecebido
   AI_MONEY_FIELDS.forEach(([name, key]) => {
     const value = json[name]
-    if (!accept(value, key)) return
+    if (!accept(value, key, { sumPool })) return
     if (key === 'mealVoucher' && value > 0 && receivedByRules(value)) {
       if (!isMoney(received) || received <= 0) received = value
       return
@@ -694,16 +696,42 @@ function aiDeductionsAndReceived(json, rules, accept, outside) {
   return { deductions, received }
 }
 
+function aiMainSalary(valor, mode, rules, accept, outside, unused) {
+  if (!accept(valor, 'main')) return undefined
+  if (valor < 100 || valor > MAX_TARGET_NET) {
+    outside(valor)
+    return undefined
+  }
+  if (rules.main === undefined) return valor
+  const mainDiverged = Math.abs(valor - rules.main) >= 0.005
+  const hasGrossDoubt = rules.doubts.some((item) => item.kind === 'gross')
+  const modeDiverged = !hasGrossDoubt && mode !== rules.mode
+  if (mainDiverged || modeDiverged) {
+    unused.push({
+      valor,
+      percentual: false,
+      motivo: 'divergente',
+      campo: mainDiverged ? 'main' : 'mode',
+    })
+    return undefined
+  }
+  return valor
+}
+
 function readingFromAi(json, text) {
   if (!json || typeof json !== 'object' || Array.isArray(json)) {
     throw new TypeError('Resposta da IA sem objeto.')
   }
+  const fields = salaryPhraseFields()
   const rules = interpretSalaryPhrase(text)
-  const cited = numerosDaFrase(text)
+  const cited = numerosDaFrase(text, fields)
   const unused = []
-  const accept = (value, campo) => {
+  const accept = (value, campo, { sumPool } = {}) => {
     if (!isMoney(value)) return false
-    if (!valorDaFrase(value, cited)) {
+    const allowed =
+      valorDaFrase(value, cited, { somar: false }) ||
+      (sumPool !== undefined && valorDaFrase(value, sumPool, { somar: true }))
+    if (!allowed) {
       if (value !== 0) unused.push({ valor: value, motivo: 'inventado', campo })
       return false
     }
@@ -711,18 +739,20 @@ function readingFromAi(json, text) {
   }
   const outside = (value) => unused.push({ valor: value, percentual: false })
 
-  let main
-  if (accept(json.valor, 'main')) {
-    if (json.valor >= 100 && json.valor <= MAX_TARGET_NET) main = json.valor
-    else outside(json.valor)
-  }
-
+  const mode = json.modo === 'liquido' ? 'inverso' : 'direto'
+  const main = aiMainSalary(json.valor, mode, rules, accept, outside, unused)
   const dependents = aiDependents(json.dependentes, rules, accept, outside)
+  const salaryValue = main ?? rules.main
+  const sumPool =
+    salaryValue === undefined
+      ? cited
+      : cited.filter((n) => Math.abs(n - salaryValue) >= 0.005)
   const { deductions, received } = aiDeductionsAndReceived(
     json,
     rules,
     accept,
     outside,
+    sumPool,
   )
 
   if (
@@ -745,7 +775,7 @@ function readingFromAi(json, text) {
     })
   }
   return {
-    mode: json.modo === 'liquido' ? 'inverso' : 'direto',
+    mode,
     main,
     dependents,
     deductions,
@@ -763,6 +793,8 @@ const AI_TEXTS = {
     default: 'A IA do navegador falhou; li pelas regras.',
   },
   noMain: 'A IA do navegador não achou o salário; li pelas regras.',
+  diverged:
+    'A IA do navegador divergiu das regras no salário; li pelas regras.',
 }
 
 /** A frase com a resposta de uma dúvida aplicada. */
@@ -1256,7 +1288,12 @@ document.addEventListener('DOMContentLoaded', function () {
           if (reading.main === undefined) {
             const rules = interpretSalaryPhrase(text)
             if (rules.main !== undefined) {
-              fillFromReading(rules, { note: AI_TEXTS.noMain })
+              const diverged = reading.unused.some(
+                (item) => item.motivo === 'divergente',
+              )
+              fillFromReading(rules, {
+                note: diverged ? AI_TEXTS.diverged : AI_TEXTS.noMain,
+              })
               return
             }
           }

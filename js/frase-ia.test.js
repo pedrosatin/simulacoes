@@ -234,7 +234,7 @@ describe('criarIaDaFrase: preferência "só regras"', () => {
     expect(armazenamento.dados).toEqual({})
   })
 
-  it('survives a blocked storage', () => {
+  it('survives a blocked storage and keeps the choice in memory', () => {
     const bloqueado = {
       getItem: () => {
         throw new Error('bloqueado')
@@ -247,8 +247,13 @@ describe('criarIaDaFrase: preferência "só regras"', () => {
       },
     }
     const ia = criarIaDaFrase(TAREFA, { armazenamento: bloqueado })
+    expect(ia.soRegras).toBe(false)
     expect(() => {
       ia.soRegras = true
+    }).not.toThrow()
+    expect(ia.soRegras).toBe(true)
+    expect(() => {
+      ia.soRegras = false
     }).not.toThrow()
     expect(ia.soRegras).toBe(false)
   })

@@ -139,6 +139,78 @@ describe('readingFromAi', () => {
     ).toEqual({ otherDeductions: 700 })
   })
 
+  it('rejects improper sums of salary and deduction', () => {
+    const sumAsSalary = readingFromAi(
+      { modo: 'bruto', valor: 6300, planoDeSaude: 300 },
+      'salário bruto 6000 e plano de saúde 300',
+    )
+    expect(sumAsSalary.main).toBeUndefined()
+    expect(sumAsSalary.unused).toContainEqual({
+      valor: 6300,
+      motivo: 'inventado',
+      campo: 'main',
+    })
+
+    const splitThousand = readingFromAi(
+      { modo: 'bruto', valor: 6300, planoDeSaude: 300 },
+      'ganho 6 mil e 300 de plano de saúde',
+    )
+    expect(splitThousand.main).toBeUndefined()
+
+    const salaryInDeduction = readingFromAi(
+      { modo: 'bruto', valor: 6000, planoDeSaude: 6300 },
+      'salário bruto 6000 e plano de saúde 300',
+    )
+    expect(salaryInDeduction.deductions).toEqual({})
+    expect(salaryInDeduction.unused).toContainEqual({
+      valor: 6300,
+      motivo: 'inventado',
+      campo: 'healthPlan',
+    })
+  })
+
+  it('rejects silent salary or mode divergence against unambiguous rules', () => {
+    const wrongSalary = readingFromAi(
+      { modo: 'bruto', valor: 300, planoDeSaude: 300 },
+      'salário bruto 6000 e plano de saúde 300',
+    )
+    expect(wrongSalary.main).toBeUndefined()
+    expect(wrongSalary.unused).toContainEqual({
+      valor: 300,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'main',
+    })
+
+    const wrongModeToNet = readingFromAi(
+      { modo: 'liquido', valor: 6000 },
+      'salário bruto 6000',
+    )
+    expect(wrongModeToNet.main).toBeUndefined()
+    expect(wrongModeToNet.unused).toContainEqual({
+      valor: 6000,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'mode',
+    })
+
+    const wrongModeToGross = readingFromAi(
+      { modo: 'bruto', valor: 7000 },
+      'quero 7 mil líquido',
+    )
+    expect(wrongModeToGross.main).toBeUndefined()
+    expect(wrongModeToGross.unused).toContainEqual({
+      valor: 7000,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'mode',
+    })
+
+    expect(
+      readingFromAi({ modo: 'liquido', valor: 4000 }, 'recebo 4 mil'),
+    ).toMatchObject({ mode: 'inverso', main: 4000 })
+  })
+
   it('does not turn a received meal voucher into a deduction', () => {
     const phrase =
       'Recebo 14500, sem filhos e tenho 2100 de vale refeição, e 100 de plano de saúde'
@@ -526,6 +598,63 @@ describe('AI on the page', () => {
       byId('phraseAiAction').click()
       await flush()
       expect(byId('grossSalary').value).toBe('')
+    })
+
+    it('falls back to rules when AI sums salary with deduction or diverges on mode', async () => {
+      await ready({
+        'salário bruto 6000 e plano de saúde 300':
+          '{"modo":"bruto","valor":6300,"planoDeSaude":300}',
+        'quero 7 mil líquido': '{"modo":"bruto","valor":7000}',
+      })
+
+      type('salário bruto 6000 e plano de saúde 300')
+      press()
+      await flush()
+      expect(byId('grossSalary').value).toBe('6.000,00')
+      expect(byId('healthPlan').value).toBe('300,00')
+      expect(text('phraseFeedback')).toBe(
+        'A IA do navegador não achou o salário; li pelas regras. Entendi: salário bruto de R$ 6.000,00 e plano de saúde de R$ 300,00.',
+      )
+
+      type('quero 7 mil líquido')
+      press()
+      await flush()
+      expect(text('targetNet')).toBe('R$ 7.000,00')
+      expect(text('phraseFeedback')).toBe(
+        'A IA do navegador divergiu das regras no salário; li pelas regras. Entendi: líquido desejado de R$ 7.000,00.',
+      )
+    })
+
+    it('cancels reading and switches to rules even when localStorage is blocked', async () => {
+      const blockedStorage = {
+        getItem: () => {
+          throw new Error('SecurityError')
+        },
+        setItem: () => {
+          throw new Error('SecurityError')
+        },
+        removeItem: () => {
+          throw new Error('SecurityError')
+        },
+      }
+      await ready(
+        { 'ganho 6 mil': 'pendente' },
+        { armazenamento: blockedStorage },
+      )
+      type('ganho 6 mil')
+      press()
+      byId('phraseAiAction').click()
+      await flush()
+
+      expect(byId('grossSalary').value).toBe('')
+      expect(text('phraseAiStatus')).toBe('Frases lidas pelas regras.')
+      expect(text('phraseAiAction')).toBe('Usar a IA do navegador')
+
+      const callsBefore = nano.prompt.mock.calls.length
+      type('ganho 5 mil')
+      press()
+      expect(text('phraseFeedback')).toMatch(/^Entendi: salário bruto/)
+      expect(nano.prompt.mock.calls.length).toBe(callsBefore)
     })
   })
 })

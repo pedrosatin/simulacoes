@@ -457,5 +457,18 @@ describe('numerosDaFrase e valorDaFrase', () => {
     expect(valorDaFrase(700, numeros)).toBe(true)
     expect(valorDaFrase(750, numeros)).toBe(true)
     expect(valorDaFrase(6210, numeros)).toBe(false)
+    expect(valorDaFrase(700, numeros, { somar: false })).toBe(false)
+    expect(valorDaFrase(400, numeros, { somar: false })).toBe(true)
+  })
+
+  it('does not merge numbers across fields when fields are provided', () => {
+    const comPlano = [
+      ...CAMPOS,
+      { nome: 'plano', palavras: ['plano'], tipo: 'valor' },
+    ]
+    expect(
+      numerosDaFrase('ganho 6 mil e 300 de plano', comPlano),
+    ).not.toContain(6300)
+    expect(numerosDaFrase('ganho 6 mil e 500', comPlano)).toContain(6500)
   })
 })

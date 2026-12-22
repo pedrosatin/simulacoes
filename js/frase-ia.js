@@ -110,6 +110,8 @@ function criarIaDaFrase(tarefa, ambiente = {}) {
   let estado = 'indisponivel'
   let base = null
   let preparando = null
+  let preferenciaSoRegras =
+    lerChave(config.armazenamento, FRASE_IA_CHAVE_PREFERENCIA) === 'regras'
 
   async function detectar() {
     estado = 'indisponivel'
@@ -198,15 +200,14 @@ function criarIaDaFrase(tarefa, ambiente = {}) {
       return estado
     },
     get soRegras() {
-      return (
-        lerChave(config.armazenamento, FRASE_IA_CHAVE_PREFERENCIA) === 'regras'
-      )
+      return preferenciaSoRegras
     },
     set soRegras(valor) {
+      preferenciaSoRegras = Boolean(valor)
       gravarChave(
         config.armazenamento,
         FRASE_IA_CHAVE_PREFERENCIA,
-        valor ? 'regras' : null,
+        preferenciaSoRegras ? 'regras' : null,
       )
     },
   }
