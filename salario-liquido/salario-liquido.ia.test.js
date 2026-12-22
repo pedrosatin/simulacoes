@@ -164,9 +164,71 @@ describe('readingFromAi', () => {
     expect(salaryInDeduction.deductions).toEqual({})
     expect(salaryInDeduction.unused).toContainEqual({
       valor: 6300,
-      motivo: 'inventado',
+      percentual: false,
+      motivo: 'divergente',
       campo: 'healthPlan',
     })
+  })
+
+  it('rejects annual salary returned as monthly and cross-field deduction values', () => {
+    const annualAsMonthly = readingFromAi(
+      { modo: 'bruto', valor: 72000 },
+      'ganho 72 mil por ano',
+    )
+    expect(annualAsMonthly.main).toBeUndefined()
+    expect(annualAsMonthly.unused).toEqual([
+      { valor: 72000, percentual: false, motivo: 'anual' },
+    ])
+
+    const crossFieldSum = readingFromAi(
+      { modo: 'bruto', valor: 6000, planoDeSaude: 302, dependentes: 2 },
+      'Salário 6000, plano 300, dois dependentes',
+    )
+    expect(crossFieldSum.deductions).toEqual({})
+    expect(crossFieldSum.unused).toContainEqual({
+      valor: 302,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'healthPlan',
+    })
+
+    const reusedSalary = readingFromAi(
+      { modo: 'bruto', valor: 6000, planoDeSaude: 6000, dependentes: 2 },
+      'Salário 6000, plano 300, dois dependentes',
+    )
+    expect(reusedSalary.deductions).toEqual({})
+    expect(reusedSalary.unused).toContainEqual({
+      valor: 6000,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'healthPlan',
+    })
+
+    const reusedSalaryElsewhere = readingFromAi(
+      { modo: 'bruto', valor: 6000, planoDeSaude: 300, valeTransporte: 6000 },
+      'Salário 6000, plano 300, dois dependentes',
+    )
+    expect(reusedSalaryElsewhere.deductions).toEqual({ healthPlan: 300 })
+    expect(reusedSalaryElsewhere.unused).toContainEqual({
+      valor: 6000,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'transportVoucher',
+    })
+
+    expect(
+      readingFromAi(
+        { modo: 'bruto', valor: 6000, planoDeSaude: 300 },
+        'ganho 6 mil, unimed 200 e odonto 100',
+      ).deductions,
+    ).toEqual({ healthPlan: 300 })
+
+    expect(
+      readingFromAi(
+        { modo: 'bruto', valor: 6000, outrosDescontos: 700 },
+        'ganho 6 mil, clube 400 e academia 300',
+      ).deductions,
+    ).toEqual({ otherDeductions: 700 })
   })
 
   it('rejects silent salary or mode divergence against unambiguous rules', () => {
@@ -621,7 +683,35 @@ describe('AI on the page', () => {
       await flush()
       expect(text('targetNet')).toBe('R$ 7.000,00')
       expect(text('phraseFeedback')).toBe(
-        'A IA do navegador divergiu das regras no salário; li pelas regras. Entendi: líquido desejado de R$ 7.000,00.',
+        'A IA do navegador divergiu das regras; li pelas regras. Entendi: líquido desejado de R$ 7.000,00.',
+      )
+    })
+
+    it('falls back conservatively on cross-field deduction or annual salary', async () => {
+      await ready({
+        'Salário 6000, plano 300, dois dependentes':
+          '{"modo":"bruto","valor":6000,"planoDeSaude":302,"dependentes":2}',
+        'ganho 72 mil por ano': '{"modo":"bruto","valor":72000}',
+      })
+
+      type('Salário 6000, plano 300, dois dependentes')
+      press()
+      await flush()
+      expect(byId('grossSalary').value).toBe('6.000,00')
+      expect(byId('healthPlan').value).toBe('300,00')
+      expect(byId('dependents').value).toBe('2')
+      expect(text('phraseFeedback')).toBe(
+        'A IA do navegador divergiu das regras; li pelas regras. Entendi: salário bruto de R$ 6.000,00, 2 dependentes e plano de saúde de R$ 300,00.',
+      )
+
+      byId('salaryForm').reset()
+      type('ganho 72 mil por ano')
+      press()
+      await flush()
+      expect(byId('grossSalary').value).toBe('')
+      expect(byId('salaryResults').style.display).toBe('none')
+      expect(text('phraseFeedback')).toBe(
+        'R$ 72.000,00 por ano ficou de fora: escreva o salário por mês, por exemplo: ganho 6 mil, 2 filhos, plano de 300.',
       )
     })
 

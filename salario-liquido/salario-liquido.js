@@ -665,29 +665,81 @@ const isMoney = (value) => typeof value === 'number' && Number.isFinite(value)
  * tem ou recebe (ou um "vale" sem pista) não vira desconto, e "nenhum
  * dependente" só entra se a frase fala de filhos ou dependentes.
  */
-function aiDependents(deps, rules, accept, outside) {
+const sameAmount = (a, b) => Math.abs(a - b) < 0.005
+
+function aiFieldPools(origens, naoUsados) {
+  const byField = {}
+  const unbound = []
+  origens.forEach(({ campo, valor }) => {
+    if (!Number.isFinite(valor)) return
+    if (campo === 'vale') {
+      unbound.push(valor)
+      return
+    }
+    byField[campo] = byField[campo] ?? []
+    byField[campo].push(valor)
+  })
+  naoUsados.forEach(({ valor, percentual, motivo }) => {
+    if (!percentual && !motivo && Number.isFinite(valor)) {
+      unbound.push(valor)
+    }
+  })
+  return { byField, unbound }
+}
+
+function aiDependents(deps, rules, accept, outside, unused) {
   if (!isMoney(deps)) return undefined
   if (!Number.isInteger(deps) || deps < 0 || deps > 20) {
     outside(deps)
+    return undefined
+  }
+  if (rules.dependents !== undefined && deps !== rules.dependents) {
+    unused.push({
+      valor: deps,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'dependents',
+    })
     return undefined
   }
   if (deps === 0) return rules.dependents !== undefined ? 0 : undefined
   return accept(deps, 'dependents') ? deps : undefined
 }
 
-function aiDeductionsAndReceived(json, rules, accept, outside, sumPool) {
+function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
   const receivedByRules = (value) =>
     rules.unused.some(
-      (item) => item.motivo === 'recebido' && item.valor === value,
+      (item) => item.motivo === 'recebido' && sameAmount(item.valor, value),
     ) ||
-    rules.doubts.some((item) => item.kind === 'vale' && item.value === value)
+    rules.doubts.some(
+      (item) => item.kind === 'vale' && sameAmount(item.value, value),
+    )
   const deductions = {}
   let received = json.valeRefeicaoRecebido
   AI_MONEY_FIELDS.forEach(([name, key]) => {
     const value = json[name]
-    if (!accept(value, key, { sumPool })) return
+    if (!isMoney(value)) return
     if (key === 'mealVoucher' && value > 0 && receivedByRules(value)) {
       if (!isMoney(received) || received <= 0) received = value
+      return
+    }
+    const pool = [...(pools.byField[key] ?? []), ...pools.unbound]
+    if (!valorDaFrase(value, pool, { somar: true })) {
+      if (value !== 0) {
+        const diverged =
+          rules.deductions[key] !== undefined ||
+          valorDaFrase(value, cited, { somar: true })
+        unused.push(
+          diverged
+            ? {
+                valor: value,
+                percentual: false,
+                motivo: 'divergente',
+                campo: key,
+              }
+            : { valor: value, motivo: 'inventado', campo: key },
+        )
+      }
       return
     }
     if (value > 0 && value <= MAX_TARGET_NET) deductions[key] = value
@@ -702,8 +754,28 @@ function aiMainSalary(valor, mode, rules, accept, outside, unused) {
     outside(valor)
     return undefined
   }
+  const special = rules.unused.find(
+    (item) =>
+      (item.motivo === 'anual' ||
+        item.motivo === 'recebido' ||
+        item.percentual) &&
+      sameAmount(item.valor, valor),
+  )
+  if (special) {
+    if (special.motivo === 'anual' || special.motivo === 'recebido') {
+      unused.push({ ...special, percentual: false })
+    } else {
+      unused.push({
+        valor,
+        percentual: false,
+        motivo: 'divergente',
+        campo: 'main',
+      })
+    }
+    return undefined
+  }
   if (rules.main === undefined) return valor
-  const mainDiverged = Math.abs(valor - rules.main) >= 0.005
+  const mainDiverged = !sameAmount(valor, rules.main)
   const hasGrossDoubt = rules.doubts.some((item) => item.kind === 'gross')
   const modeDiverged = !hasGrossDoubt && mode !== rules.mode
   if (mainDiverged || modeDiverged) {
@@ -723,42 +795,48 @@ function readingFromAi(json, text) {
     throw new TypeError('Resposta da IA sem objeto.')
   }
   const fields = salaryPhraseFields()
+  const parsed = lerFrase(text, fields)
   const rules = interpretSalaryPhrase(text)
   const cited = numerosDaFrase(text, fields)
+  const pools = aiFieldPools(parsed.origens, parsed.naoUsados)
   const unused = []
-  const accept = (value, campo, { sumPool } = {}) => {
+  const accept = (value, campo) => {
     if (!isMoney(value)) return false
-    const allowed =
-      valorDaFrase(value, cited, { somar: false }) ||
-      (sumPool !== undefined && valorDaFrase(value, sumPool, { somar: true }))
-    if (!allowed) {
+    if (!valorDaFrase(value, cited, { somar: false })) {
       if (value !== 0) unused.push({ valor: value, motivo: 'inventado', campo })
       return false
     }
     return true
   }
   const outside = (value) => unused.push({ valor: value, percentual: false })
+  const hasUnused = (motivo, valor) =>
+    unused.some(
+      (item) => item.motivo === motivo && sameAmount(item.valor, valor),
+    )
 
   const mode = json.modo === 'liquido' ? 'inverso' : 'direto'
   const main = aiMainSalary(json.valor, mode, rules, accept, outside, unused)
-  const dependents = aiDependents(json.dependentes, rules, accept, outside)
-  const salaryValue = main ?? rules.main
-  const sumPool =
-    salaryValue === undefined
-      ? cited
-      : cited.filter((n) => Math.abs(n - salaryValue) >= 0.005)
-  const { deductions, received } = aiDeductionsAndReceived(
-    json,
+  const dependents = aiDependents(
+    json.dependentes,
     rules,
     accept,
     outside,
-    sumPool,
+    unused,
+  )
+  const { deductions, received } = aiDeductionsAndReceived(
+    json,
+    rules,
+    pools,
+    cited,
+    outside,
+    unused,
   )
 
   if (
     isMoney(json.valorAnual) &&
     json.valorAnual > 0 &&
-    accept(json.valorAnual, 'main')
+    accept(json.valorAnual, 'main') &&
+    !hasUnused('anual', json.valorAnual)
   ) {
     unused.push({
       valor: json.valorAnual,
@@ -766,7 +844,12 @@ function readingFromAi(json, text) {
       motivo: 'anual',
     })
   }
-  if (isMoney(received) && received > 0 && accept(received, 'mealVoucher')) {
+  if (
+    isMoney(received) &&
+    received > 0 &&
+    accept(received, 'mealVoucher') &&
+    !hasUnused('recebido', received)
+  ) {
     unused.push({
       valor: received,
       percentual: false,
@@ -793,8 +876,7 @@ const AI_TEXTS = {
     default: 'A IA do navegador falhou; li pelas regras.',
   },
   noMain: 'A IA do navegador não achou o salário; li pelas regras.',
-  diverged:
-    'A IA do navegador divergiu das regras no salário; li pelas regras.',
+  diverged: 'A IA do navegador divergiu das regras; li pelas regras.',
 }
 
 /** A frase com a resposta de uma dúvida aplicada. */
@@ -1285,12 +1367,12 @@ document.addEventListener('DOMContentLoaded', function () {
         (reading) => {
           if (current !== readingCount) return
           aiReading = null
-          if (reading.main === undefined) {
+          const diverged = reading.unused.some(
+            (item) => item.motivo === 'divergente',
+          )
+          if (diverged || reading.main === undefined) {
             const rules = interpretSalaryPhrase(text)
             if (rules.main !== undefined) {
-              const diverged = reading.unused.some(
-                (item) => item.motivo === 'divergente',
-              )
               fillFromReading(rules, {
                 note: diverged ? AI_TEXTS.diverged : AI_TEXTS.noMain,
               })
