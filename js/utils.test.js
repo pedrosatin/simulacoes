@@ -327,3 +327,26 @@ describe('competência da estimativa', () => {
     ).toBe(aviso)
   })
 })
+
+describe('precisão em centavos', () => {
+  test('aceita o limite seguro em centavos e recusa o sucessor', () => {
+    expect(parseLocaleNumber('90.071.992.547.409,91')).toBe(90071992547409.91)
+    expect(parseLocaleNumber('90.071.992.547.409,92')).toBeNaN()
+    expect(parseLocaleNumber('9'.repeat(24))).toBeNaN()
+    expect(parseLocaleNumber('')).toBe(0)
+  })
+
+  test('applyMoneyMask não corta 24 noves e marca erro de precisão', () => {
+    const valid = { value: '9007199254740991', setCustomValidity: jest.fn() }
+    expect(applyMoneyMask(valid, { symbol: false })).toBe(90071992547409.91)
+    expect(valid.setCustomValidity).toHaveBeenCalledWith('')
+
+    const raw = '9'.repeat(24)
+    const overflow = { value: raw, setCustomValidity: jest.fn() }
+    expect(applyMoneyMask(overflow, { symbol: false })).toBeNaN()
+    expect(overflow.value).toBe(raw)
+    expect(overflow.setCustomValidity).toHaveBeenCalledWith(
+      'Valor alto demais para calcular com precisão',
+    )
+  })
+})

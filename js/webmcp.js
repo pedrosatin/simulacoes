@@ -301,7 +301,8 @@ function defineWebMCPTool(tool) {
 
 /** Arredonda como formatNumber, com o número de casas exibido na tela. */
 function asShown(value, decimals = 2) {
-  return parseLocaleNumber(formatNumber(value, decimals))
+  const formatted = formatNumber(value, decimals)
+  return parseFloat(formatted.replace(/\./g, '').replace(',', '.'))
 }
 
 if (typeof module !== 'undefined' && module.exports) {

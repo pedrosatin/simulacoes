@@ -207,6 +207,18 @@ function validateBasicInputs() {
  */
 function calculateRescision() {
   try {
+    if (
+      Number.isNaN(
+        parseMoneyToFloat(document.getElementById('salario').value),
+      ) ||
+      Number.isNaN(
+        parseMoneyToFloat(document.getElementById('saldoFgts')?.value),
+      )
+    ) {
+      alert(PRECISION_ERROR_MESSAGE)
+      return
+    }
+
     // Validações iniciais
     if (!validateBasicInputs()) {
       alert('Por favor, preencha todos os campos obrigatórios')

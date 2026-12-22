@@ -84,6 +84,9 @@ function calculateVacation(data) {
 
 // Mensagem de validação do formulário, ou '' quando os dados servem.
 function validateVacationInput(data) {
+  if (Number.isNaN(data.salary) || Number.isNaN(data.variables)) {
+    return PRECISION_ERROR_MESSAGE
+  }
   if (!(data.salary > 0)) return 'Informe o salário bruto mensal.'
   if (diasDeFeriasPorFaltas(data.absences) === 0) {
     return 'Com mais de 32 faltas injustificadas no período aquisitivo não há direito a férias (CLT, art. 130).'

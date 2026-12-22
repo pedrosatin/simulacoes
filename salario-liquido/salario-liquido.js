@@ -669,15 +669,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const box = byId('salaryError')
     box.textContent = message
     box.hidden = !message
-    ;['grossSalary', 'dependents'].forEach((id) => {
+    ;[
+      'grossSalary',
+      'dependents',
+      'healthPlan',
+      'mealVoucher',
+      'transportVoucher',
+      'otherDeductions',
+    ].forEach((id) => {
+      const el = byId(id)
+      if (!el) return
       const invalid = id === fieldId
-      byId(id).classList.toggle('error', invalid)
-      if (invalid) byId(id).setAttribute('aria-invalid', 'true')
-      else byId(id).removeAttribute('aria-invalid')
+      el.classList.toggle('error', invalid)
+      if (invalid) el.setAttribute('aria-invalid', 'true')
+      else el.removeAttribute('aria-invalid')
     })
     if (fieldId) {
-      byId(fieldId + '-help').after(box)
-      byId(fieldId).focus()
+      const field = byId(fieldId)
+      const details = field?.closest?.('details')
+      if (details) details.open = true
+      const anchor =
+        byId(fieldId + '-help') || field?.closest?.('.input') || field
+      anchor?.after(box)
+      field?.focus()
     }
   }
 
@@ -696,7 +710,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'invalid',
     ({ target }) => {
       hideResults()
-      if (target.id === 'grossSalary' || target.id === 'dependents') {
+      if (target.id && target.id !== 'salaryPhrase') {
         showError(target.validationMessage, target.id)
       }
     },
@@ -895,6 +909,12 @@ document.addEventListener('DOMContentLoaded', function () {
       mealVoucher: parseLocaleNumber(byId('mealVoucher').value),
       transportVoucher: parseLocaleNumber(byId('transportVoucher').value),
       otherDeductions: parseLocaleNumber(byId('otherDeductions').value),
+    }
+
+    const overflowField = moneyInputs.find((id) => Number.isNaN(formData[id]))
+    if (overflowField) {
+      showError(PRECISION_ERROR_MESSAGE, overflowField)
+      return
     }
 
     if (mode === 'inverso') {
