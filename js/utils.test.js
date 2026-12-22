@@ -327,3 +327,4 @@ describe('competência da estimativa', () => {
     ).toBe(aviso)
   })
 })
+
