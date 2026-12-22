@@ -212,7 +212,7 @@ function calculateRescision() {
         parseMoneyToFloat(document.getElementById('salario').value),
       ) ||
       Number.isNaN(
-        parseMoneyToFloat(document.getElementById('saldoFgts')?.value),
+        parseMoneyToFloat(document.getElementById('saldoFGTS')?.value),
       )
     ) {
       alert(PRECISION_ERROR_MESSAGE)

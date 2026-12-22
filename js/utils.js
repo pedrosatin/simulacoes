@@ -77,13 +77,13 @@ function setFitText(element, text) {
  * como separador de milhar e a vírgula como separador decimal.
  * Números passam direto; qualquer coisa não convertível vira 0.
  */
-const MAX_SAFE_CENTS = BigInt(Number.MAX_SAFE_INTEGER)
+const MAX_SAFE_CENTS = 999999999999999n
 const PRECISION_ERROR_MESSAGE = 'Valor alto demais para calcular com precisão'
 
 function excedePrecisaoCentavos(value) {
   if (typeof value === 'number') {
     return (
-      !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER / 100
+      !Number.isFinite(value) || Math.abs(value) > Number(MAX_SAFE_CENTS) / 100
     )
   }
   if (!value) return false
@@ -93,8 +93,12 @@ function excedePrecisaoCentavos(value) {
   if (!/\d/.test(cleaned)) return false
   const [intRaw, fracRaw = ''] = cleaned.split(',')
   const intDigits = intRaw.replace(/\D/g, '').replace(/^0+/, '') || '0'
-  const fracDigits = fracRaw.replace(/\D/g, '').slice(0, 2).padEnd(2, '0')
-  return BigInt(intDigits + fracDigits) > MAX_SAFE_CENTS
+  const fracAll = fracRaw.replace(/\D/g, '')
+  const fracDigits = fracAll.slice(0, 2).padEnd(2, '0')
+  const cents = BigInt(intDigits + fracDigits)
+  if (cents > MAX_SAFE_CENTS) return true
+  if (cents === MAX_SAFE_CENTS && /[1-9]/.test(fracAll.slice(2))) return true
+  return false
 }
 
 function parseLocaleNumber(value) {

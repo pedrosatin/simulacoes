@@ -329,17 +329,26 @@ describe('competência da estimativa', () => {
 })
 
 describe('precisão em centavos', () => {
-  test('aceita o limite seguro em centavos e recusa o sucessor', () => {
-    expect(parseLocaleNumber('90.071.992.547.409,91')).toBe(90071992547409.91)
-    expect(parseLocaleNumber('90.071.992.547.409,92')).toBeNaN()
+  test('aceita o limite seguro em centavos e recusa o sucessor e fração excedente', () => {
+    expect(parseLocaleNumber('9.999.999.999.999,99')).toBe(9999999999999.99)
+    expect(parseLocaleNumber('10.000.000.000.000,00')).toBeNaN()
+    expect(parseLocaleNumber('9.999.999.999.999,999')).toBeNaN()
     expect(parseLocaleNumber('9'.repeat(24))).toBeNaN()
     expect(parseLocaleNumber('')).toBe(0)
   })
 
-  test('applyMoneyMask não corta 24 noves e marca erro de precisão', () => {
-    const valid = { value: '9007199254740991', setCustomValidity: jest.fn() }
-    expect(applyMoneyMask(valid, { symbol: false })).toBe(90071992547409.91)
+  test('applyMoneyMask preserva o texto no limite e não corta 24 noves', () => {
+    const valid = { value: '999999999999999', setCustomValidity: jest.fn() }
+    expect(applyMoneyMask(valid, { symbol: false })).toBe(9999999999999.99)
+    expect(valid.value).toBe('9.999.999.999.999,99')
     expect(valid.setCustomValidity).toHaveBeenCalledWith('')
+
+    const next = { value: '1000000000000000', setCustomValidity: jest.fn() }
+    expect(applyMoneyMask(next, { symbol: false })).toBeNaN()
+    expect(next.value).toBe('1000000000000000')
+    expect(next.setCustomValidity).toHaveBeenCalledWith(
+      'Valor alto demais para calcular com precisão',
+    )
 
     const raw = '9'.repeat(24)
     const overflow = { value: raw, setCustomValidity: jest.fn() }
