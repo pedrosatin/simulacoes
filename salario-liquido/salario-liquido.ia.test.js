@@ -231,6 +231,73 @@ describe('readingFromAi', () => {
     ).toEqual({ otherDeductions: 700 })
   })
 
+  it('rejects partial deduction totals and silent omissions of unambiguous fields', () => {
+    const partialHealth = readingFromAi(
+      { modo: 'bruto', valor: 6000, planoDeSaude: 200 },
+      'ganho 6 mil, unimed 200 e odonto 100',
+    )
+    expect(partialHealth.deductions).toEqual({})
+    expect(partialHealth.unused).toContainEqual({
+      valor: 200,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'healthPlan',
+    })
+
+    const omittedFields = readingFromAi(
+      { modo: 'bruto', valor: 6000 },
+      'ganho 6 mil, 2 filhos, plano de 300',
+    )
+    expect(omittedFields.unused).toEqual(
+      expect.arrayContaining([
+        {
+          valor: 2,
+          percentual: false,
+          motivo: 'divergente',
+          campo: 'dependents',
+        },
+        {
+          valor: 300,
+          percentual: false,
+          motivo: 'divergente',
+          campo: 'healthPlan',
+        },
+      ]),
+    )
+
+    expect(
+      readingFromAi(
+        { modo: 'bruto', valor: 6000, planoDeSaude: 300, outrosDescontos: 50 },
+        'ganho 6 mil, unimed 200, odonto 100 e academia 50',
+      ).deductions,
+    ).toEqual({ healthPlan: 300, otherDeductions: 50 })
+
+    expect(
+      readingFromAi(
+        { modo: 'bruto', valor: 6000, outrosDescontos: 700 },
+        'ganho 6 mil, consignado 400 e academia 300',
+      ).deductions,
+    ).toEqual({ otherDeductions: 700 })
+
+    expect(
+      readingFromAi(
+        { modo: 'bruto', valor: 6000, valeRefeicaoRecebido: 500 },
+        'ganho 6 mil, 500 de VR',
+      ),
+    ).toMatchObject({
+      main: 6000,
+      deductions: {},
+      unused: [
+        {
+          valor: 500,
+          percentual: false,
+          motivo: 'recebido',
+          campo: 'mealVoucher',
+        },
+      ],
+    })
+  })
+
   it('rejects silent salary or mode divergence against unambiguous rules', () => {
     const wrongSalary = readingFromAi(
       { modo: 'bruto', valor: 300, planoDeSaude: 300 },
@@ -550,7 +617,10 @@ describe('AI on the page', () => {
     })
 
     it('reads one phrase with the rules on request', async () => {
-      await ready({ [PHRASE]: '{"modo":"bruto","valor":14500}' })
+      await ready({
+        [PHRASE]:
+          '{"modo":"bruto","valor":14500,"dependentes":0,"planoDeSaude":100,"valeRefeicaoRecebido":2100}',
+      })
       type(PHRASE)
       press()
       await flush()
@@ -712,6 +782,33 @@ describe('AI on the page', () => {
       expect(byId('salaryResults').style.display).toBe('none')
       expect(text('phraseFeedback')).toBe(
         'R$ 72.000,00 por ano ficou de fora: escreva o salário por mês, por exemplo: ganho 6 mil, 2 filhos, plano de 300.',
+      )
+    })
+
+    it('falls back conservatively on partial deduction totals or silent omissions', async () => {
+      await ready({
+        'ganho 6 mil, unimed 200 e odonto 100':
+          '{"modo":"bruto","valor":6000,"planoDeSaude":200}',
+        'ganho 6 mil, 2 filhos, plano de 300': '{"modo":"bruto","valor":6000}',
+      })
+
+      type('ganho 6 mil, unimed 200 e odonto 100')
+      press()
+      await flush()
+      expect(byId('grossSalary').value).toBe('6.000,00')
+      expect(byId('healthPlan').value).toBe('300,00')
+      expect(text('phraseFeedback')).toBe(
+        'A IA do navegador divergiu das regras; li pelas regras. Entendi: salário bruto de R$ 6.000,00 e plano de saúde de R$ 300,00.',
+      )
+
+      type('ganho 6 mil, 2 filhos, plano de 300')
+      press()
+      await flush()
+      expect(byId('grossSalary').value).toBe('6.000,00')
+      expect(byId('dependents').value).toBe('2')
+      expect(byId('healthPlan').value).toBe('300,00')
+      expect(text('phraseFeedback')).toBe(
+        'A IA do navegador divergiu das regras; li pelas regras. Entendi: salário bruto de R$ 6.000,00, 2 dependentes e plano de saúde de R$ 300,00.',
       )
     })
 

@@ -688,7 +688,17 @@ function aiFieldPools(origens, naoUsados) {
 }
 
 function aiDependents(deps, rules, accept, outside, unused) {
-  if (!isMoney(deps)) return undefined
+  if (!isMoney(deps)) {
+    if (rules.dependents !== undefined) {
+      unused.push({
+        valor: rules.dependents,
+        percentual: false,
+        motivo: 'divergente',
+        campo: 'dependents',
+      })
+    }
+    return undefined
+  }
   if (!Number.isInteger(deps) || deps < 0 || deps > 20) {
     outside(deps)
     return undefined
@@ -706,29 +716,45 @@ function aiDependents(deps, rules, accept, outside, unused) {
   return accept(deps, 'dependents') ? deps : undefined
 }
 
-function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
-  const receivedByRules = (value) =>
-    rules.unused.some(
-      (item) => item.motivo === 'recebido' && sameAmount(item.valor, value),
-    ) ||
-    rules.doubts.some(
-      (item) => item.kind === 'vale' && sameAmount(item.value, value),
-    )
-  const deductions = {}
-  let received = json.valeRefeicaoRecebido
-  AI_MONEY_FIELDS.forEach(([name, key]) => {
-    const value = json[name]
-    if (!isMoney(value)) return
-    if (key === 'mealVoucher' && value > 0 && receivedByRules(value)) {
-      if (!isMoney(received) || received <= 0) received = value
-      return
+function validateAiDeduction(
+  key,
+  value,
+  expected,
+  pools,
+  cited,
+  outside,
+  unused,
+) {
+  if (!isMoney(value)) {
+    if (expected !== undefined) {
+      unused.push({
+        valor: expected,
+        percentual: false,
+        motivo: 'divergente',
+        campo: key,
+      })
     }
+    return undefined
+  }
+  if (expected !== undefined) {
+    const valid =
+      sameAmount(value, expected) ||
+      (value > expected &&
+        valorDaFrase(value - expected, pools.unbound, { somar: true }))
+    if (!valid) {
+      unused.push({
+        valor: value,
+        percentual: false,
+        motivo: 'divergente',
+        campo: key,
+      })
+      return undefined
+    }
+  } else {
     const pool = [...(pools.byField[key] ?? []), ...pools.unbound]
     if (!valorDaFrase(value, pool, { somar: true })) {
       if (value !== 0) {
-        const diverged =
-          rules.deductions[key] !== undefined ||
-          valorDaFrase(value, cited, { somar: true })
+        const diverged = valorDaFrase(value, cited, { somar: true })
         unused.push(
           diverged
             ? {
@@ -740,10 +766,48 @@ function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
             : { valor: value, motivo: 'inventado', campo: key },
         )
       }
+      return undefined
+    }
+  }
+  if (value > 0 && value <= MAX_TARGET_NET) return value
+  if (value !== 0) outside(value)
+  return undefined
+}
+
+function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
+  const receivedByRules = (value) =>
+    rules.unused.some(
+      (item) => item.motivo === 'recebido' && sameAmount(item.valor, value),
+    ) ||
+    rules.doubts.some(
+      (item) => item.kind === 'vale' && sameAmount(item.value, value),
+    )
+  const hasMealDoubt = rules.doubts.some((item) => item.kind === 'mealVoucher')
+  const deductions = {}
+  let received = json.valeRefeicaoRecebido
+  AI_MONEY_FIELDS.forEach(([name, key]) => {
+    const value = json[name]
+    if (
+      isMoney(value) &&
+      key === 'mealVoucher' &&
+      value > 0 &&
+      receivedByRules(value)
+    ) {
+      if (!isMoney(received) || received <= 0) received = value
       return
     }
-    if (value > 0 && value <= MAX_TARGET_NET) deductions[key] = value
-    else if (value !== 0) outside(value)
+    const expected =
+      key === 'mealVoucher' && hasMealDoubt ? undefined : rules.deductions[key]
+    const accepted = validateAiDeduction(
+      key,
+      value,
+      expected,
+      pools,
+      cited,
+      outside,
+      unused,
+    )
+    if (accepted !== undefined) deductions[key] = accepted
   })
   return { deductions, received }
 }
