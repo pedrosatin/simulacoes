@@ -33,7 +33,8 @@ const CONSTANTS = {
 document.addEventListener('DOMContentLoaded', function () {
   initializeCalculator()
   setupEventListeners()
-  updateCurrentDate()
+  document.getElementById('currentDate').textContent =
+    'Tabelas desde ' + VIGENCIA_FOLHA
   if (typeof registerWebMCPTools === 'function') {
     registerWebMCPTools(rescisionWebMCPTools())
   }
@@ -655,6 +656,7 @@ function calculateFGTSPenalty(dados) {
  * Exibe os resultados na interface
  */
 function displayResults(verbas, periodo, dados) {
+  mostrarCompetencia(dados.dataRescisao)
   // Mostra seção de resultados
   const resultSection = document.getElementById('resultado')
   const emptyState = document.getElementById('resultadoEmpty')
@@ -842,18 +844,6 @@ function formatVacationDueNote(periodos) {
 // Moeda vem de js/utils.js (window.* no browser, global no Jest via jest.setup.js)
 const parseMoneyToFloat = parseLocaleNumber
 const formatMoney = formatCurrency
-
-// Atualiza data atual no cabeçalho
-function updateCurrentDate() {
-  const now = new Date()
-  const dateString = now.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
-  document.getElementById('currentDate').textContent =
-    `Atualizado em ${dateString}`
-}
 
 // Define datas padrão nos inputs
 function setDefaultDates() {

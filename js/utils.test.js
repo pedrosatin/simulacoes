@@ -304,3 +304,26 @@ describe('diffInCalendarDays', () => {
     ).toBe(2)
   })
 })
+
+describe('competência da estimativa', () => {
+  afterEach(() => jest.useRealTimers())
+  test.each([
+    [2026, 11, 31, false],
+    [2027, 0, 1, true],
+    [2025, 11, 31, true],
+  ])('folha em %i-%i-%i', (ano, mes, dia, aviso) => {
+    jest.useFakeTimers().setSystemTime(new Date(ano, mes, dia))
+    expect(competenciaFolha().includes('Estimativa')).toBe(aviso)
+    expect(competenciaFolha(new Date(2026, 0, 1))).toBe('Tabelas de 2026')
+  })
+  test.each([
+    [10, true],
+    [11, false],
+  ])('seguro em janeiro, dia %i', (dia, aviso) => {
+    expect(
+      competenciaFolha(new Date(2026, 0, dia), '11/01/2026').includes(
+        'Estimativa',
+      ),
+    ).toBe(aviso)
+  })
+})

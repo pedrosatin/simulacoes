@@ -102,3 +102,10 @@ Found a bug or have an idea for a new calculator? Open an issue at [github.com/p
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Vigência das tabelas trabalhistas
+
+- Para a folha mensal, confira a portaria do INSS e a tabela da Receita em `js/folha.js`. Mude `VIGENCIA_FOLHA` em `js/utils.js` apenas depois de conferir as duas. Preserve o ano-calendário da declaração em `js/irpf.js`.
+- Confira o decreto do mínimo separadamente. Revise o piso em Rescisão, o DAS em `js/clt-pj.js` e o piso do seguro antes de mudar a referência.
+- Para o seguro, atualize `TABELA_SEGURO_DESEMPREGO` em `js/seguro-desemprego.js` conforme a publicação do MTE. A data das faixas pode diferir da data do piso.
+- Registre a fonte oficial junto aos valores, confira os textos das páginas e rode `npm run test:tz` nas duas margens da vigência. Projeções ficam fora da conta.

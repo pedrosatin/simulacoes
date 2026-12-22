@@ -716,6 +716,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Exibir resultados
   function displayResults(results) {
+    mostrarCompetencia()
     const summary = summarizeResult(results)
 
     // A manchete é a resposta do modo: o líquido, ou o bruto necessário.
