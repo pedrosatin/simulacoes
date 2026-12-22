@@ -298,6 +298,44 @@ describe('readingFromAi', () => {
     })
   })
 
+  it('prevents double-counting an unbound number across deductions while preserving distinct occurrences', () => {
+    const duplicated = readingFromAi(
+      { modo: 'bruto', valor: 6000, planoDeSaude: 350, outrosDescontos: 50 },
+      'ganho 6 mil, unimed 200, odonto 100 e academia 50',
+    )
+    expect(duplicated.deductions).toEqual({})
+    expect(duplicated.unused).toEqual(
+      expect.arrayContaining([
+        {
+          valor: 50,
+          percentual: false,
+          motivo: 'divergente',
+          campo: 'healthPlan',
+        },
+        {
+          valor: 50,
+          percentual: false,
+          motivo: 'divergente',
+          campo: 'otherDeductions',
+        },
+      ]),
+    )
+
+    expect(
+      readingFromAi(
+        { modo: 'bruto', valor: 6000, planoDeSaude: 300, outrosDescontos: 50 },
+        'ganho 6 mil, unimed 200, odonto 100 e academia 50',
+      ).deductions,
+    ).toEqual({ healthPlan: 300, otherDeductions: 50 })
+
+    expect(
+      readingFromAi(
+        { modo: 'bruto', valor: 6000, planoDeSaude: 350, outrosDescontos: 50 },
+        'ganho 6 mil, unimed 200, odonto 100, exame 50 e academia 50',
+      ).deductions,
+    ).toEqual({ healthPlan: 350, otherDeductions: 50 })
+  })
+
   it('rejects silent salary or mode divergence against unambiguous rules', () => {
     const wrongSalary = readingFromAi(
       { modo: 'bruto', valor: 300, planoDeSaude: 300 },
@@ -809,6 +847,23 @@ describe('AI on the page', () => {
       expect(byId('healthPlan').value).toBe('300,00')
       expect(text('phraseFeedback')).toBe(
         'A IA do navegador divergiu das regras; li pelas regras. Entendi: salário bruto de R$ 6.000,00, 2 dependentes e plano de saúde de R$ 300,00.',
+      )
+    })
+
+    it('falls back conservatively when AI double-counts an unbound number across deductions', async () => {
+      await ready({
+        'ganho 6 mil, unimed 200, odonto 100 e academia 50':
+          '{"modo":"bruto","valor":6000,"planoDeSaude":350,"outrosDescontos":50}',
+      })
+
+      type('ganho 6 mil, unimed 200, odonto 100 e academia 50')
+      press()
+      await flush()
+      expect(byId('grossSalary').value).toBe('6.000,00')
+      expect(byId('healthPlan').value).toBe('300,00')
+      expect(byId('otherDeductions').value).toBe('')
+      expect(text('phraseFeedback')).toBe(
+        'A IA do navegador divergiu das regras; li pelas regras. Entendi: salário bruto de R$ 6.000,00 e plano de saúde de R$ 300,00. Não usei: 50.',
       )
     })
 

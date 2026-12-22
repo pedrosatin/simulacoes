@@ -774,6 +774,44 @@ function validateAiDeduction(
   return undefined
 }
 
+function sumMatches(pool, target) {
+  const matches = []
+  for (let a = 0; a < pool.length; a++) {
+    if (sameAmount(pool[a], target)) matches.push([a])
+    for (let b = a + 1; b < pool.length; b++) {
+      if (sameAmount(pool[a] + pool[b], target)) matches.push([a, b])
+      for (let c = b + 1; c < pool.length; c++) {
+        if (sameAmount(pool[a] + pool[b] + pool[c], target)) {
+          matches.push([a, b, c])
+        }
+      }
+    }
+  }
+  return matches
+}
+
+function canAllocateUnbound(demands, pool, index = 0) {
+  if (index === demands.length) return true
+  const totalNeed = demands.slice(index).reduce((sum, item) => sum + item, 0)
+  const totalPool = pool.reduce((sum, item) => sum + item, 0)
+  if (totalNeed > totalPool + 0.005 * (demands.length - index)) return false
+  for (const used of sumMatches(pool, demands[index])) {
+    const rest = pool.filter((_, pos) => !used.includes(pos))
+    if (canAllocateUnbound(demands, rest, index + 1)) return true
+  }
+  return false
+}
+
+function unboundDemand(key, accepted, expected, hasMealDoubt, rules) {
+  const mealBase =
+    key === 'mealVoucher' && hasMealDoubt
+      ? (rules.deductions.mealVoucher ?? 0)
+      : 0
+  const base =
+    expected ?? (mealBase > 0 && accepted >= mealBase - 0.005 ? mealBase : 0)
+  return accepted - base
+}
+
 function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
   const receivedByRules = (value) =>
     rules.unused.some(
@@ -784,6 +822,7 @@ function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
     )
   const hasMealDoubt = rules.doubts.some((item) => item.kind === 'mealVoucher')
   const deductions = {}
+  const demands = []
   let received = json.valeRefeicaoRecebido
   AI_MONEY_FIELDS.forEach(([name, key]) => {
     const value = json[name]
@@ -807,8 +846,28 @@ function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
       outside,
       unused,
     )
-    if (accepted !== undefined) deductions[key] = accepted
+    if (accepted === undefined) return
+    deductions[key] = accepted
+    const extra = unboundDemand(key, accepted, expected, hasMealDoubt, rules)
+    if (extra >= 0.005) demands.push({ key, value: extra })
   })
+  if (
+    demands.length > 0 &&
+    !canAllocateUnbound(
+      demands.map((item) => item.value),
+      pools.unbound,
+    )
+  ) {
+    demands.forEach(({ key, value }) => {
+      delete deductions[key]
+      unused.push({
+        valor: value,
+        percentual: false,
+        motivo: 'divergente',
+        campo: key,
+      })
+    })
+  }
   return { deductions, received }
 }
 
