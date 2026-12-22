@@ -1,6 +1,18 @@
 /* Juros compostos: o layout e os componentes vêm de assets/global.css.
    Aqui fica só o que é desta página. */
 
+.rate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem;
+  gap: var(--space-3);
+}
+
+@media (max-width: 319px) {
+  .rate-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* --- Duas colunas lado a lado (A e B) --------------------------------
    <div class="compare">
      <section class="compare__col [winner]">

@@ -74,6 +74,9 @@ function calculateThirteenth(data) {
 
 // Mensagem de validação do formulário, ou '' quando os dados servem.
 function validateThirteenthInput(data) {
+  if (Number.isNaN(data.salary) || Number.isNaN(data.variables)) {
+    return PRECISION_ERROR_MESSAGE
+  }
   if (!(data.salary > 0)) return 'Informe o salário bruto mensal.'
   if (!(data.months >= 1 && data.months <= 12)) {
     return 'Os meses trabalhados no ano vão de 1 a 12.'
@@ -208,6 +211,7 @@ if (typeof document !== 'undefined') {
     }
 
     function displayResults(result) {
+      mostrarCompetencia()
       const summary = summarizeThirteenth(result)
 
       setFitText(

@@ -133,8 +133,10 @@
             <ul class="site-nav__list" aria-label="Dinheiro">
               <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
               <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../comparar-parcelamentos/" class="site-nav__link">Comparar parcelamentos</a></li>
               <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
               <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../entrada-ideal/" class="site-nav__link">Entrada ideal</a></li>
               <li><a href="../amortizar-ou-investir/" class="site-nav__link">Amortizar ou investir</a></li>
               <li><a href="../cet-emprestimo/" class="site-nav__link">CET de empréstimo</a></li>
               <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
@@ -167,8 +169,10 @@
               <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
                 <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
                 <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../comparar-parcelamentos/" class="site-menu__link">Comparar parcelamentos</a></li>
                 <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
                 <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../entrada-ideal/" class="site-menu__link">Entrada ideal</a></li>
                 <li><a href="../amortizar-ou-investir/" class="site-menu__link">Amortizar ou investir</a></li>
                 <li><a href="../cet-emprestimo/" class="site-menu__link">CET de empréstimo</a></li>
                 <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
@@ -489,6 +493,28 @@
                     >
                   </div>
                   <div class="field">
+                    <label class="field__label" for="pjAnoMei"
+                      >Ano do limite do MEI</label
+                    >
+                    <select
+                      id="pjAnoMei"
+                      class="select"
+                      aria-describedby="pjAnoMei-help"
+                    >
+                      <option value="2026" selected>
+                        2026 (até R$ 81 mil)
+                      </option>
+                      <option value="2027">2027 (até R$ 110 mil)</option>
+                      <option value="2028">
+                        2028 em diante (até R$ 140 mil)
+                      </option>
+                    </select>
+                    <span id="pjAnoMei-help" class="field__hint"
+                      >A LC 238/2026 sobe o teto do MEI; INSS, IR e DAS ainda
+                      usam as tabelas de 2026.</span
+                    >
+                  </div>
+                  <div class="field">
                     <label class="field__label" for="pjAbertura"
                       >Abertura do MEI</label
                     >
@@ -527,6 +553,7 @@
 
             <article id="cpResults" class="result" style="display: none">
               <div class="result__head">
+                <p id="competencia" class="result__context"></p>
                 <h2 id="cpTitle" class="result__label">CLT ou PJ</h2>
                 <p id="cpFigure" class="result__figure num fit-text">R$ 0,00</p>
                 <p id="cpContext" class="result__context"></p>
@@ -721,7 +748,7 @@
               </table>
 
               <table id="cpMeiTable" class="ledger">
-                <caption class="eyebrow">
+                <caption id="cpMeiCaption" class="eyebrow">
                   Como MEI
                 </caption>
                 <tbody>

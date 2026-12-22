@@ -28,11 +28,11 @@ function lerValor(texto, campo, nome, { obrigatorio = false } = {}) {
     return erroNoCampo(campo, `Confira ${nome}: o valor não pode ser negativo.`)
   }
   const valor = parseLocaleNumber(numero ? texto : bruto)
+  if (Number.isNaN(valor) || valor > VALOR_MAXIMO_IRPF) {
+    return erroNoCampo(campo, `Confira ${nome}: o valor é alto demais.`)
+  }
   if (obrigatorio && !(valor > 0)) {
     return erroNoCampo(campo, `Informe ${nome}.`)
-  }
-  if (valor > VALOR_MAXIMO_IRPF) {
-    return erroNoCampo(campo, `Confira ${nome}: o valor é alto demais.`)
   }
   return { valor: Math.max(0, valor) }
 }

@@ -35,6 +35,21 @@ const MESES_DO_ANO = [
 
 const ANEXOS_ACEITOS = ['auto', 'III', 'V']
 const ATIVIDADES_MEI = ['servicos', 'comercio', 'ambos']
+const ANOS_MEI = [MEI.ano, ...MEI.proximos.map(({ ano }) => ano)]
+
+function anoMEIPadrao(data = new Date()) {
+  const anoAtual = data.getFullYear()
+  let escolhido = MEI.ano
+  for (const ano of ANOS_MEI) {
+    if (anoAtual >= ano) escolhido = ano
+  }
+  return escolhido
+}
+
+function lerAnoMEI(valor) {
+  const ano = Number(valor)
+  return Number.isInteger(ano) && ano >= MEI.ano ? ano : MEI.ano
+}
 
 const erroCampo = (campo, mensagem) => ({ erro: { campo, mensagem } })
 
@@ -52,6 +67,7 @@ function lerReais(texto, campo, nome, opcoes = {}) {
   }
   if (bruto.trim() === '' && !obrigatorio) return { valor: vazio }
   const valor = parseLocaleNumber(numero ? texto : bruto)
+  if (Number.isNaN(valor)) return erroCampo(campo, PRECISION_ERROR_MESSAGE)
   if (obrigatorio && !(valor > 0)) return erroCampo(campo, `Informe ${nome}.`)
   if (valor > maximo) {
     return erroCampo(
@@ -148,6 +164,7 @@ function simularCLTPJ(entrada) {
   const mes = Number(entrada.abertura)
   const mesAbertura =
     Number.isInteger(mes) && mes >= 1 && mes <= 12 ? mes : null
+  const anoMEI = lerAnoMEI(entrada.anoMEI)
 
   const comparacao = compararCLTePJ({
     clt: {
@@ -166,6 +183,7 @@ function simularCLTPJ(entrada) {
       previdencia: v.previdencia,
       atividade,
       mesAbertura,
+      anoMEI,
     },
     incluirFGTS: entrada.incluirFGTS !== false,
   })
@@ -269,10 +287,11 @@ function textoEquilibrio(equilibrio, faturamento) {
 /** O que acontece com o MEI fora do limite. */
 function textoExcessoMEI(mei) {
   const limite = formatCurrency(mei.limite)
+  const ano = mei.ano ?? MEI.ano
   if (mei.excesso === 'ate20') {
-    return `O faturamento passa do limite do MEI, ${limite}, em ${formatPercent(mei.percentualExcesso * 100, 1)}. Com excesso de até 20%, você paga em janeiro o DAS do Simples sobre o que excedeu e vira microempresa a partir de 1º de janeiro do ano seguinte.`
+    return `O faturamento passa do limite do MEI de ${ano}, ${limite}, em ${formatPercent(mei.percentualExcesso * 100, 1)}. Com excesso de até 20%, você paga em janeiro o DAS do Simples sobre o que excedeu e vira microempresa a partir de 1º de janeiro do ano seguinte.`
   }
-  return `O faturamento passa do limite do MEI, ${limite}, em ${formatPercent(mei.percentualExcesso * 100, 1)}. Com excesso acima de 20% (mais de ${formatCurrency(mei.limiteTolerancia)}), o desenquadramento volta a janeiro do ano, ou à abertura, e todos os meses são recalculados pelo Simples, com juros e multa.`
+  return `O faturamento passa do limite do MEI de ${ano}, ${limite}, em ${formatPercent(mei.percentualExcesso * 100, 1)}. Com excesso acima de 20% (mais de ${formatCurrency(mei.limiteTolerancia)}), o desenquadramento volta a janeiro do ano, ou à abertura, e todos os meses são recalculados pelo Simples, com juros e multa.`
 }
 
 const NOMES_ANEXO = { III: 'Anexo III', V: 'Anexo V' }
@@ -404,12 +423,18 @@ function cltPjWebMCPTools() {
             enum: ATIVIDADES_MEI,
             default: 'servicos',
           },
+          ano_mei: {
+            ...inteiro,
+            enum: ANOS_MEI,
+            default: MEI.ano,
+            description: 'Ano do limite do MEI (LC 238/2026).',
+          },
           mes_abertura_mei: {
             ...inteiro,
             minimum: 1,
             maximum: 12,
             description:
-              'Mês de abertura em 2026. Janeiro = 1. Omita se abriu antes de 2026.',
+              'Mês de abertura no ano escolhido. Janeiro = 1. Omita se abriu antes.',
           },
         },
         ['salario_bruto_mensal', 'faturamento_anual'],
@@ -449,6 +474,7 @@ function cltPjWebMCPTools() {
             }),
             mei: toolObjectSchema(
               {
+                ano: inteiro,
                 cabe: booleano,
                 meses: inteiro,
                 limite_anual: dinheiro,
@@ -458,7 +484,7 @@ function cltPjWebMCPTools() {
                 liquido_anual: dinheiro,
                 aviso: texto,
               },
-              ['cabe', 'meses', 'limite_anual'],
+              ['ano', 'cabe', 'meses', 'limite_anual'],
             ),
             equilibrio: toolObjectSchema(
               {
@@ -495,6 +521,7 @@ function cltPjWebMCPTools() {
           previdencia: input.previdencia_pj_mensal,
           anexo: input.anexo,
           atividade: input.atividade_mei,
+          anoMEI: input.ano_mei,
           abertura: input.mes_abertura_mei,
         })
         if (s.erro) return { aviso: s.erro.mensagem }
@@ -532,6 +559,7 @@ function cltPjWebMCPTools() {
               custos_pessoais: asShown(pj.custosPessoais.total),
             },
             mei: {
+              ano: mei.ano,
               cabe: mei.cabe,
               meses: mei.meses,
               limite_anual: asShown(mei.limite),
@@ -589,14 +617,30 @@ if (typeof document !== 'undefined') {
       byId(id).hidden = !visible
     }
 
-    // Meses de abertura do MEI.
+    const anoMei = byId('pjAnoMei')
     const abertura = byId('pjAbertura')
-    MESES_DO_ANO.forEach((nome, i) => {
-      const option = document.createElement('option')
-      option.value = String(i + 1)
-      option.textContent = `Em ${nome} de ${MEI.ano}`
-      abertura.appendChild(option)
-    })
+    const atualizarOpcoesAbertura = (ano) => {
+      const atual = abertura.value
+      abertura.replaceChildren()
+      const antes = document.createElement('option')
+      antes.value = ''
+      antes.textContent = `Antes de ${ano}`
+      abertura.appendChild(antes)
+      MESES_DO_ANO.forEach((nome, i) => {
+        const option = document.createElement('option')
+        option.value = String(i + 1)
+        option.textContent = `Em ${nome} de ${ano}`
+        abertura.appendChild(option)
+      })
+      abertura.value = atual
+    }
+    if (anoMei) {
+      anoMei.value = String(anoMEIPadrao())
+      anoMei.addEventListener('change', () => {
+        atualizarOpcoesAbertura(lerAnoMEI(anoMei.value))
+      })
+    }
+    atualizarOpcoesAbertura(anoMei ? lerAnoMEI(anoMei.value) : MEI.ano)
 
     // A sugestão de pró-labore acompanha o faturamento.
     const faturamento = byId('pjFaturamento')
@@ -644,6 +688,7 @@ if (typeof document !== 'undefined') {
     }
 
     function display(s) {
+      mostrarCompetencia()
       const { clt, pj, mei: resultadoMEI, melhor, incluirFGTS } = s
       const destaque = mancheteCLTPJ(s)
       setText('cpTitle', destaque.titulo)
@@ -750,12 +795,14 @@ if (typeof document !== 'undefined') {
       byId('cpMeiTable').hidden = !cabe
       setText('cpMeiExcesso', cabe ? '' : textoExcessoMEI(resultadoMEI))
       if (cabe) {
+        setText('cpMeiCaption', `Como MEI (limite de ${resultadoMEI.ano})`)
         setText('cpMeiFaturamento', formatCurrency(resultadoMEI.faturamento))
         setText('cpMeiDas', signed(resultadoMEI.das))
-        setText(
-          'cpMeiDasNote',
-          `${resultadoMEI.meses} × ${formatCurrency(resultadoMEI.dasMensal)}`,
-        )
+        const notaDas =
+          resultadoMEI.ano > MEI.ano
+            ? `${resultadoMEI.meses} × ${formatCurrency(resultadoMEI.dasMensal)} (mínimo de ${MEI.ano})`
+            : `${resultadoMEI.meses} × ${formatCurrency(resultadoMEI.dasMensal)}`
+        setText('cpMeiDasNote', notaDas)
         setText('cpMeiCustos', signed(resultadoMEI.custosPessoais))
         showRow('cpRowMeiCustos', resultadoMEI.custosPessoais > 0)
         setText('cpMeiLiquido', formatCurrency(resultadoMEI.liquido))
@@ -796,7 +843,13 @@ if (typeof document !== 'undefined') {
     form.addEventListener('reset', () => {
       showError(null)
       hideResult()
-      setTimeout(syncSugestao)
+      setTimeout(() => {
+        if (anoMei) {
+          anoMei.value = String(anoMEIPadrao())
+          atualizarOpcoesAbertura(lerAnoMEI(anoMei.value))
+        }
+        syncSugestao()
+      })
     })
 
     form.addEventListener('submit', (event) => {
@@ -816,6 +869,7 @@ if (typeof document !== 'undefined') {
         previdencia: value('pjPrevidencia'),
         anexo: value('pjAnexo'),
         atividade: value('pjAtividade'),
+        anoMEI: anoMei ? anoMei.value : MEI.ano,
         abertura: value('pjAbertura'),
       })
 

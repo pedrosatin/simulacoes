@@ -77,13 +77,38 @@ function setFitText(element, text) {
  * como separador de milhar e a vírgula como separador decimal.
  * Números passam direto; qualquer coisa não convertível vira 0.
  */
-function parseLocaleNumber(value) {
-  if (typeof value === 'number') return isFinite(value) ? value : 0
-  if (!value) return 0
+const MAX_SAFE_CENTS = 999999999999999n
+const PRECISION_ERROR_MESSAGE = 'Valor alto demais para calcular com precisão'
 
-  // A ordem importa: descartamos ruído (símbolo, espaços) antes de mexer nos
-  // separadores, e só a primeira vírgula vira ponto decimal — o parseFloat
-  // para na segunda, descartando o resto de uma entrada malformada.
+function excedePrecisaoCentavos(value) {
+  if (typeof value === 'number') {
+    return (
+      !Number.isFinite(value) || Math.abs(value) > Number(MAX_SAFE_CENTS) / 100
+    )
+  }
+  if (!value) return false
+  const cleaned = String(value)
+    .replace(/[^\d,.-]/g, '')
+    .replace(/-/g, '')
+  if (!/\d/.test(cleaned)) return false
+  const [intRaw, fracRaw = ''] = cleaned.split(',')
+  const intDigits = intRaw.replace(/\D/g, '').replace(/^0+/, '') || '0'
+  const fracAll = fracRaw.replace(/\D/g, '')
+  const fracDigits = fracAll.slice(0, 2).padEnd(2, '0')
+  const cents = BigInt(intDigits + fracDigits)
+  if (cents > MAX_SAFE_CENTS) return true
+  if (cents === MAX_SAFE_CENTS && /[1-9]/.test(fracAll.slice(2))) return true
+  return false
+}
+
+function parseLocaleNumber(value) {
+  if (typeof value === 'number') {
+    if (!isFinite(value)) return 0
+    return excedePrecisaoCentavos(value) ? NaN : value
+  }
+  if (!value) return 0
+  if (excedePrecisaoCentavos(value)) return NaN
+
   const cleaned = String(value)
     .replace(/[^\d,.-]/g, '')
     .replace(/\./g, '')
@@ -93,23 +118,23 @@ function parseLocaleNumber(value) {
   return isNaN(parsed) ? 0 : parsed
 }
 
-/**
- * Máscara monetária em tempo real: os dígitos digitados são lidos como
- * centavos, então "12345" vira "R$ 123,45". Muta `input.value` e devolve
- * o valor numérico correspondente.
- *
- * Com `{ symbol: false }` o valor sai sem o "R$" ("123,45"), para o campo
- * `.input` que já mostra o prefixo fora do texto (assets/global.css).
- */
 function applyMoneyMask(input, { symbol = true } = {}) {
   const digits = input.value.replace(/\D/g, '')
 
   if (!digits) {
+    input.setCustomValidity?.('')
     input.value = ''
     return 0
   }
 
-  const value = parseInt(digits, 10) / 100
+  const normalized = digits.replace(/^0+/, '') || '0'
+  if (BigInt(normalized) > MAX_SAFE_CENTS) {
+    input.setCustomValidity?.(PRECISION_ERROR_MESSAGE)
+    return NaN
+  }
+
+  input.setCustomValidity?.('')
+  const value = Number(normalized) / 100
   input.value = symbol ? formatCurrency(value) : formatNumber(value, 2)
   return value
 }
@@ -285,7 +310,30 @@ function bindMoneyMask(ids, { allowNegative = false } = {}) {
   }
 }
 
+const VIGENCIA_FOLHA = '01/01/2026'
+
+function competenciaFolha(data = new Date(), vigencia = VIGENCIA_FOLHA) {
+  const [dia, mes, ano] = vigencia.split('/').map(Number)
+  const periodo = data.getFullYear()
+  const referencia = vigencia.startsWith('01/01/') ? String(ano) : vigencia
+  if (periodo === ano && data >= new Date(ano, mes - 1, dia))
+    return 'Tabelas de ' + referencia
+  const pedido = periodo === ano ? data.toLocaleDateString('pt-BR') : periodo
+  return `Estimativa com as tabelas de ${referencia}. Ainda não confirmamos os valores de ${pedido}.`
+}
+
+function mostrarCompetencia(data, vigencia) {
+  const aviso = document.getElementById('competencia')
+  if (aviso) aviso.textContent = competenciaFolha(data, vigencia)
+}
+
 const utilsExports = {
+  MAX_SAFE_CENTS,
+  PRECISION_ERROR_MESSAGE,
+  excedePrecisaoCentavos,
+  VIGENCIA_FOLHA,
+  competenciaFolha,
+  mostrarCompetencia,
   formatCurrency,
   formatNumber,
   formatPercent,

@@ -140,8 +140,10 @@
             <ul class="site-nav__list" aria-label="Dinheiro">
               <li><a href="../juros-compostos/" class="site-nav__link">Juros compostos</a></li>
               <li><a href="../a-vista-vs-parcelado/" class="site-nav__link" aria-current="page">À vista ou parcelado</a></li>
+              <li><a href="../comparar-parcelamentos/" class="site-nav__link">Comparar parcelamentos</a></li>
               <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
               <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../entrada-ideal/" class="site-nav__link">Entrada ideal</a></li>
               <li><a href="../amortizar-ou-investir/" class="site-nav__link">Amortizar ou investir</a></li>
               <li><a href="../cet-emprestimo/" class="site-nav__link">CET de empréstimo</a></li>
               <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
@@ -174,8 +176,10 @@
               <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
                 <li><a href="../juros-compostos/" class="site-menu__link">Juros compostos</a></li>
                 <li><a href="../a-vista-vs-parcelado/" class="site-menu__link" aria-current="page">À vista ou parcelado</a></li>
+                <li><a href="../comparar-parcelamentos/" class="site-menu__link">Comparar parcelamentos</a></li>
                 <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
                 <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../entrada-ideal/" class="site-menu__link">Entrada ideal</a></li>
                 <li><a href="../amortizar-ou-investir/" class="site-menu__link">Amortizar ou investir</a></li>
                 <li><a href="../cet-emprestimo/" class="site-menu__link">CET de empréstimo</a></li>
                 <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
@@ -415,61 +419,6 @@
                   </div>
                 </div>
               </details>
-              <details id="alternative" class="disclosure">
-                <summary>
-                  Comparar com outro parcelamento
-                  <span class="disclosure__summary"
-                    >mesmo preço, outras parcelas e cashback</span
-                  >
-                </summary>
-                <div class="disclosure__body">
-                  <div class="field-row">
-                    <div class="field">
-                      <label class="field__label" for="altInstallments"
-                        >Parcelas</label
-                      >
-                      <div class="input">
-                        <input
-                          type="number"
-                          inputmode="numeric"
-                          id="altInstallments"
-                          placeholder="12"
-                          min="1"
-                          max="60"
-                        />
-                        <span
-                          class="input__affix input__affix--end"
-                          aria-hidden="true"
-                          >vezes</span
-                        >
-                      </div>
-                    </div>
-                    <div class="field">
-                      <label class="field__label" for="altCashback"
-                        >Cashback</label
-                      >
-                      <div class="input">
-                        <input
-                          type="text"
-                          inputmode="decimal"
-                          id="altCashback"
-                          placeholder="1"
-                          autocomplete="off"
-                          aria-describedby="altCashback-help"
-                        />
-                        <span
-                          class="input__affix input__affix--end"
-                          aria-hidden="true"
-                          >%</span
-                        >
-                      </div>
-                      <span id="altCashback-help" class="field__hint"
-                        >Vazio: sem cashback.</span
-                      >
-                    </div>
-                  </div>
-                </div>
-              </details>
               <details id="anticipation" class="disclosure">
                 <summary>
                   Antecipar parcelas
@@ -547,6 +496,10 @@
                   </div>
                 </div>
               </details>
+              <p class="field__hint">
+                Mais de um parcelamento?
+                <a href="../comparar-parcelamentos/">Compare parcelamentos</a>.
+              </p>
             </fieldset>
 
             <div class="actions">
@@ -576,7 +529,7 @@
                 <p id="recommendationText" class="result__verdict"></p>
               </div>
 
-              <table id="resultsTable" class="ledger plans">
+              <table class="ledger">
                 <caption class="eyebrow">
                   Comparativo
                 </caption>
@@ -587,7 +540,6 @@
                     </th>
                     <th id="cashHead" scope="col">À vista</th>
                     <th id="installmentHead" scope="col">Parcelado</th>
-                    <th id="altHead" scope="col" hidden></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -598,13 +550,11 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="installmentValue"></td>
-                    <td id="altInstallmentValue" hidden></td>
                   </tr>
                   <tr>
                     <th scope="row">Total pago</th>
                     <td id="cashPayment"></td>
                     <td id="installmentTotal"></td>
-                    <td id="altInstallmentTotal" hidden></td>
                   </tr>
                   <tr>
                     <th scope="row">
@@ -613,7 +563,6 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="netReturn"></td>
-                    <td id="altNetReturn" hidden></td>
                   </tr>
                   <tr id="cashbackRow" hidden>
                     <th scope="row">
@@ -622,7 +571,6 @@
                     </th>
                     <td id="cashCashback"></td>
                     <td id="installmentCashback"></td>
-                    <td id="altCashbackValue" hidden></td>
                   </tr>
                   <tr id="cashbackGrowthRow" hidden>
                     <th scope="row">
@@ -631,7 +579,6 @@
                     </th>
                     <td id="cashCashbackGrowth"></td>
                     <td id="installmentCashbackGrowth"></td>
-                    <td id="altCashbackGrowth" hidden></td>
                   </tr>
                   <tr id="grossCostRow">
                     <th scope="row">
@@ -640,7 +587,6 @@
                     </th>
                     <td class="muted">—</td>
                     <td id="installmentGrossCost"></td>
-                    <td id="altGrossCost" hidden></td>
                   </tr>
                 </tbody>
                 <tfoot>
@@ -651,7 +597,6 @@
                     </th>
                     <td id="cashTotalCost"></td>
                     <td id="installmentTotalCost"></td>
-                    <td id="altTotalCost" hidden></td>
                   </tr>
                   <tr id="focusRow" hidden>
                     <th scope="row">
@@ -660,7 +605,6 @@
                     </th>
                     <td id="cashFocusCost"></td>
                     <td id="installmentFocusCost"></td>
-                    <td id="altFocusCost" hidden></td>
                   </tr>
                 </tfoot>
               </table>
@@ -810,21 +754,13 @@
               compra. Como entra hoje, ele abate o custo hoje da opção na mesma
               quantia: um cashback de R$ 30 torna a opção R$ 30 mais barata. A
               linha "Cashback aplicado" mostra quanto esse dinheiro vale no fim
-              do parcelamento mais longo, rendendo na mesma aplicação e já sem
-              o IR do rendimento.
+              do parcelamento, rendendo na mesma aplicação e já sem o IR do
+              rendimento.
             </p>
             <p>
               A conta trata o cashback como desconto, sem imposto sobre ele, e
               supõe o crédito na hora. Se o seu cartão demora a creditar, o
               ganho é um pouco menor.
-            </p>
-            <p>
-              Para comparar dois parcelamentos, como 24 vezes sem cashback e 12
-              vezes com cashback, informe o segundo em "Comparar com outro
-              parcelamento". Os dois valem o mesmo preço parcelado, e cada um é
-              medido pelo dinheiro que precisa estar aplicado hoje para pagar as
-              parcelas dele, descontado o cashback. Vence o menor custo hoje,
-              mesmo que os prazos sejam diferentes.
             </p>
             <h2>Antecipar parcelas</h2>
             <p>

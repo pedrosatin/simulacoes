@@ -122,8 +122,10 @@
             <ul class="site-nav__list" aria-label="Dinheiro">
               <li><a href="../juros-compostos/" class="site-nav__link" aria-current="page">Juros compostos</a></li>
               <li><a href="../a-vista-vs-parcelado/" class="site-nav__link">À vista ou parcelado</a></li>
+              <li><a href="../comparar-parcelamentos/" class="site-nav__link">Comparar parcelamentos</a></li>
               <li><a href="../renda-fixa/" class="site-nav__link">Renda fixa</a></li>
               <li><a href="../financiamento/" class="site-nav__link">Financiamento</a></li>
+              <li><a href="../entrada-ideal/" class="site-nav__link">Entrada ideal</a></li>
               <li><a href="../amortizar-ou-investir/" class="site-nav__link">Amortizar ou investir</a></li>
               <li><a href="../cet-emprestimo/" class="site-nav__link">CET de empréstimo</a></li>
               <li><a href="../correcao-inflacao/" class="site-nav__link">Correção pela inflação</a></li>
@@ -156,8 +158,10 @@
               <ul class="site-menu__list" aria-labelledby="site-menu-dinheiro">
                 <li><a href="../juros-compostos/" class="site-menu__link" aria-current="page">Juros compostos</a></li>
                 <li><a href="../a-vista-vs-parcelado/" class="site-menu__link">À vista ou parcelado</a></li>
+                <li><a href="../comparar-parcelamentos/" class="site-menu__link">Comparar parcelamentos</a></li>
                 <li><a href="../renda-fixa/" class="site-menu__link">Renda fixa</a></li>
                 <li><a href="../financiamento/" class="site-menu__link">Financiamento</a></li>
+                <li><a href="../entrada-ideal/" class="site-menu__link">Entrada ideal</a></li>
                 <li><a href="../amortizar-ou-investir/" class="site-menu__link">Amortizar ou investir</a></li>
                 <li><a href="../cet-emprestimo/" class="site-menu__link">CET de empréstimo</a></li>
                 <li><a href="../correcao-inflacao/" class="site-menu__link">Correção pela inflação</a></li>
@@ -292,11 +296,11 @@
               <fieldset class="fieldset">
                 <legend class="legend eyebrow">Taxa e prazo</legend>
 
-                <div class="field-row">
-                  <div class="field">
-                    <label class="field__label" for="jurosTaxa"
-                      >Taxa de juros</label
-                    >
+                <div class="field">
+                  <label class="field__label" for="jurosTaxa"
+                    >Taxa de juros</label
+                  >
+                  <div class="rate-row">
                     <div class="input">
                       <input
                         type="text"
@@ -311,21 +315,20 @@
                         >%</span
                       >
                     </div>
-                  </div>
-                  <div class="field">
-                    <label class="field__label" for="jurosTaxaPeriodo"
-                      >Período da taxa</label
+                    <select
+                      id="jurosTaxaPeriodo"
+                      class="select"
+                      aria-label="Período da taxa"
                     >
-                    <select id="jurosTaxaPeriodo" class="select">
                       <option value="anual">ao ano</option>
                       <option value="mensal">ao mês</option>
                     </select>
                   </div>
                 </div>
 
-                <div class="field-row">
-                  <div class="field">
-                    <label class="field__label" for="jurosTempo">Prazo</label>
+                <div class="field">
+                  <label class="field__label" for="jurosTempo">Prazo</label>
+                  <div class="rate-row">
                     <div class="input">
                       <input
                         type="text"
@@ -335,12 +338,11 @@
                         autocomplete="off"
                       />
                     </div>
-                  </div>
-                  <div class="field">
-                    <label class="field__label" for="jurosTempoPeriodo"
-                      >Unidade</label
+                    <select
+                      id="jurosTempoPeriodo"
+                      class="select"
+                      aria-label="Unidade do prazo"
                     >
-                    <select id="jurosTempoPeriodo" class="select">
                       <option value="anos">anos</option>
                       <option value="meses">meses</option>
                     </select>

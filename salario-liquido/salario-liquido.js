@@ -896,19 +896,53 @@ document.addEventListener('DOMContentLoaded', function () {
     const box = byId('salaryError')
     box.textContent = message
     box.hidden = !message
-    ;['grossSalary', 'dependents'].forEach((id) => {
+    ;[
+      'grossSalary',
+      'dependents',
+      'healthPlan',
+      'mealVoucher',
+      'transportVoucher',
+      'otherDeductions',
+    ].forEach((id) => {
+      const el = byId(id)
+      if (!el) return
       const invalid = id === fieldId
-      byId(id).classList.toggle('error', invalid)
-      if (invalid) byId(id).setAttribute('aria-invalid', 'true')
-      else byId(id).removeAttribute('aria-invalid')
+      el.classList.toggle('error', invalid)
+      if (invalid) el.setAttribute('aria-invalid', 'true')
+      else el.removeAttribute('aria-invalid')
     })
-    if (fieldId) byId(fieldId).focus()
+    if (fieldId) {
+      const field = byId(fieldId)
+      const details = field?.closest?.('details')
+      if (details) details.open = true
+      const anchor =
+        byId(fieldId + '-help') || field?.closest?.('.input') || field
+      anchor?.after(box)
+      field?.focus()
+    }
   }
 
   function hideResults() {
     resultsSection.style.display = 'none'
     if (emptyState) emptyState.hidden = false
   }
+
+  salaryForm.addEventListener('input', ({ target }) => {
+    if (target.id === 'salaryPhrase') return
+    hideResults()
+    showError('')
+  })
+
+  salaryForm.addEventListener(
+    'invalid',
+    ({ target }) => {
+      hideResults()
+      if (target.id && target.id !== 'salaryPhrase') {
+        showError(target.validationMessage, target.id)
+      }
+    },
+    true,
+  )
 
   function applyMode(nextMode) {
     mode = nextMode
@@ -943,6 +977,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Exibir resultados
   function displayResults(results) {
+    mostrarCompetencia()
     const summary = summarizeResult(results)
 
     // A manchete é a resposta do modo: o líquido, ou o bruto necessário.
@@ -1253,6 +1288,8 @@ document.addEventListener('DOMContentLoaded', function () {
   salaryForm.addEventListener('submit', function (e) {
     e.preventDefault()
 
+    hideResults()
+    showError('')
     // Coletar dados do formulário
     const formData = {
       grossSalary: parseLocaleNumber(byId('grossSalary').value),
@@ -1261,6 +1298,12 @@ document.addEventListener('DOMContentLoaded', function () {
       mealVoucher: parseLocaleNumber(byId('mealVoucher').value),
       transportVoucher: parseLocaleNumber(byId('transportVoucher').value),
       otherDeductions: parseLocaleNumber(byId('otherDeductions').value),
+    }
+
+    const overflowField = moneyInputs.find((id) => Number.isNaN(formData[id]))
+    if (overflowField) {
+      showError(PRECISION_ERROR_MESSAGE, overflowField)
+      return
     }
 
     if (mode === 'inverso') {
@@ -1282,12 +1325,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Validações básicas
     if (formData.grossSalary <= 0) {
-      alert('Por favor, insira um salário bruto válido.')
+      showError('Por favor, insira um salário bruto válido.', 'grossSalary')
       return
     }
 
     if (formData.dependents < 0) {
-      alert('O número de dependentes não pode ser negativo.')
+      showError('O número de dependentes não pode ser negativo.', 'dependents')
       return
     }
 

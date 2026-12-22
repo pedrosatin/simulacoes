@@ -26,6 +26,10 @@ function validarEntrada({
   tr = 0,
 }) {
   return primeiraFalha([
+    [Number.isNaN(valorBem), 'assetValue', PRECISION_ERROR_MESSAGE],
+    [Number.isNaN(entrada), 'downPayment', PRECISION_ERROR_MESSAGE],
+    [Number.isNaN(seguros), 'insurance', PRECISION_ERROR_MESSAGE],
+    [Number.isNaN(administracao), 'adminFee', PRECISION_ERROR_MESSAGE],
     [valorBem < 0, 'assetValue', 'O valor do bem não pode ser negativo.'],
     [entrada < 0, 'downPayment', 'A entrada não pode ser negativa.'],
     [prazo < 0, 'term', 'O prazo não pode ser negativo.'],

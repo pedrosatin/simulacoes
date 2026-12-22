@@ -328,6 +328,11 @@ class JurosCompostosCalculadora {
     const rate = this.monthlyRateFrom('jurosTaxa', 'jurosTaxaPeriodo')
     const months = this.monthsFrom('jurosTempo', 'jurosTempoPeriodo')
 
+    if (Number.isNaN(principal) || Number.isNaN(monthly)) {
+      alert(PRECISION_ERROR_MESSAGE)
+      return
+    }
+
     if (months <= 0) {
       alert('Informe um período válido.')
       return
@@ -394,6 +399,17 @@ class JurosCompostosCalculadora {
   calcularViverDeRenda() {
     const income = this.val('rendaDesejada')
     const rate = this.monthlyRateFrom('rendaTaxa', 'rendaTaxaPeriodo')
+    const principal = this.val('rendaAporteInicial')
+    const monthly = this.val('rendaAporteMensal')
+
+    if (
+      Number.isNaN(income) ||
+      Number.isNaN(principal) ||
+      Number.isNaN(monthly)
+    ) {
+      alert(PRECISION_ERROR_MESSAGE)
+      return
+    }
 
     if (income <= 0) {
       alert('Informe a renda mensal desejada.')
@@ -411,9 +427,6 @@ class JurosCompostosCalculadora {
     this.setText('rendaLedgerTaxa', `${Format.number(rate * 100, 3)}%`)
     this.setText('rendaLedgerTotal', Format.currency(capital))
 
-    // Tempo para atingir o patrimônio (opcional)
-    const principal = this.val('rendaAporteInicial')
-    const monthly = this.val('rendaAporteMensal')
     if (monthly > 0 || principal > 0) {
       const months = JurosMath.monthsToReachTarget(
         principal,
@@ -439,6 +452,11 @@ class JurosCompostosCalculadora {
     const principal = this.val('compararAporteInicial')
     const monthly = this.val('compararAporteMensal')
     const months = this.monthsFrom('compararTempo', 'compararTempoPeriodo')
+
+    if (Number.isNaN(principal) || Number.isNaN(monthly)) {
+      alert(PRECISION_ERROR_MESSAGE)
+      return
+    }
 
     if (months <= 0) {
       alert('Informe um período válido.')
@@ -498,6 +516,11 @@ class JurosCompostosCalculadora {
     const principal = this.val('aposAporteInicial')
     const monthly = this.val('aposAporteMensal')
     const rate = this.monthlyRateFrom('aposTaxa', 'aposTaxaPeriodo')
+
+    if (Number.isNaN(principal) || Number.isNaN(monthly)) {
+      alert(PRECISION_ERROR_MESSAGE)
+      return
+    }
     const rendaDesejada = this.val('aposRendaDesejada')
 
     const anos = idadeAposentar - idadeAtual

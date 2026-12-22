@@ -304,3 +304,58 @@ describe('diffInCalendarDays', () => {
     ).toBe(2)
   })
 })
+
+describe('competência da estimativa', () => {
+  afterEach(() => jest.useRealTimers())
+  test.each([
+    [2026, 11, 31, false],
+    [2027, 0, 1, true],
+    [2025, 11, 31, true],
+  ])('folha em %i-%i-%i', (ano, mes, dia, aviso) => {
+    jest.useFakeTimers().setSystemTime(new Date(ano, mes, dia))
+    expect(competenciaFolha().includes('Estimativa')).toBe(aviso)
+    expect(competenciaFolha(new Date(2026, 0, 1))).toBe('Tabelas de 2026')
+  })
+  test.each([
+    [10, true],
+    [11, false],
+  ])('seguro em janeiro, dia %i', (dia, aviso) => {
+    expect(
+      competenciaFolha(new Date(2026, 0, dia), '11/01/2026').includes(
+        'Estimativa',
+      ),
+    ).toBe(aviso)
+  })
+})
+
+describe('precisão em centavos', () => {
+  test('aceita o limite seguro em centavos e recusa o sucessor e fração excedente', () => {
+    expect(parseLocaleNumber('9.999.999.999.999,99')).toBe(9999999999999.99)
+    expect(parseLocaleNumber('10.000.000.000.000,00')).toBeNaN()
+    expect(parseLocaleNumber('9.999.999.999.999,999')).toBeNaN()
+    expect(parseLocaleNumber('9'.repeat(24))).toBeNaN()
+    expect(parseLocaleNumber('')).toBe(0)
+  })
+
+  test('applyMoneyMask preserva o texto no limite e não corta 24 noves', () => {
+    const valid = { value: '999999999999999', setCustomValidity: jest.fn() }
+    expect(applyMoneyMask(valid, { symbol: false })).toBe(9999999999999.99)
+    expect(valid.value).toBe('9.999.999.999.999,99')
+    expect(valid.setCustomValidity).toHaveBeenCalledWith('')
+
+    const next = { value: '1000000000000000', setCustomValidity: jest.fn() }
+    expect(applyMoneyMask(next, { symbol: false })).toBeNaN()
+    expect(next.value).toBe('1000000000000000')
+    expect(next.setCustomValidity).toHaveBeenCalledWith(
+      'Valor alto demais para calcular com precisão',
+    )
+
+    const raw = '9'.repeat(24)
+    const overflow = { value: raw, setCustomValidity: jest.fn() }
+    expect(applyMoneyMask(overflow, { symbol: false })).toBeNaN()
+    expect(overflow.value).toBe(raw)
+    expect(overflow.setCustomValidity).toHaveBeenCalledWith(
+      'Valor alto demais para calcular com precisão',
+    )
+  })
+})

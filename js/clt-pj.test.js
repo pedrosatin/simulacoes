@@ -489,6 +489,51 @@ describe('mei', () => {
     })
     expect(mei({ faturamento: 41000, mesAbertura: 7 }).cabe).toBe(false)
   })
+
+  it('aplica o limite do ano escolhido pela LC 238/2026 sem alterar MEI global', () => {
+    expect(mei({ faturamento: 90000, ano: 2026 })).toMatchObject({
+      ano: 2026,
+      limite: 81000,
+      cabe: false,
+      excedente: 9000,
+      excesso: 'ate20',
+    })
+    expect(mei({ faturamento: 90000, ano: 2027 })).toMatchObject({
+      ano: 2027,
+      limite: 110000,
+      cabe: true,
+      excedente: 0,
+      excesso: null,
+    })
+    expect(mei({ faturamento: 110000, ano: 2027 })).toMatchObject({
+      ano: 2027,
+      limite: 110000,
+      cabe: true,
+      excedente: 0,
+    })
+    expect(
+      mei({ faturamento: 9166.67, mesAbertura: 12, ano: 2027 }),
+    ).toMatchObject({
+      ano: 2027,
+      meses: 1,
+      limite: 9166.67,
+      cabe: true,
+      excedente: 0,
+    })
+    expect(
+      mei({ faturamento: 9166.68, mesAbertura: 12, ano: 2027 }),
+    ).toMatchObject({
+      ano: 2027,
+      meses: 1,
+      limite: 9166.67,
+      cabe: false,
+      excedente: 0.01,
+      excesso: 'ate20',
+    })
+    expect(MEI.ano).toBe(2026)
+    expect(MEI.limiteAnual).toBe(81000)
+    expect(MEI.limiteMensal).toBe(6750)
+  })
 })
 
 describe('faturamentoEquilibrio', () => {
