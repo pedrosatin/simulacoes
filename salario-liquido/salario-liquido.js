@@ -774,13 +774,19 @@ function validateAiDeduction(
   return undefined
 }
 
-function sumMatches(pool, target) {
+const MAX_UNBOUND_POOL = 12
+const MAX_ALLOCATION_STEPS = 256
+
+function sumMatches(pool, target, budget) {
   const matches = []
   for (let a = 0; a < pool.length; a++) {
+    if (--budget.remaining < 0) return []
     if (sameAmount(pool[a], target)) matches.push([a])
     for (let b = a + 1; b < pool.length; b++) {
+      if (--budget.remaining < 0) return []
       if (sameAmount(pool[a] + pool[b], target)) matches.push([a, b])
       for (let c = b + 1; c < pool.length; c++) {
+        if (--budget.remaining < 0) return []
         if (sameAmount(pool[a] + pool[b] + pool[c], target)) {
           matches.push([a, b, c])
         }
@@ -790,14 +796,21 @@ function sumMatches(pool, target) {
   return matches
 }
 
-function canAllocateUnbound(demands, pool, index = 0) {
+function canAllocateUnbound(
+  demands,
+  pool,
+  index = 0,
+  budget = { remaining: MAX_ALLOCATION_STEPS },
+) {
   if (index === demands.length) return true
+  if (pool.length > MAX_UNBOUND_POOL || budget.remaining <= 0) return false
   const totalNeed = demands.slice(index).reduce((sum, item) => sum + item, 0)
   const totalPool = pool.reduce((sum, item) => sum + item, 0)
   if (totalNeed > totalPool + 0.005 * (demands.length - index)) return false
-  for (const used of sumMatches(pool, demands[index])) {
+  for (const used of sumMatches(pool, demands[index], budget)) {
     const rest = pool.filter((_, pos) => !used.includes(pos))
-    if (canAllocateUnbound(demands, rest, index + 1)) return true
+    if (canAllocateUnbound(demands, rest, index + 1, budget)) return true
+    if (budget.remaining <= 0) return false
   }
   return false
 }

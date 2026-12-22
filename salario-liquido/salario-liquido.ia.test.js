@@ -334,6 +334,48 @@ describe('readingFromAi', () => {
         'ganho 6 mil, unimed 200, odonto 100, exame 50 e academia 50',
       ).deductions,
     ).toEqual({ healthPlan: 350, otherDeductions: 50 })
+
+    const manyUnboundPhrase =
+      'ganho 6 mil, a 10, b 10, c 10, d 10, e 10, f 10, g 10, h 10, i 10, j 10, k 10, l 10, m 10, n 10'
+    const overPoolLimit = readingFromAi(
+      {
+        modo: 'bruto',
+        valor: 6000,
+        planoDeSaude: 30,
+        valeRefeicaoDescontado: 30,
+        valeTransporte: 30,
+        outrosDescontos: 30,
+      },
+      manyUnboundPhrase,
+    )
+    expect(overPoolLimit.deductions).toEqual({})
+    expect(overPoolLimit.unused).toContainEqual({
+      valor: 30,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'healthPlan',
+    })
+
+    const overStepBudgetPhrase =
+      'ganho 6 mil, a 10, b 10, c 10, d 10, e 10, f 10, g 10, h 10, i 10, j 15'
+    const overStepBudget = readingFromAi(
+      {
+        modo: 'bruto',
+        valor: 6000,
+        planoDeSaude: 30,
+        valeRefeicaoDescontado: 30,
+        valeTransporte: 30,
+        outrosDescontos: 10,
+      },
+      overStepBudgetPhrase,
+    )
+    expect(overStepBudget.deductions).toEqual({})
+    expect(overStepBudget.unused).toContainEqual({
+      valor: 30,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'healthPlan',
+    })
   })
 
   it('rejects silent salary or mode divergence against unambiguous rules', () => {
@@ -851,9 +893,13 @@ describe('AI on the page', () => {
     })
 
     it('falls back conservatively when AI double-counts an unbound number across deductions', async () => {
+      const manyUnboundPhrase =
+        'ganho 6 mil, a 10, b 10, c 10, d 10, e 10, f 10, g 10, h 10, i 10, j 10, k 10, l 10, m 10, n 10'
       await ready({
         'ganho 6 mil, unimed 200, odonto 100 e academia 50':
           '{"modo":"bruto","valor":6000,"planoDeSaude":350,"outrosDescontos":50}',
+        [manyUnboundPhrase]:
+          '{"modo":"bruto","valor":6000,"planoDeSaude":30,"valeRefeicaoDescontado":30,"valeTransporte":30,"outrosDescontos":30}',
       })
 
       type('ganho 6 mil, unimed 200, odonto 100 e academia 50')
@@ -864,6 +910,15 @@ describe('AI on the page', () => {
       expect(byId('otherDeductions').value).toBe('')
       expect(text('phraseFeedback')).toBe(
         'A IA do navegador divergiu das regras; li pelas regras. Entendi: salário bruto de R$ 6.000,00 e plano de saúde de R$ 300,00. Não usei: 50.',
+      )
+
+      type(manyUnboundPhrase)
+      press()
+      await flush()
+      expect(byId('grossSalary').value).toBe('6.000,00')
+      expect(byId('healthPlan').value).toBe('')
+      expect(text('phraseFeedback')).toMatch(
+        /^A IA do navegador divergiu das regras; li pelas regras\. Entendi: salário bruto de R\$ 6\.000,00\./,
       )
     })
 
