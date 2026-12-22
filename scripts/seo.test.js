@@ -87,7 +87,14 @@ describe('SEO: URLs do sitemap', () => {
 })
 
 describe('SEO: conteúdo estático', () => {
-  const calculators = sitemapUrls.filter((url) => url !== BASE)
+  const calculators = fs
+    .readdirSync(ROOT, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        fs.existsSync(path.join(ROOT, entry.name, 'index.html')),
+    )
+    .map((entry) => BASE + entry.name + '/')
   const bodyOf = (url) =>
     new DOMParser().parseFromString(
       fs.readFileSync(fileOf(url), 'utf8'),
@@ -95,7 +102,7 @@ describe('SEO: conteúdo estático', () => {
     )
 
   it.each(calculators)(
-    'should link %s to 1 or 2 other calculators in the HTML',
+    'should link %s to 1 to 3 other calculators in the HTML',
     (url) => {
       const links = [
         ...bodyOf(url).querySelectorAll('#relatedTitle ~ p a[href]'),
@@ -103,6 +110,7 @@ describe('SEO: conteúdo estático', () => {
       expect(links.length).toBeGreaterThanOrEqual(1)
       expect(links.length).toBeLessThanOrEqual(3)
       for (const link of links) {
+        expect(calculators).toContain(link)
         expect(sitemapUrls).toContain(link)
         expect(link).not.toBe(url)
       }
@@ -110,13 +118,12 @@ describe('SEO: conteúdo estático', () => {
   )
 
   it.each(['salario-liquido', 'rescisao-trabalhista', 'juros-compostos'])(
-    'should ship 3 to 5 FAQ questions in the HTML of %s',
+    'should ship 5 FAQ questions in the HTML of %s',
     (dir) => {
       const questions = bodyOf(`${BASE}${dir}/`).querySelectorAll(
         '#faqTitle ~ h3',
       )
-      expect(questions.length).toBeGreaterThanOrEqual(3)
-      expect(questions.length).toBeLessThanOrEqual(5)
+      expect(questions).toHaveLength(5)
     },
   )
 })
