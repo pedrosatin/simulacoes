@@ -493,6 +493,28 @@
                     >
                   </div>
                   <div class="field">
+                    <label class="field__label" for="pjAnoMei"
+                      >Ano do limite do MEI</label
+                    >
+                    <select
+                      id="pjAnoMei"
+                      class="select"
+                      aria-describedby="pjAnoMei-help"
+                    >
+                      <option value="2026" selected>
+                        2026 (até R$ 81 mil)
+                      </option>
+                      <option value="2027">2027 (até R$ 110 mil)</option>
+                      <option value="2028">
+                        2028 em diante (até R$ 140 mil)
+                      </option>
+                    </select>
+                    <span id="pjAnoMei-help" class="field__hint"
+                      >A LC 238/2026 sobe o teto do MEI; INSS, IR e DAS ainda
+                      usam as tabelas de 2026.</span
+                    >
+                  </div>
+                  <div class="field">
                     <label class="field__label" for="pjAbertura"
                       >Abertura do MEI</label
                     >
@@ -726,7 +748,7 @@
               </table>
 
               <table id="cpMeiTable" class="ledger">
-                <caption class="eyebrow">
+                <caption id="cpMeiCaption" class="eyebrow">
                   Como MEI
                 </caption>
                 <tbody>
