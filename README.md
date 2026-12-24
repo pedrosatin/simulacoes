@@ -30,8 +30,9 @@ Live site: https://pedrosatin.github.io/simulacoes/
 - Vanilla HTML/CSS/JS (`type: commonjs`, no build step for the site itself)
 - Jest + jest-environment-jsdom for unit tests
 - oxlint for linting, oxfmt for formatting
+- Knip for orphan files and unused dependencies (`npm run lint:dead-code`); exports are left out because pages use shared functions as `<script>` globals, which Knip cannot see
 - Node.js 24 (see `.nvmrc`)
-- GitHub Actions for CI (tests, lint, format check, nav check) and deployment to GitHub Pages
+- GitHub Actions for CI (tests, lint, dead code, format check, nav check) and deployment to GitHub Pages
 
 Shared logic (currency formatting, parsing, masking, and DOM helpers) lives in `js/utils.js` and is imported by each calculator; component behavior that needs JavaScript (the stepper) lives in `js/ui.js`; financial math (regressive income tax and IOF, monthly rates, poupança yield, calendar terms, present value net of tax, implied rate, SAC and Price tables with optional extra prepayments, total effective cost) and the Banco Central series lookups (latest rate and monthly history) live in `js/financeiro.js`; the market expectations from the Banco Central's weekly Focus report, and the month-by-month Selic, CDI and IPCA path built from them, live in `js/focus.js` (Fixed income, installment and prepay-or-invest pages show that scenario next to today's rate; CDI is taken as Selic minus 0.10 point, Copom meetings are placed in their usual months, and if the report cannot be fetched only today's rate is shown); the debt payoff simulation lives in `js/dividas.js`; the prepay-or-invest comparison lives in `js/amortizar.js`; the optimal down-payment simulation lives in `js/entrada.js`; the multi-offer installment comparison lives in `js/parcelamentos.js`. The FGTS rules (deposit rates, birthday-withdrawal bands, balance projection) live in `js/fgts.js`. The unemployment insurance rules and the yearly benefit table live in `js/seguro-desemprego.js`. The annual income tax tables, the annual reduction and the deduction limits live in `js/irpf.js`. The personal-credit IOF and the loan total effective cost live in `js/cet.js`. The Simples Nacional annexes, the MEI limits, the PLR table and the CLT versus PJ comparison live in `js/clt-pj.js`. Design tokens (light and dark themes, type, spacing, motion) live in `assets/tokens.css`, and `assets/global.css` holds the shared components and reads only the semantic tokens. The header shared across the home and the calculators is generated from a single source by `scripts/build-nav.js`. Reading a Portuguese sentence into form values ("6 mil", "R$ 6.000,00", "seis mil e quinhentos", "2 filhos", "sem filhos") lives in `js/frase.js`: it is rule-based, with no language model and no network, and each page lists its own keywords. It also reports where each value came from in the sentence, leaves out yearly values, and keeps out a benefit the person receives (a field marked `pago`) when the clause has a "tenho" or "recebo" and no "pago" or "descontado".
 
@@ -79,6 +80,7 @@ npm test              # run the Jest test suite (America/Sao_Paulo unless TZ is 
 npm run test:tz       # full suite in America/Sao_Paulo, date-sensitive tests in UTC (CI)
 npm run lint           # lint with oxlint
 npm run lint:fix       # lint and auto-fix
+npm run lint:dead-code # find orphan files and unused dependencies
 npm run format          # format JS/CSS with oxfmt
 npm run format:check    # check formatting without writing
 npm run build:nav       # regenerate the shared nav from scripts/build-nav.js
