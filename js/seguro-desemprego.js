@@ -53,10 +53,6 @@ const PARCELAS_SEGURO_DESEMPREGO = [
   ],
 ]
 
-// Do 7º ao 120º dia contados do dia seguinte à dispensa (Resolução CODEFAT
-// 957/2022, art. 41).
-const PRAZO_SEGURO_DESEMPREGO = { inicio: 7, fim: 120 }
-
 const MOTIVOS_SEM_DIREITO = {
   'justa-causa':
     'A demissão por justa causa não dá direito ao seguro-desemprego.',
@@ -190,7 +186,6 @@ if (typeof module !== 'undefined' && module.exports) {
     TABELA_SEGURO_DESEMPREGO,
     CARENCIA_SEGURO_DESEMPREGO,
     PARCELAS_SEGURO_DESEMPREGO,
-    PRAZO_SEGURO_DESEMPREGO,
     carenciaDaSolicitacao,
     temDireito,
     numeroDeParcelas,

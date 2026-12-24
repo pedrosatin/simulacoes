@@ -77,6 +77,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Código morto
+        run: npm run lint:dead-code
+
       - name: Formatação
         run: npm run format:check
 

@@ -10,7 +10,8 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt '**/*.{js,mjs,cjs,css}'",
-    "format:check": "oxfmt --check '**/*.{js,mjs,cjs,css}'"
+    "format:check": "oxfmt --check '**/*.{js,mjs,cjs,css}'",
+    "lint:dead-code": "knip"
   },
   "repository": {
     "type": "git",
@@ -29,6 +30,7 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jsdom": "^26.1.0",
+    "knip": "^6.58.0",
     "oxfmt": "^0.70.0",
     "oxlint": "^1.85.0"
   },
