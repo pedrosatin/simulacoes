@@ -911,7 +911,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Em uma coluna o resultado fica abaixo do botão: rola até ele. Em duas
     // colunas ele já está à vista, ao lado do formulário.
-    scrollToResult(resultsSection)
+    if (fillingFromPhrase && !doubtBox.hidden) scrollToQuestion()
+    else scrollToResult(resultsSection)
   }
 
   // "Limpar" volta o formulário e o resultado ao estado inicial.
@@ -930,6 +931,11 @@ document.addEventListener('DOMContentLoaded', function () {
   const phraseInput = byId('salaryPhrase')
   const doubtBox = byId('phraseQuestion')
   const doubtChoices = byId('phraseChoices')
+  let fillingFromPhrase = false
+
+  function scrollToQuestion() {
+    scrollToResult(doubtBox, { block: 'nearest' })
+  }
 
   // Uma dúvida por vez, depois do cálculo: a resposta reescreve a frase e
   // preenche de novo.
@@ -969,20 +975,23 @@ document.addEventListener('DOMContentLoaded', function () {
       button.textContent = label
       button.addEventListener('click', () => {
         onChoose()
-        // Próxima dúvida, se houver; senão, de volta à frase.
         const next = doubtChoices.querySelector('button')
-        ;(next || phraseInput).focus()
+        // No campo da frase, o foco abriria o teclado do celular sobre o resultado.
+        ;(next || byId('applyPhrase')).focus({ preventScroll: true })
       })
       doubtChoices.append(button)
     })
   }
 
-  function fillFromReading(reading) {
+  function fillFromReading(reading, askNext) {
     setText('phraseFeedback', describeSalaryPhrase(reading))
-    showDoubt(
-      reading.main === undefined ? null : reading.doubts[0] || null,
-      phraseInput.value,
-    )
+    if (askNext) askNext()
+    else {
+      showDoubt(
+        reading.main === undefined ? null : reading.doubts[0] || null,
+        phraseInput.value,
+      )
+    }
     if (reading.main === undefined) return
 
     if (reading.mode !== mode) {
@@ -1002,7 +1011,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const disclosure = byId('healthPlan').closest('details')
     if (disclosure && anyDeduction) disclosure.open = true
 
-    salaryForm.requestSubmit()
+    fillingFromPhrase = true
+    try {
+      salaryForm.requestSubmit()
+    } finally {
+      fillingFromPhrase = false
+    }
   }
 
   // --- IA do navegador (js/frase-ia.js) ---
@@ -1164,13 +1178,21 @@ document.addEventListener('DOMContentLoaded', function () {
         label: yes(valor),
         onChoose: () => {
           const accepted = [...confirmed, current]
-          fillFromReading(withConfirmed(reading, accepted))
-          confirmAi(reading, rest, accepted)
+          fillFromReading(withConfirmed(reading, accepted), () =>
+            confirmAi(reading, rest, accepted),
+          )
         },
       },
-      { label: 'Não', onChoose: () => confirmAi(reading, rest, confirmed) },
+      {
+        label: 'Não',
+        onChoose: () => {
+          confirmAi(reading, rest, confirmed)
+          if (!aiQuestionOpen) scrollToResult(resultsSection)
+        },
+      },
     ])
     aiQuestionOpen = true
+    scrollToQuestion()
   }
 
   byId('applyPhrase')?.addEventListener('click', () => applyPhrase())

@@ -401,6 +401,56 @@ describe('AI on the page', () => {
       )
     })
 
+    describe('in one column', () => {
+      let scrolledTo
+      beforeEach(() => {
+        scrolledTo = []
+        window.matchMedia = (query) => ({
+          matches: query.includes('max-width'),
+        })
+        Element.prototype.scrollIntoView = function () {
+          scrolledTo.push(this.id)
+        }
+      })
+      afterEach(() => {
+        delete window.matchMedia
+        delete Element.prototype.scrollIntoView
+      })
+      const lastScroll = () => scrolledTo.splice(0).at(-1)
+
+      it('stays on the question of the rules until the answer', async () => {
+        await ready({})
+        await read('recebo 4 mil')
+        expect(scrolledTo).not.toContain('salaryResults')
+        expect(lastScroll()).toBe('phraseQuestion')
+        choose('Salário bruto')
+        expect(lastScroll()).toBe('salaryResults')
+      })
+
+      it('goes to the result when nothing is asked and on Calcular', async () => {
+        await ready({})
+        await read('ganho 6 mil')
+        expect(lastScroll()).toBe('salaryResults')
+        await read('recebo 4 mil')
+        byId('salaryForm').requestSubmit()
+        expect(lastScroll()).toBe('salaryResults')
+      })
+
+      it.each(['Sim, descontar', 'Não'])(
+        'shows each question of the AI, then the result (%s)',
+        async (answer) => {
+          await ready({ 400: DISCOUNT, 300: DISCOUNT })
+          await read('ganho 6 mil, clube 400 e academia 300')
+          expect(lastScroll()).toBe('phraseQuestion')
+          choose(answer)
+          expect(scrolledTo).not.toContain('salaryResults')
+          expect(lastScroll()).toBe('phraseQuestion')
+          choose(answer)
+          expect(lastScroll()).toBe('salaryResults')
+        },
+      )
+    })
+
     describe('when the person changes something', () => {
       const changes = [
         [
