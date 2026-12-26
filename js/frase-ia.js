@@ -132,7 +132,7 @@ function criarIaDaFrase(tarefa, ambiente = {}) {
     return { estado }
   }
 
-  function preparar({ aoProgresso, signal } = {}) {
+  function preparar({ aoProgresso } = {}) {
     if (estado === 'indisponivel' || !config.LanguageModel?.create) {
       return Promise.reject(
         erroDaIa('IndisponivelError', 'Nenhuma IA no navegador.'),
@@ -141,10 +141,10 @@ function criarIaDaFrase(tarefa, ambiente = {}) {
     if (base) return Promise.resolve(base)
     if (preparando) return preparando
     // Sem await antes do create para preservar a ativação do clique no Chrome.
+    // Sem signal: abortar o do create destrói a sessão mesmo depois de pronta.
     const [sistema, ...iniciais] = mensagensDaTarefa(tarefa)
     preparando = config.LanguageModel.create({
       initialPrompts: [sistema, ...iniciais],
-      signal,
       monitor(monitor) {
         monitor.addEventListener('downloadprogress', (evento) => {
           aoProgresso?.(evento.loaded)
@@ -166,7 +166,18 @@ function criarIaDaFrase(tarefa, ambiente = {}) {
 
   async function gerar(texto, { signal } = {}) {
     // Cada leitura usa um clone, para uma frase não contaminar a próxima.
-    const sessao = await base.clone({ signal })
+    const origem = base
+    let sessao
+    try {
+      sessao = await origem.clone({ signal })
+    } catch (erro) {
+      if (!signal?.aborted && base === origem) {
+        base = null
+        preparando = null
+        origem.destroy?.()
+      }
+      throw erro
+    }
     try {
       return await sessao.prompt(texto, {
         responseConstraint: tarefa.esquema,
@@ -179,7 +190,7 @@ function criarIaDaFrase(tarefa, ambiente = {}) {
 
   async function ler(texto, { signal, tempoMaximo } = {}) {
     const prazo = tempoMaximo ?? config.tempoMaximo
-    await comPrazo(preparar({ signal }), {
+    await comPrazo(preparar(), {
       tempoMaximo: prazo * 3,
       signal,
     })

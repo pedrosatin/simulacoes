@@ -670,6 +670,7 @@ const sameAmount = (a, b) => Math.abs(a - b) < 0.005
 function aiFieldPools(origens, naoUsados) {
   const byField = {}
   const unbound = []
+  const free = []
   origens.forEach(({ campo, valor }) => {
     if (!Number.isFinite(valor)) return
     if (campo === 'vale') {
@@ -682,12 +683,13 @@ function aiFieldPools(origens, naoUsados) {
   naoUsados.forEach(({ valor, percentual, motivo }) => {
     if (!percentual && !motivo && Number.isFinite(valor)) {
       unbound.push(valor)
+      free.push(valor)
     }
   })
-  return { byField, unbound }
+  return { byField, unbound, free }
 }
 
-function aiDependents(deps, rules, accept, outside, unused) {
+function aiDependents(deps, rules, pools, accept, outside, unused) {
   if (!isMoney(deps)) {
     if (rules.dependents !== undefined) {
       unused.push({
@@ -713,7 +715,20 @@ function aiDependents(deps, rules, accept, outside, unused) {
     return undefined
   }
   if (deps === 0) return rules.dependents !== undefined ? 0 : undefined
-  return accept(deps, 'dependents') ? deps : undefined
+  if (!accept(deps, 'dependents')) return undefined
+  if (
+    rules.dependents === undefined &&
+    !valorDaFrase(deps, pools.free, { somar: false })
+  ) {
+    unused.push({
+      valor: deps,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'dependents',
+    })
+    return undefined
+  }
+  return deps
 }
 
 function validateAiDeduction(
@@ -884,7 +899,7 @@ function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
   return { deductions, received }
 }
 
-function aiMainSalary(valor, mode, rules, accept, outside, unused) {
+function aiMainSalary(valor, mode, rules, pools, accept, outside, unused) {
   if (!accept(valor, 'main')) return undefined
   if (valor < 100 || valor > MAX_TARGET_NET) {
     outside(valor)
@@ -910,7 +925,16 @@ function aiMainSalary(valor, mode, rules, accept, outside, unused) {
     }
     return undefined
   }
-  if (rules.main === undefined) return valor
+  if (rules.main === undefined) {
+    if (valorDaFrase(valor, pools.free, { somar: false })) return valor
+    unused.push({
+      valor,
+      percentual: false,
+      motivo: 'divergente',
+      campo: 'main',
+    })
+    return undefined
+  }
   const mainDiverged = !sameAmount(valor, rules.main)
   const hasGrossDoubt = rules.doubts.some((item) => item.kind === 'gross')
   const modeDiverged = !hasGrossDoubt && mode !== rules.mode
@@ -951,10 +975,19 @@ function readingFromAi(json, text) {
     )
 
   const mode = json.modo === 'liquido' ? 'inverso' : 'direto'
-  const main = aiMainSalary(json.valor, mode, rules, accept, outside, unused)
+  const main = aiMainSalary(
+    json.valor,
+    mode,
+    rules,
+    pools,
+    accept,
+    outside,
+    unused,
+  )
   const dependents = aiDependents(
     json.dependentes,
     rules,
+    pools,
     accept,
     outside,
     unused,
@@ -1003,6 +1036,41 @@ function readingFromAi(json, text) {
   }
 }
 
+// A IA pode chamar "1200 de aluguel" de desconto; o que só ela leu espera confirmação.
+function splitAiExtras(reading, rules) {
+  const extras = []
+  const unused = [...reading.unused]
+  const hold = (valor, label) => {
+    extras.push(label)
+    unused.push({ valor, percentual: false })
+  }
+  let { main, dependents } = reading
+  if (main !== undefined && rules.main === undefined) {
+    const label =
+      reading.mode === 'inverso' ? 'líquido desejado' : 'salário bruto'
+    hold(main, `${formatCurrency(main)} de ${label}`)
+    main = undefined
+  }
+  if (dependents > 0 && rules.dependents === undefined) {
+    hold(dependents, pluralize(dependents, 'dependente', 'dependentes'))
+    dependents = undefined
+  }
+  const deductions = { ...reading.deductions }
+  PHRASE_DEDUCTIONS.forEach(([key, label]) => {
+    if (deductions[key] === undefined) return
+    const known = rules.deductions[key] ?? 0
+    const extra = deductions[key] - known
+    if (extra < 0.005) return
+    hold(extra, `${formatCurrency(extra)} de desconto em ${label}`)
+    if (known > 0) deductions[key] = known
+    else delete deductions[key]
+  })
+  return {
+    reading: { ...reading, main, dependents, deductions, unused },
+    extras,
+  }
+}
+
 // Textos da IA na página.
 const AI_TEXTS = {
   reading: 'Lendo com a IA do navegador…',
@@ -1013,6 +1081,10 @@ const AI_TEXTS = {
   },
   noMain: 'A IA do navegador não achou o salário; li pelas regras.',
   diverged: 'A IA do navegador divergiu das regras; li pelas regras.',
+  interrupted:
+    'Parei a leitura porque você mudou os dados. Toque em Preencher para ler a frase de novo.',
+  confirm: (extras) =>
+    `Só a IA do navegador entendeu ${joinList(extras)}. Está certo?`,
 }
 
 /** A frase com a resposta de uma dúvida aplicada. */
@@ -1178,6 +1250,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   salaryForm.addEventListener('input', ({ target }) => {
+    interruptAiReading()
     if (target.id === 'salaryPhrase') return
     hideResults()
     showError('')
@@ -1211,6 +1284,7 @@ document.addEventListener('DOMContentLoaded', function () {
   modeButtons.forEach((button) => {
     button.addEventListener('click', () => {
       if (button.dataset.mode === mode) return
+      interruptAiReading()
       const input = byId('grossSalary')
       mainValues[mode] = input.value
       applyMode(button.dataset.mode)
@@ -1310,27 +1384,43 @@ document.addEventListener('DOMContentLoaded', function () {
   // Uma dúvida por vez, depois do cálculo: a resposta reescreve a frase e
   // preenche de novo.
   function showDoubt(doubt, askedText) {
+    if (!doubt) {
+      showQuestion('', [])
+      return
+    }
+    const config = PHRASE_DOUBTS[doubt.kind]
+    showQuestion(
+      config.question(doubt.value),
+      config.choices.map((choice) => ({
+        label: choice.label,
+        onChoose: () => {
+          // As posições valem para o texto da pergunta. Se a frase mudou
+          // depois, lê de novo em vez de reescrever no lugar errado.
+          if (phraseInput.value === askedText) {
+            phraseInput.value = answerSalaryDoubt(askedText, doubt, choice)
+            // A frase reescrita já não é ambígua: as regras a leem na hora.
+            applyPhrase({ rulesOnly: true })
+          } else {
+            applyPhrase()
+          }
+        },
+      })),
+    )
+  }
+
+  function showQuestion(question, choices) {
     if (!doubtBox || !doubtChoices) return
     doubtChoices.replaceChildren()
-    doubtBox.hidden = !doubt
-    if (!doubt) return
-    const config = PHRASE_DOUBTS[doubt.kind]
-    setText('phraseQuestionText', config.question(doubt.value))
-    config.choices.forEach((choice) => {
+    doubtBox.hidden = choices.length === 0
+    if (choices.length === 0) return
+    setText('phraseQuestionText', question)
+    choices.forEach(({ label, onChoose }) => {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'btn btn--ghost'
-      button.textContent = choice.label
+      button.textContent = label
       button.addEventListener('click', () => {
-        // As posições valem para o texto da pergunta. Se a frase mudou
-        // depois, lê de novo em vez de reescrever no lugar errado.
-        if (phraseInput.value === askedText) {
-          phraseInput.value = answerSalaryDoubt(askedText, doubt, choice)
-          // A frase reescrita já não é ambígua: as regras a leem na hora.
-          applyPhrase({ rulesOnly: true })
-        } else {
-          applyPhrase()
-        }
+        onChoose()
         // Próxima dúvida, se houver; senão, de volta à frase.
         const next = doubtChoices.querySelector('button')
         ;(next || phraseInput).focus()
@@ -1479,6 +1569,34 @@ document.addEventListener('DOMContentLoaded', function () {
     aiReading = null
   }
 
+  function interruptAiReading() {
+    if (!aiReading) return
+    cancelAiReading()
+    setText('phraseFeedback', AI_TEXTS.interrupted)
+  }
+
+  function fillFromAi(reading, rules, text) {
+    const { reading: confirmed, extras } = splitAiExtras(reading, rules)
+    if (extras.length === 0) {
+      fillFromReading(reading, { source: 'ia' })
+      return
+    }
+    fillFromReading(confirmed, { source: 'ia' })
+    showQuestion(AI_TEXTS.confirm(extras), [
+      {
+        label: 'Sim, usar',
+        onChoose: () => {
+          if (phraseInput.value === text) {
+            fillFromReading(reading, { source: 'ia' })
+          } else {
+            applyPhrase()
+          }
+        },
+      },
+      { label: 'Não usar', onChoose: () => showDoubt(null) },
+    ])
+  }
+
   // Lê a frase pela IA, quando ativa, ou pelas regras. Na IA, qualquer erro
   // volta às regras com uma linha dizendo isso.
   function applyPhrase({ rulesOnly = false } = {}) {
@@ -1506,16 +1624,17 @@ document.addEventListener('DOMContentLoaded', function () {
           const diverged = reading.unused.some(
             (item) => item.motivo === 'divergente',
           )
-          if (diverged || reading.main === undefined) {
-            const rules = interpretSalaryPhrase(text)
-            if (rules.main !== undefined) {
-              fillFromReading(rules, {
-                note: diverged ? AI_TEXTS.diverged : AI_TEXTS.noMain,
-              })
-              return
-            }
+          const rules = interpretSalaryPhrase(text)
+          if (
+            diverged ||
+            (reading.main === undefined && rules.main !== undefined)
+          ) {
+            fillFromReading(rules, {
+              note: diverged ? AI_TEXTS.diverged : AI_TEXTS.noMain,
+            })
+            return
           }
-          fillFromReading(reading, { source: 'ia' })
+          fillFromAi(reading, rules, text)
         },
         (error) => {
           if (current !== readingCount) return
@@ -1542,6 +1661,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Event listener do formulário
   salaryForm.addEventListener('submit', function (e) {
     e.preventDefault()
+    interruptAiReading()
 
     hideResults()
     showError('')

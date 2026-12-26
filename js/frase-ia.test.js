@@ -190,6 +190,40 @@ describe('criarIaDaFrase: preparação e leitura', () => {
     expect(nano.create).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps the shared session when the first reading is cancelled while preparing', async () => {
+    const nano = nanoFalso('available')
+    let liberar
+    nano.create.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          liberar = () => resolve(nano.sessao)
+        }),
+    )
+    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano })
+    await ia.detectar()
+    const controle = new AbortController()
+    const primeira = ia.ler('ganho 5 mil', { signal: controle.signal })
+    controle.abort()
+    await expect(primeira).rejects.toMatchObject({ name: 'AbortError' })
+
+    const segunda = ia.ler('ganho 6 mil')
+    liberar()
+    await expect(segunda).resolves.toEqual({ valor: 6000 })
+    expect(nano.create).toHaveBeenCalledTimes(1)
+    expect(nano.create.mock.calls[0][0].signal).toBeUndefined()
+  })
+
+  it('creates another session after Chrome drops the shared one', async () => {
+    const nano = nanoFalso('available')
+    const ia = criarIaDaFrase(TAREFA, { LanguageModel: nano })
+    await ia.detectar()
+    await ia.ler('ganho 6 mil')
+    nano.sessao.clone.mockRejectedValueOnce(new Error('sessão encerrada'))
+    await expect(ia.ler('ganho 6 mil')).rejects.toThrow('sessão encerrada')
+    await expect(ia.ler('ganho 6 mil')).resolves.toEqual({ valor: 6000 })
+    expect(nano.create).toHaveBeenCalledTimes(2)
+  })
+
   it('times out and aborts the Nano generation', async () => {
     const nano = nanoFalso('available')
     let aborted = false

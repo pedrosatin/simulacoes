@@ -460,6 +460,31 @@ describe('readingFromAi', () => {
     ).toEqual({ mealVoucher: 150 })
   })
 
+  it.each([
+    [
+      'plan as salary',
+      { valor: 300, planoDeSaude: 300 },
+      'plano de 300',
+      'main',
+    ],
+    ['pension as salary', { valor: 400 }, 'pensão de 400', 'main'],
+    ['vague voucher as salary', { valor: 500 }, 'tenho 500 de vale', 'main'],
+    [
+      'plan as dependents',
+      { valor: 6000, dependentes: 10, planoDeSaude: 10 },
+      'ganho 6 mil, plano de 10',
+      'dependents',
+    ],
+  ])('rejects a number of another field: %s', (nome, json, frase, campo) => {
+    const reading = readingFromAi({ modo: 'bruto', ...json }, frase)
+    expect(reading[campo]).toBeUndefined()
+    expect(reading.unused).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ motivo: 'divergente', campo }),
+      ]),
+    )
+  })
+
   it('throws on a reply that is not an object', () => {
     expect(() => readingFromAi(null, 'ganho 6 mil')).toThrow(TypeError)
     expect(() => readingFromAi([1], 'ganho 6 mil')).toThrow(TypeError)
@@ -794,6 +819,143 @@ describe('AI on the page', () => {
       byId('salaryForm').reset()
       await flush()
       expect(text('phraseFeedback')).toBe('')
+    })
+
+    it('does not take the plan as the salary when the phrase has none', async () => {
+      await ready({
+        'plano de 300': '{"modo":"bruto","valor":300,"planoDeSaude":300}',
+      })
+      type('plano de 300')
+      press()
+      await flush()
+      expect(byId('grossSalary').value).toBe('')
+      expect(byId('salaryResults').style.display).toBe('none')
+      expect(text('phraseFeedback')).toMatch(
+        /^A IA do navegador divergiu das regras; li pelas regras\. Não achei o salário/,
+      )
+    })
+
+    describe('with a value only the AI understood', () => {
+      const RENT = 'ganho 6 mil, plano de 300, gasto 1200 de aluguel'
+      const answer =
+        '{"modo":"bruto","valor":6000,"planoDeSaude":300,"outrosDescontos":1200}'
+      const choice = (label) =>
+        [...byId('phraseChoices').querySelectorAll('button')].find(
+          (button) => button.textContent === label,
+        )
+
+      it('calculates without it and asks first', async () => {
+        await ready({ [RENT]: answer })
+        type(RENT)
+        press()
+        await flush()
+        expect(byId('grossSalary').value).toBe('6.000,00')
+        expect(byId('healthPlan').value).toBe('300,00')
+        expect(byId('otherDeductions').value).toBe('')
+        expect(text('phraseFeedback')).toBe(
+          'Entendi (IA do navegador): salário bruto de R$ 6.000,00 e plano de saúde de R$ 300,00. Não usei: 1.200.',
+        )
+        expect(text('phraseQuestionText')).toBe(
+          'Só a IA do navegador entendeu R$ 1.200,00 de desconto em outros descontos. Está certo?',
+        )
+
+        choice('Não usar').click()
+        expect(byId('phraseQuestion').hidden).toBe(true)
+        expect(byId('otherDeductions').value).toBe('')
+      })
+
+      it('uses it after the confirmation', async () => {
+        await ready({ [RENT]: answer })
+        type(RENT)
+        press()
+        await flush()
+        choice('Sim, usar').click()
+        expect(byId('phraseQuestion').hidden).toBe(true)
+        expect(byId('otherDeductions').value).toBe('1.200,00')
+        expect(byId('healthPlan').value).toBe('300,00')
+        expect(text('phraseFeedback')).not.toMatch(/Não usei/)
+      })
+
+      it('reads again when the phrase changed before the answer', async () => {
+        await ready({
+          [RENT]: answer,
+          'ganho 3000': '{"modo":"bruto","valor":3000}',
+        })
+        type(RENT)
+        press()
+        await flush()
+        type('ganho 3000')
+        choice('Sim, usar').click()
+        await flush()
+        expect(byId('grossSalary').value).toBe('3.000,00')
+        expect(byId('otherDeductions').value).toBe('')
+      })
+
+      it('splits a total the rules read only in part', async () => {
+        const phrase = 'ganho 6 mil, consignado 400 e academia 300'
+        await ready({
+          [phrase]: '{"modo":"bruto","valor":6000,"outrosDescontos":700}',
+        })
+        type(phrase)
+        press()
+        await flush()
+        expect(byId('otherDeductions').value).toBe('400,00')
+        choice('Sim, usar').click()
+        expect(byId('otherDeductions').value).toBe('700,00')
+      })
+    })
+
+    describe('when the person changes something during the reading', () => {
+      const INTERRUPTED =
+        'Parei a leitura porque você mudou os dados. Toque em Preencher para ler a frase de novo.'
+      let answerNow
+      const readSlowly = async () => {
+        await ready({})
+        nano.prompt.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              answerNow = () => resolve('{"modo":"bruto","valor":6000}')
+            }),
+        )
+        type('ganho 6 mil')
+        press()
+        await flush()
+      }
+      const input = (id, value) => {
+        byId(id).value = value
+        byId(id).dispatchEvent(new Event('input', { bubbles: true }))
+      }
+
+      it('keeps the typed field', async () => {
+        await readSlowly()
+        input('grossSalary', '9.000,00')
+        answerNow()
+        await flush()
+        expect(byId('grossSalary').value).toBe('9.000,00')
+        expect(text('phraseFeedback')).toBe(INTERRUPTED)
+      })
+
+      it('does not fill from the old phrase', async () => {
+        await readSlowly()
+        input('salaryPhrase', 'ganho 8 mil')
+        answerNow()
+        await flush()
+        expect(byId('grossSalary').value).toBe('')
+        expect(text('phraseFeedback')).toBe(INTERRUPTED)
+      })
+
+      it('keeps the chosen mode', async () => {
+        await readSlowly()
+        document.querySelector('[data-mode="inverso"]').click()
+        answerNow()
+        await flush()
+        expect(
+          document
+            .querySelector('[data-mode="inverso"]')
+            .getAttribute('aria-pressed'),
+        ).toBe('true')
+        expect(byId('grossSalary').value).toBe('')
+      })
     })
 
     it('does not flash progress on focus once loaded and cancels reading on "só regras"', async () => {
