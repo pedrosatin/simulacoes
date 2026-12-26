@@ -891,6 +891,33 @@ describe('AI on the page', () => {
         expect(byId('otherDeductions').value).toBe('')
       })
 
+      it.each([
+        [
+          'a field',
+          () => {
+            byId('grossSalary').value = '9.000,00'
+            byId('grossSalary').dispatchEvent(
+              new Event('input', { bubbles: true }),
+            )
+          },
+          '9.000,00',
+        ],
+        [
+          'the mode',
+          () => document.querySelector('[data-mode="inverso"]').click(),
+          '',
+        ],
+      ])('drops the question when %s changes', async (nome, change, main) => {
+        await ready({ [RENT]: answer })
+        type(RENT)
+        press()
+        await flush()
+        change()
+        expect(byId('phraseQuestion').hidden).toBe(true)
+        expect(choice('Sim, usar')).toBeUndefined()
+        expect(byId('grossSalary').value).toBe(main)
+      })
+
       it('splits a total the rules read only in part', async () => {
         const phrase = 'ganho 6 mil, consignado 400 e academia 300'
         await ready({

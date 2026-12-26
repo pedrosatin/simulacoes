@@ -1252,6 +1252,7 @@ document.addEventListener('DOMContentLoaded', function () {
   salaryForm.addEventListener('input', ({ target }) => {
     interruptAiReading()
     if (target.id === 'salaryPhrase') return
+    dismissAiQuestion()
     hideResults()
     showError('')
   })
@@ -1285,6 +1286,7 @@ document.addEventListener('DOMContentLoaded', function () {
     button.addEventListener('click', () => {
       if (button.dataset.mode === mode) return
       interruptAiReading()
+      dismissAiQuestion()
       const input = byId('grossSalary')
       mainValues[mode] = input.value
       applyMode(button.dataset.mode)
@@ -1410,6 +1412,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function showQuestion(question, choices) {
     if (!doubtBox || !doubtChoices) return
+    aiQuestionOpen = false
     doubtChoices.replaceChildren()
     doubtBox.hidden = choices.length === 0
     if (choices.length === 0) return
@@ -1476,6 +1479,7 @@ document.addEventListener('DOMContentLoaded', function () {
   let aiPercent = 0
   let aiError = ''
   let aiReading = null
+  let aiQuestionOpen = false
   let readingCount = 0
 
   const aiActive = () => ai?.estado === 'pronto' && !ai.soRegras
@@ -1595,6 +1599,12 @@ document.addEventListener('DOMContentLoaded', function () {
       },
       { label: 'Não usar', onChoose: () => showDoubt(null) },
     ])
+    aiQuestionOpen = true
+  }
+
+  // "Sim, usar" regrava o formulário inteiro e apagaria o que a pessoa corrigiu.
+  function dismissAiQuestion() {
+    if (aiQuestionOpen) showDoubt(null)
   }
 
   // Lê a frase pela IA, quando ativa, ou pelas regras. Na IA, qualquer erro
