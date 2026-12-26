@@ -48,7 +48,7 @@ const OPTIONAL_ROWS = [
 const MODE_TEXTS = {
   direto: {
     label: 'Salário bruto mensal',
-    hint: 'Valor da carteira, antes de qualquer desconto.',
+    hint: '',
     title: 'Salário líquido',
     empty:
       'Preencha o salário bruto e calcule para ver o líquido, a proporção de cada desconto e o detalhamento.',
@@ -826,6 +826,14 @@ document.addEventListener('DOMContentLoaded', function () {
     })
     setText('grossSalaryLabel', texts.label)
     setText('grossSalary-help', texts.hint)
+    const help = byId('grossSalary-help')
+    const salaryInput = byId('grossSalary')
+    if (help) help.hidden = !texts.hint
+    if (salaryInput) {
+      if (texts.hint)
+        salaryInput.setAttribute('aria-describedby', 'grossSalary-help')
+      else salaryInput.removeAttribute('aria-describedby')
+    }
     setText('salaryResultTitle', texts.title)
     setText('salaryEmpty', texts.empty)
     byId('inverseContext').hidden = mode !== 'inverso'
