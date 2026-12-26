@@ -512,7 +512,7 @@ describe('phrase on the page', () => {
     )
     expect(byId('transportVoucher').value).toBe('2.100,00')
     expect(byId('phraseQuestion').hidden).toBe(true)
-    expect(document.activeElement).toBe(byId('salaryPhrase'))
+    expect(document.activeElement).toBe(byId('applyPhrase'))
   })
 
   it('asks one doubt at a time, in the order of the phrase', () => {
