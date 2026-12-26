@@ -338,7 +338,15 @@ function linhasDoMEI() {
       `Limite em ${ano}`,
       `${formatCurrency(limiteAnual)} por ano (LC 238/2026)`,
     ]),
-    ['INSS (5% do salário mínimo)', `${formatCurrency(inss)} por mês`],
+    ['INSS em 2026 (5% do mínimo)', `${formatCurrency(inss)} por mês`],
+    [
+      'INSS em 2027 (5% do mínimo)',
+      `${formatCurrency(salarioMinimo(2027) * MEI.inssPercentual)} por mês`,
+    ],
+    [
+      'CBS e IBS em 2027 e 2028',
+      `${formatCurrency(MEI.cbs2027 + MEI.ibs2027)} por mês`,
+    ],
     ['ICMS (comércio e indústria)', `${formatCurrency(MEI.icms)} por mês`],
     ['ISS (serviços)', `${formatCurrency(MEI.iss)} por mês`],
   ]
@@ -427,7 +435,8 @@ function cltPjWebMCPTools() {
             ...inteiro,
             enum: ANOS_MEI,
             default: MEI.ano,
-            description: 'Ano do limite do MEI (LC 238/2026).',
+            description:
+              'Ano do limite e do DAS do MEI. Para 2028, o DAS é estimado com valores de 2027.',
           },
           mes_abertura_mei: {
             ...inteiro,
@@ -478,6 +487,7 @@ function cltPjWebMCPTools() {
                 cabe: booleano,
                 meses: inteiro,
                 limite_anual: dinheiro,
+                ano_das: inteiro,
                 das_mensal: dinheiro,
                 das: dinheiro,
                 custos_pessoais: dinheiro,
@@ -565,6 +575,7 @@ function cltPjWebMCPTools() {
               limite_anual: asShown(mei.limite),
               ...(mei.cabe
                 ? {
+                    ano_das: mei.anoDas,
                     das_mensal: asShown(mei.dasMensal),
                     das: asShown(mei.das),
                     custos_pessoais: asShown(mei.custosPessoais),
@@ -799,8 +810,8 @@ if (typeof document !== 'undefined') {
         setText('cpMeiFaturamento', formatCurrency(resultadoMEI.faturamento))
         setText('cpMeiDas', signed(resultadoMEI.das))
         const notaDas =
-          resultadoMEI.ano > MEI.ano
-            ? `${resultadoMEI.meses} × ${formatCurrency(resultadoMEI.dasMensal)} (mínimo de ${MEI.ano})`
+          resultadoMEI.ano > resultadoMEI.anoDas
+            ? `${resultadoMEI.meses} × ${formatCurrency(resultadoMEI.dasMensal)} (estimativa com DAS de ${resultadoMEI.anoDas})`
             : `${resultadoMEI.meses} × ${formatCurrency(resultadoMEI.dasMensal)}`
         setText('cpMeiDasNote', notaDas)
         setText('cpMeiCustos', signed(resultadoMEI.custosPessoais))

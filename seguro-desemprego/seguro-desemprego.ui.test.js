@@ -151,7 +151,11 @@ describe('Seguro-desemprego UI', () => {
     expect(text('sdChecklist')).toContain('7º ao 120º dia')
   })
 
-  it('aceita só a média e avisa o piso', () => {
+  it.each([
+    [2026, '1.621,00', '4.863,00'],
+    [2027, '1.743,00', '5.229,00'],
+  ])('aceita só a média e avisa o piso de %i', (ano, piso, total) => {
+    jest.useFakeTimers().setSystemTime(new Date(ano, 0, 1))
     choose('sdSolicitacao', '2')
     type('sdMeses12', '9')
     type('sdMeses36', '9')
@@ -160,9 +164,10 @@ describe('Seguro-desemprego UI', () => {
     type('sdMedia', '180000')
     submit()
     expect(text('sdTitle')).toBe('3 parcelas de')
-    expect(text('sdFigure')).toBe('R$ 1.621,00')
+    jest.useRealTimers()
+    expect(text('sdFigure')).toBe('R$ ' + piso)
     expect(text('sdFaixaNote')).toContain('vale o salário mínimo')
-    expect(text('sdTotal')).toBe('R$ 4.863,00')
+    expect(text('sdTotal')).toBe('R$ ' + total)
   })
 
   it.each([

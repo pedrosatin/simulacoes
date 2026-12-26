@@ -206,7 +206,8 @@ describe('CLT ou PJ UI', () => {
     expect(text('cpDasNote')).toMatch(/Anexo III/)
   })
 
-  it('mostra o MEI quando o faturamento cabe', () => {
+  it('mostra o MEI quando o faturamento cabe em 2026', () => {
+    byId('pjAnoMei').value = '2026'
     fill({ cltSalario: '300000', pjFaturamento: '6000000' })
     submit()
     expect(byId('cpMeiTable').hidden).toBe(false)
@@ -243,7 +244,7 @@ describe('CLT ou PJ UI', () => {
     submit()
     expect(byId('cpMeiTable').hidden).toBe(false)
     expect(text('cpMeiCaption')).toBe('Como MEI (limite de 2027)')
-    expect(text('cpMeiDasNote')).toMatch(/mínimo de 2026/)
+    expect(text('cpMeiDasNote')).toBe('12 × R$ 93,15')
     expect(text('cpMeiExcesso')).toBe('')
 
     byId('pjAbertura').value = '12'

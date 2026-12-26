@@ -268,14 +268,32 @@ describe('calculateIRRF (Lei 15.270/2025)', () => {
 })
 
 describe('calculateIRRFBase', () => {
+  it.each([5200, 10000])(
+    'plano reduz apenas o líquido para bruto de %i',
+    (grossSalary) => {
+      const dados = {
+        grossSalary,
+        dependents: 0,
+        mealVoucher: 0,
+        transportVoucher: 0,
+        otherDeductions: 0,
+      }
+      const sem = calculateNetSalary({ ...dados, healthPlan: 0 })
+      const com = calculateNetSalary({ ...dados, healthPlan: 600 })
+      expect(sem.irrf.value).toBeGreaterThan(0)
+      expect(com.irrf).toEqual(sem.irrf)
+      expect(com.netSalary).toBeCloseTo(sem.netSalary - 600, 2)
+    },
+  )
+
   it('should subtract the legal deductions when they beat the simplified discount', () => {
-    // 501.51 + 2 * 189.59 + 300 = 1180.69 > 607.20
-    expect(calculateIRRFBase(5000, 501.51, 2, 300)).toBeCloseTo(3819.31, 2)
+    // 501.51 + 2 * 189.59 = 880.69 > 607.20
+    expect(calculateIRRFBase(5000, 501.51, 2)).toBeCloseTo(4119.31, 2)
   })
 
   it('should subtract the simplified discount when it is more advantageous', () => {
     // Deducoes legais 248.60 < 607.20
-    expect(calculateIRRFBase(3000, 248.5986, 0, 0)).toBeCloseTo(2392.8, 2)
+    expect(calculateIRRFBase(3000, 248.5986, 0)).toBeCloseTo(2392.8, 2)
   })
 })
 
@@ -454,7 +472,7 @@ describe('calculateNetSalary com base entre duas faixas do IRRF', () => {
       otherDeductions: 0,
     })
 
-    expect(calculateIRRFBase(5413.71, result.inss.value, 1, 0)).toBe(4664.69)
+    expect(calculateIRRFBase(5413.71, result.inss.value, 1)).toBe(4664.69)
     expect(result.irrf.rate).toBe(0.275)
     expect(result.irrf.value).toBeCloseTo(116.24817, 4)
   })

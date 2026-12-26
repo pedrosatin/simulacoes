@@ -25,8 +25,6 @@ const CONSTANTS = {
   AVISO_PREVIO_MAXIMO: 90, // Lei 12.506/2011, art. 1º, parágrafo único
   MULTA_FGTS_DEMISSAO: 0.4, // 40%
   MULTA_FGTS_ACORDO: 0.2, // 20%
-  // Atualizar anualmente conforme decreto do salário mínimo nacional
-  SALARIO_MINIMO_VIGENTE: 1621, // Salário mínimo 2026
 }
 
 // Inicialização da aplicação
@@ -184,8 +182,8 @@ function validateDates() {
   return !warning
 }
 
-function rescisionSalaryWarning(salario) {
-  const minimo = CONSTANTS.SALARIO_MINIMO_VIGENTE
+function rescisionSalaryWarning(salario, dataRescisao) {
+  const minimo = salarioMinimo(dataRescisao.getFullYear())
   return salario < minimo
     ? `O salário informado (${formatMoney(salario)}) está abaixo do salário mínimo (${formatMoney(minimo)}).`
     : ''
@@ -232,7 +230,7 @@ function calculateRescision() {
     // Coleta dados do formulário
     const dados = collectFormData()
 
-    const warning = rescisionSalaryWarning(dados.salario)
+    const warning = rescisionSalaryWarning(dados.salario, dados.dataRescisao)
     if (warning && !confirm(`${warning} Deseja continuar?`)) return
 
     // Calcula período trabalhado
@@ -895,7 +893,7 @@ function rescisionWebMCPTools() {
       name: 'calcular_rescisao_trabalhista',
       title: 'Calcular rescisão trabalhista',
       description:
-        'Calcula em reais as verbas brutas da rescisão, incluindo aviso prévio, férias, 13º e multa do FGTS. Usa o salário mínimo de 2026 para o aviso sobre remuneração.',
+        'Calcula em reais as verbas brutas da rescisão, incluindo aviso prévio, férias, 13º e multa do FGTS. Usa o salário mínimo de 2026 ou 2027 conforme a data de saída para o aviso sobre remuneração.',
       annotations: { readOnlyHint: true },
       inputSchema: {
         type: 'object',
@@ -1002,7 +1000,7 @@ function rescisionWebMCPTools() {
         }
 
         return {
-          aviso: rescisionSalaryWarning(dados.salario),
+          aviso: rescisionSalaryWarning(dados.salario, dados.dataRescisao),
           resultado: {
             saldo_salario: asShown(verbas.saldoSalario),
             aviso_previo: asShown(verbas.avisoPrevio),

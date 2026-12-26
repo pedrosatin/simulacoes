@@ -128,9 +128,11 @@ function getIRRFRate(taxableBase, grossIncome) {
 // Calcular base de cálculo do IRRF. Na retenção mensal aplica-se o desconto
 // simplificado quando ele for mais vantajoso que as deduções legais.
 // Rendimento e INSS entram em centavos, como saem no holerite.
-function calculateIRRFBase(grossSalary, inssValue, dependents, healthPlan) {
+// Lei 9.250/1995, arts. 4º e 8º: despesas médicas só no ajuste anual.
+// https://www.planalto.gov.br/ccivil_03/leis/l9250compilado.htm
+function calculateIRRFBase(grossSalary, inssValue, dependents) {
   const legalDeductions =
-    roundToCents(inssValue) + dependents * dependentDeduction + healthPlan
+    roundToCents(inssValue) + dependents * dependentDeduction
   return roundToCents(
     roundToCents(grossSalary) - Math.max(legalDeductions, simplifiedDiscount),
   )
@@ -156,7 +158,7 @@ function calculateWithholding(grossIncome, dependents = 0, options = {}) {
   const inssValue = roundToCents(inss.value)
   const irrfBase = Math.max(
     0,
-    calculateIRRFBase(irrfIncome, inssValue, dependents, 0),
+    calculateIRRFBase(irrfIncome, inssValue, dependents),
   )
   const irrfValue = roundToCents(calculateIRRF(irrfBase, irrfIncome))
   const irrfBeforeReduction = calculateProgressiveIRRF(irrfBase)
@@ -213,12 +215,7 @@ function calculateNetSalary(data) {
   const inssRate = inssResult.rate
 
   // Base de cálculo do IRRF (maior entre deduções legais e desconto simplificado)
-  const irrfBase = calculateIRRFBase(
-    grossSalary,
-    inssValue,
-    dependents,
-    healthPlan,
-  )
+  const irrfBase = calculateIRRFBase(grossSalary, inssValue, dependents)
 
   // Calcular IRRF (o redutor da Lei 15.270/2025 olha para o rendimento bruto)
   const irrfValue = calculateIRRF(Math.max(0, irrfBase), grossSalary)
@@ -407,7 +404,7 @@ function defaultTaxTableNotes() {
   const lastInss = inssTable[inssTable.length - 1]
   return {
     inss: `Cada parte do salário paga a alíquota da sua faixa. Acima de ${formatCurrency(lastInss.max)}, a contribuição fica no teto.`,
-    irrf: `Base de cálculo: salário bruto menos o maior valor entre as deduções legais (INSS, ${formatCurrency(dependentDeduction)} por dependente e plano de saúde) e o desconto simplificado de ${formatCurrency(simplifiedDiscount)}.`,
+    irrf: `Base de cálculo: salário bruto menos o maior valor entre as deduções legais (INSS e ${formatCurrency(dependentDeduction)} por dependente) e o desconto simplificado de ${formatCurrency(simplifiedDiscount)}.`,
     reduction:
       'O redutor olha para o salário bruto e é abatido do imposto apurado na tabela progressiva.',
     // Rendimento que o redutor olha, na fórmula da tabela.

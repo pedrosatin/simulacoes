@@ -310,6 +310,12 @@ function bindMoneyMask(ids, { allowNegative = false } = {}) {
   }
 }
 
+// Decreto 13.219, de 23/12/2026, art. 1º. Independente das faixas do INSS.
+// https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d13219.htm
+function salarioMinimo(ano) {
+  return ano >= 2027 ? 1743 : 1621
+}
+
 const VIGENCIA_FOLHA = '01/01/2026'
 
 function competenciaFolha(data = new Date(), vigencia = VIGENCIA_FOLHA) {
@@ -331,6 +337,7 @@ const utilsExports = {
   MAX_SAFE_CENTS,
   PRECISION_ERROR_MESSAGE,
   excedePrecisaoCentavos,
+  salarioMinimo,
   VIGENCIA_FOLHA,
   competenciaFolha,
   mostrarCompetencia,
