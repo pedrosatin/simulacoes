@@ -546,105 +546,39 @@ function interpretSalaryPhrase(text) {
   }
 }
 
-// --- Frase lida pela IA do navegador (js/frase-ia.js) ---
-// Quando há um modelo no aparelho, ele lê a frase e devolve este JSON. A
-// página valida cada campo antes de usar: o modelo pode errar ou inventar.
-const AI_MONEY_FIELDS = [
-  ['planoDeSaude', 'healthPlan'],
-  ['valeRefeicaoDescontado', 'mealVoucher'],
-  ['valeTransporte', 'transportVoucher'],
-  ['outrosDescontos', 'otherDeductions'],
-]
-
-// Só modo é obrigatório: o modelo escreve apenas os campos que a frase cita,
-// o que encurta a resposta (cada token custa no aparelho).
+// O Gemini Nano lê "recebo 4 mil" ora como bruto, ora como líquido: só classifica o que sobrou.
 const SALARY_AI_SCHEMA = {
   type: 'object',
   properties: {
-    modo: { type: 'string', enum: ['bruto', 'liquido'] },
-    valor: { type: 'number' },
-    valorAnual: { type: 'number' },
-    dependentes: { type: 'integer' },
-    planoDeSaude: { type: 'number' },
-    valeRefeicaoDescontado: { type: 'number' },
-    valeRefeicaoRecebido: { type: 'number' },
-    valeTransporte: { type: 'number' },
-    outrosDescontos: { type: 'number' },
+    tipo: { type: 'string', enum: ['dependentes', 'desconto', 'fora'] },
   },
-  required: ['modo'],
+  required: ['tipo'],
   additionalProperties: false,
 }
 
-const SALARY_AI_INSTRUCTIONS = `Extraia os dados de uma frase sobre salário mensal no Brasil. Responda só com JSON e inclua apenas os campos que a frase cita. Valores em reais: "6 mil" é 6000, "12k" é 12000.
-modo: "liquido" se o valor é o que a pessoa quer receber na conta (líquido, na conta, no bolso); senão "bruto". "recebo" ou "ganho" sem outra pista é "bruto".
-valor: o salário por mês. Se a frase diz "por ano" ou "anual", use valorAnual e não use valor.
-dependentes: filhos, crianças ou dependentes. "sem filhos" é 0.
-planoDeSaude: plano de saúde ou convênio que a pessoa paga.
-valeRefeicaoDescontado: vale-refeição ou alimentação (VR, VA, ticket, Sodexo, Alelo) que a pessoa paga ou que é descontado.
-valeRefeicaoRecebido: vale-refeição que a pessoa tem ou recebe, ou um "vale" sem dizer qual. Não é desconto.
-valeTransporte: vale-transporte, passagem ou ônibus descontado.
-outrosDescontos: soma de pensão, consignado, empréstimo, sindicato ou adiantamento.`
+const SALARY_AI_INSTRUCTIONS = `Uma pessoa descreveu o próprio salário numa frase. Diga o que é UM número da frase. Responda só com JSON, com o campo tipo:
+"dependentes": quantidade de filhos ou dependentes (moleques, guris, meninas). Animais e outras pessoas não contam.
+"desconto": dinheiro que a empresa tira do salário, na folha ou no contracheque (academia, clube, previdência, associação, refeitório descontados).
+"fora": todo o resto. Gastos que a pessoa paga por conta própria (aluguel, mercado, escola, carro, compras), idade, ano, horas, bônus, investimentos.
+Na dúvida, responda "fora".`
+
+// O modelo só acha 45,50 na frase se o número vier escrito igual.
+const salaryAiQuestion = (text, value) =>
+  `Frase: "${text}"\nNúmero: ${Number.isInteger(value) ? value : value.toFixed(2).replace('.', ',')}`
 
 const SALARY_AI_EXAMPLES = [
-  {
-    frase: 'ganho 5 mil, 1 filho, pago 200 de VR e 90 de sindicato',
-    resposta: {
-      modo: 'bruto',
-      valor: 5000,
-      dependentes: 1,
-      valeRefeicaoDescontado: 200,
-      outrosDescontos: 90,
-    },
-  },
-  {
-    frase: 'quero 4 mil na conta, convênio de 250',
-    resposta: { modo: 'liquido', valor: 4000, planoDeSaude: 250 },
-  },
-  {
-    frase: 'salário anual de 60 mil, sem filhos',
-    resposta: { modo: 'bruto', valorAnual: 60000, dependentes: 0 },
-  },
-  {
-    frase: 'recebo 3200, tenho 600 de vale alimentação e 3 crianças',
-    resposta: {
-      modo: 'bruto',
-      valor: 3200,
-      valeRefeicaoRecebido: 600,
-      dependentes: 3,
-    },
-  },
-  {
-    frase: 'salário 9 mil bruto, desconto 120 de ônibus e 400 de pensão',
-    resposta: {
-      modo: 'bruto',
-      valor: 9000,
-      valeTransporte: 120,
-      outrosDescontos: 400,
-    },
-  },
-  {
-    frase: 'preciso de 10 mil líquido, 1 dependente',
-    resposta: { modo: 'liquido', valor: 10000, dependentes: 1 },
-  },
-  {
-    frase: 'meu salário é 4.800, tenho três filhos e pago 180 de convênio',
-    resposta: {
-      modo: 'bruto',
-      valor: 4800,
-      dependentes: 3,
-      planoDeSaude: 180,
-    },
-  },
-  {
-    frase: 'ganho 3 mil e 500 de vale, sem filhos',
-    resposta: {
-      modo: 'bruto',
-      valor: 3000,
-      valeRefeicaoRecebido: 500,
-      dependentes: 0,
-    },
-  },
-]
+  ['ganho 5 mil, pago 700 de aluguel', 700, 'fora'],
+  ['salário 4 mil, descontam 80 do clube na folha', 80, 'desconto'],
+  ['ganho 6 mil, três pestinhas em casa', 3, 'dependentes'],
+  ['salário 7 mil, 44 horas por semana', 44, 'fora'],
+  ['ganho 9 mil, previdência de 400', 400, 'desconto'],
+  ['ganho 3 mil, luz e água dão 250', 250, 'fora'],
+  ['ganho 5 mil, tenho 2 cachorros', 2, 'fora'],
+  ['salário de 6 mil desde 2024', 2024, 'fora'],
+].map(([text, value, tipo]) => ({
+  frase: salaryAiQuestion(text, value),
+  resposta: { tipo },
+}))
 
 const SALARY_AI_TASK = {
   instrucoes: SALARY_AI_INSTRUCTIONS,
@@ -652,439 +586,62 @@ const SALARY_AI_TASK = {
   esquema: SALARY_AI_SCHEMA,
 }
 
-const isMoney = (value) => typeof value === 'number' && Number.isFinite(value)
+const AI_MAX_NUMBERS = 4
 
-/**
- * O JSON da IA no formato de interpretSalaryPhrase, validado: bruto e
- * líquido entre R$ 100 e o teto do cálculo, dependentes inteiros de 0 a 20,
- * descontos positivos. Valor fora dos limites vai para unused; valor que não
- * está na frase fica de fora com o motivo "inventado". Sem dúvidas: a IA já
- * decidiu.
- *
- * Duas travas com as regras: um vale-refeição que a frase diz que a pessoa
- * tem ou recebe (ou um "vale" sem pista) não vira desconto, e "nenhum
- * dependente" só entra se a frase fala de filhos ou dependentes.
- */
-const sameAmount = (a, b) => Math.abs(a - b) < 0.005
-
-function aiFieldPools(origens, naoUsados) {
-  const byField = {}
-  const unbound = []
-  const free = []
-  origens.forEach(({ campo, valor }) => {
-    if (!Number.isFinite(valor)) return
-    if (campo === 'vale') {
-      unbound.push(valor)
-      return
-    }
-    byField[campo] = byField[campo] ?? []
-    byField[campo].push(valor)
-  })
-  naoUsados.forEach(({ valor, percentual, motivo }) => {
-    if (!percentual && !motivo && Number.isFinite(valor)) {
-      unbound.push(valor)
-      free.push(valor)
-    }
-  })
-  return { byField, unbound, free }
-}
-
-function aiDependents(deps, rules, pools, accept, outside, unused) {
-  if (!isMoney(deps)) {
-    if (rules.dependents !== undefined) {
-      unused.push({
-        valor: rules.dependents,
-        percentual: false,
-        motivo: 'divergente',
-        campo: 'dependents',
-      })
-    }
-    return undefined
-  }
-  if (!Number.isInteger(deps) || deps < 0 || deps > 20) {
-    outside(deps)
-    return undefined
-  }
-  if (rules.dependents !== undefined && deps !== rules.dependents) {
-    unused.push({
-      valor: deps,
-      percentual: false,
-      motivo: 'divergente',
-      campo: 'dependents',
-    })
-    return undefined
-  }
-  if (deps === 0) return rules.dependents !== undefined ? 0 : undefined
-  if (!accept(deps, 'dependents')) return undefined
-  if (
-    rules.dependents === undefined &&
-    !valorDaFrase(deps, pools.free, { somar: false })
-  ) {
-    unused.push({
-      valor: deps,
-      percentual: false,
-      motivo: 'divergente',
-      campo: 'dependents',
-    })
-    return undefined
-  }
-  return deps
-}
-
-function validateAiDeduction(
-  key,
-  value,
-  expected,
-  pools,
-  cited,
-  outside,
-  unused,
-) {
-  if (!isMoney(value)) {
-    if (expected !== undefined) {
-      unused.push({
-        valor: expected,
-        percentual: false,
-        motivo: 'divergente',
-        campo: key,
-      })
-    }
-    return undefined
-  }
-  if (expected !== undefined) {
-    const valid =
-      sameAmount(value, expected) ||
-      (value > expected &&
-        valorDaFrase(value - expected, pools.unbound, { somar: true }))
-    if (!valid) {
-      unused.push({
-        valor: value,
-        percentual: false,
-        motivo: 'divergente',
-        campo: key,
-      })
-      return undefined
-    }
-  } else {
-    const pool = [...(pools.byField[key] ?? []), ...pools.unbound]
-    if (!valorDaFrase(value, pool, { somar: true })) {
-      if (value !== 0) {
-        const diverged = valorDaFrase(value, cited, { somar: true })
-        unused.push(
-          diverged
-            ? {
-                valor: value,
-                percentual: false,
-                motivo: 'divergente',
-                campo: key,
-              }
-            : { valor: value, motivo: 'inventado', campo: key },
-        )
-      }
-      return undefined
-    }
-  }
-  if (value > 0 && value <= MAX_TARGET_NET) return value
-  if (value !== 0) outside(value)
-  return undefined
-}
-
-const MAX_UNBOUND_POOL = 12
-const MAX_ALLOCATION_STEPS = 256
-
-function sumMatches(pool, target, budget) {
-  const matches = []
-  for (let a = 0; a < pool.length; a++) {
-    if (--budget.remaining < 0) return []
-    if (sameAmount(pool[a], target)) matches.push([a])
-    for (let b = a + 1; b < pool.length; b++) {
-      if (--budget.remaining < 0) return []
-      if (sameAmount(pool[a] + pool[b], target)) matches.push([a, b])
-      for (let c = b + 1; c < pool.length; c++) {
-        if (--budget.remaining < 0) return []
-        if (sameAmount(pool[a] + pool[b] + pool[c], target)) {
-          matches.push([a, b, c])
-        }
-      }
-    }
-  }
-  return matches
-}
-
-function canAllocateUnbound(
-  demands,
-  pool,
-  index = 0,
-  budget = { remaining: MAX_ALLOCATION_STEPS },
-) {
-  if (index === demands.length) return true
-  if (pool.length > MAX_UNBOUND_POOL || budget.remaining <= 0) return false
-  const totalNeed = demands.slice(index).reduce((sum, item) => sum + item, 0)
-  const totalPool = pool.reduce((sum, item) => sum + item, 0)
-  if (totalNeed > totalPool + 0.005 * (demands.length - index)) return false
-  for (const used of sumMatches(pool, demands[index], budget)) {
-    const rest = pool.filter((_, pos) => !used.includes(pos))
-    if (canAllocateUnbound(demands, rest, index + 1, budget)) return true
-    if (budget.remaining <= 0) return false
-  }
-  return false
-}
-
-function unboundDemand(key, accepted, expected, hasMealDoubt, rules) {
-  const mealBase =
-    key === 'mealVoucher' && hasMealDoubt
-      ? (rules.deductions.mealVoucher ?? 0)
-      : 0
-  const base =
-    expected ?? (mealBase > 0 && accepted >= mealBase - 0.005 ? mealBase : 0)
-  return accepted - base
-}
-
-function aiDeductionsAndReceived(json, rules, pools, cited, outside, unused) {
-  const receivedByRules = (value) =>
-    rules.unused.some(
-      (item) => item.motivo === 'recebido' && sameAmount(item.valor, value),
-    ) ||
-    rules.doubts.some(
-      (item) => item.kind === 'vale' && sameAmount(item.value, value),
+function leftoverNumbers(reading) {
+  if (reading.main === undefined) return []
+  return reading.unused
+    .filter(
+      ({ valor, percentual, motivo }) =>
+        !percentual && !motivo && valor > 0 && valor < reading.main,
     )
-  const hasMealDoubt = rules.doubts.some((item) => item.kind === 'mealVoucher')
-  const deductions = {}
-  const demands = []
-  let received = json.valeRefeicaoRecebido
-  AI_MONEY_FIELDS.forEach(([name, key]) => {
-    const value = json[name]
-    if (
-      isMoney(value) &&
-      key === 'mealVoucher' &&
-      value > 0 &&
-      receivedByRules(value)
-    ) {
-      if (!isMoney(received) || received <= 0) received = value
-      return
+    .map(({ valor }) => valor)
+    .slice(0, AI_MAX_NUMBERS)
+}
+
+function acceptsAiType(reading, { tipo, valor }) {
+  if (tipo === 'desconto') return true
+  return (
+    tipo === 'dependentes' &&
+    reading.dependents === undefined &&
+    Number.isInteger(valor) &&
+    valor <= 20
+  )
+}
+
+function withConfirmed(reading, confirmed) {
+  const result = {
+    ...reading,
+    deductions: { ...reading.deductions },
+    unused: [...reading.unused],
+  }
+  confirmed.forEach(({ tipo, valor }) => {
+    if (tipo === 'dependentes') result.dependents = valor
+    else {
+      result.deductions.otherDeductions =
+        (result.deductions.otherDeductions ?? 0) + valor
     }
-    const expected =
-      key === 'mealVoucher' && hasMealDoubt ? undefined : rules.deductions[key]
-    const accepted = validateAiDeduction(
-      key,
-      value,
-      expected,
-      pools,
-      cited,
-      outside,
-      unused,
+    const at = result.unused.findIndex(
+      (item) => item.valor === valor && !item.percentual && !item.motivo,
     )
-    if (accepted === undefined) return
-    deductions[key] = accepted
-    const extra = unboundDemand(key, accepted, expected, hasMealDoubt, rules)
-    if (extra >= 0.005) demands.push({ key, value: extra })
+    result.unused.splice(at, 1)
   })
-  if (
-    demands.length > 0 &&
-    !canAllocateUnbound(
-      demands.map((item) => item.value),
-      pools.unbound,
-    )
-  ) {
-    demands.forEach(({ key, value }) => {
-      delete deductions[key]
-      unused.push({
-        valor: value,
-        percentual: false,
-        motivo: 'divergente',
-        campo: key,
-      })
-    })
-  }
-  return { deductions, received }
+  return result
 }
 
-function aiMainSalary(valor, mode, rules, pools, accept, outside, unused) {
-  if (!accept(valor, 'main')) return undefined
-  if (valor < 100 || valor > MAX_TARGET_NET) {
-    outside(valor)
-    return undefined
-  }
-  const special = rules.unused.find(
-    (item) =>
-      (item.motivo === 'anual' ||
-        item.motivo === 'recebido' ||
-        item.percentual) &&
-      sameAmount(item.valor, valor),
-  )
-  if (special) {
-    if (special.motivo === 'anual' || special.motivo === 'recebido') {
-      unused.push({ ...special, percentual: false })
-    } else {
-      unused.push({
-        valor,
-        percentual: false,
-        motivo: 'divergente',
-        campo: 'main',
-      })
-    }
-    return undefined
-  }
-  if (rules.main === undefined) {
-    if (valorDaFrase(valor, pools.free, { somar: false })) return valor
-    unused.push({
-      valor,
-      percentual: false,
-      motivo: 'divergente',
-      campo: 'main',
-    })
-    return undefined
-  }
-  const mainDiverged = !sameAmount(valor, rules.main)
-  const hasGrossDoubt = rules.doubts.some((item) => item.kind === 'gross')
-  const modeDiverged = !hasGrossDoubt && mode !== rules.mode
-  if (mainDiverged || modeDiverged) {
-    unused.push({
-      valor,
-      percentual: false,
-      motivo: 'divergente',
-      campo: mainDiverged ? 'main' : 'mode',
-    })
-    return undefined
-  }
-  return valor
-}
-
-function readingFromAi(json, text) {
-  if (!json || typeof json !== 'object' || Array.isArray(json)) {
-    throw new TypeError('Resposta da IA sem objeto.')
-  }
-  const fields = salaryPhraseFields()
-  const parsed = lerFrase(text, fields)
-  const rules = interpretSalaryPhrase(text)
-  const cited = numerosDaFrase(text, fields)
-  const pools = aiFieldPools(parsed.origens, parsed.naoUsados)
-  const unused = []
-  const accept = (value, campo) => {
-    if (!isMoney(value)) return false
-    if (!valorDaFrase(value, cited, { somar: false })) {
-      if (value !== 0) unused.push({ valor: value, motivo: 'inventado', campo })
-      return false
-    }
-    return true
-  }
-  const outside = (value) => unused.push({ valor: value, percentual: false })
-  const hasUnused = (motivo, valor) =>
-    unused.some(
-      (item) => item.motivo === motivo && sameAmount(item.valor, valor),
-    )
-
-  const mode = json.modo === 'liquido' ? 'inverso' : 'direto'
-  const main = aiMainSalary(
-    json.valor,
-    mode,
-    rules,
-    pools,
-    accept,
-    outside,
-    unused,
-  )
-  const dependents = aiDependents(
-    json.dependentes,
-    rules,
-    pools,
-    accept,
-    outside,
-    unused,
-  )
-  const { deductions, received } = aiDeductionsAndReceived(
-    json,
-    rules,
-    pools,
-    cited,
-    outside,
-    unused,
-  )
-
-  if (
-    isMoney(json.valorAnual) &&
-    json.valorAnual > 0 &&
-    accept(json.valorAnual, 'main') &&
-    !hasUnused('anual', json.valorAnual)
-  ) {
-    unused.push({
-      valor: json.valorAnual,
-      percentual: false,
-      motivo: 'anual',
-    })
-  }
-  if (
-    isMoney(received) &&
-    received > 0 &&
-    accept(received, 'mealVoucher') &&
-    !hasUnused('recebido', received)
-  ) {
-    unused.push({
-      valor: received,
-      percentual: false,
-      motivo: 'recebido',
-      campo: 'mealVoucher',
-    })
-  }
-  return {
-    mode,
-    main,
-    dependents,
-    deductions,
-    unused,
-    doubts: [],
-  }
-}
-
-// A IA pode chamar "1200 de aluguel" de desconto; o que só ela leu espera confirmação.
-function splitAiExtras(reading, rules) {
-  const extras = []
-  const unused = [...reading.unused]
-  const hold = (valor, label) => {
-    extras.push(label)
-    unused.push({ valor, percentual: false })
-  }
-  let { main, dependents } = reading
-  if (main !== undefined && rules.main === undefined) {
-    const label =
-      reading.mode === 'inverso' ? 'líquido desejado' : 'salário bruto'
-    hold(main, `${formatCurrency(main)} de ${label}`)
-    main = undefined
-  }
-  if (dependents > 0 && rules.dependents === undefined) {
-    hold(dependents, pluralize(dependents, 'dependente', 'dependentes'))
-    dependents = undefined
-  }
-  const deductions = { ...reading.deductions }
-  PHRASE_DEDUCTIONS.forEach(([key, label]) => {
-    if (deductions[key] === undefined) return
-    const known = rules.deductions[key] ?? 0
-    const extra = deductions[key] - known
-    if (extra < 0.005) return
-    hold(extra, `${formatCurrency(extra)} de desconto em ${label}`)
-    if (known > 0) deductions[key] = known
-    else delete deductions[key]
-  })
-  return {
-    reading: { ...reading, main, dependents, deductions, unused },
-    extras,
-  }
-}
-
-// Textos da IA na página.
-const AI_TEXTS = {
-  reading: 'Lendo com a IA do navegador…',
-  fallback: {
-    TimeoutError: 'A IA do navegador demorou demais; li pelas regras.',
-    JsonError: 'A IA do navegador respondeu fora do formato; li pelas regras.',
-    default: 'A IA do navegador falhou; li pelas regras.',
+const AI_QUESTIONS = {
+  desconto: {
+    question: (value) =>
+      `${formatCurrency(value)}: é descontado do seu salário na folha?`,
+    yes: () => 'Sim, descontar',
   },
-  noMain: 'A IA do navegador não achou o salário; li pelas regras.',
-  diverged: 'A IA do navegador divergiu das regras; li pelas regras.',
-  interrupted:
-    'Parei a leitura porque você mudou os dados. Toque em Preencher para ler a frase de novo.',
-  confirm: (extras) =>
-    `Só a IA do navegador entendeu ${joinList(extras)}. Está certo?`,
+  dependentes: {
+    question: (value) =>
+      value === 1
+        ? '1: é um dependente no Imposto de Renda?'
+        : `${value}: são dependentes no Imposto de Renda?`,
+    yes: (value) => `Sim, ${pluralize(value, 'dependente', 'dependentes')}`,
+  },
 }
 
 /** A frase com a resposta de uma dúvida aplicada. */
@@ -1111,11 +668,8 @@ function joinList(items) {
 const deductionLabel = (key) =>
   PHRASE_DEDUCTIONS.find(([name]) => name === key)?.[1] ?? key
 
-/**
- * O que a frase preencheu, para a pessoa conferir. source "ia" diz que a IA
- * do navegador leu a frase.
- */
-function describeSalaryPhrase(reading, source) {
+/** O que a frase preencheu, para a pessoa conferir. */
+function describeSalaryPhrase(reading) {
   if (reading.main === undefined) {
     const yearly = reading.unused.find((item) => item.motivo === 'anual')
     if (yearly) {
@@ -1140,8 +694,7 @@ function describeSalaryPhrase(reading, source) {
       parts.push(`${label} de ${formatCurrency(reading.deductions[key])}`)
     }
   })
-  const who = source === 'ia' ? ' (IA do navegador)' : ''
-  let text = `Entendi${who}: ${joinList(parts)}.`
+  let text = `Entendi: ${joinList(parts)}.`
 
   const plain = reading.unused.filter((item) => !item.motivo)
   if (plain.length > 0) {
@@ -1160,8 +713,6 @@ function describeSalaryPhrase(reading, source) {
       text += ` O ${deductionLabel(item.campo)} de ${formatCurrency(item.valor)} ficou de fora: é o que você recebe, e só a parte descontada sai do salário.`
     } else if (item.motivo === 'anual') {
       text += ` ${formatCurrency(item.valor)} por ano ficou de fora: escreva o valor por mês.`
-    } else if (item.motivo === 'inventado') {
-      text += ` A IA citou ${formatNumber(item.valor, Number.isInteger(item.valor) ? 0 : 2)}, que não está na frase: ficou de fora.`
     }
   })
   return text
@@ -1250,9 +801,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   salaryForm.addEventListener('input', ({ target }) => {
-    interruptAiReading()
+    stopAi()
     if (target.id === 'salaryPhrase') return
-    dismissAiQuestion()
     hideResults()
     showError('')
   })
@@ -1285,8 +835,7 @@ document.addEventListener('DOMContentLoaded', function () {
   modeButtons.forEach((button) => {
     button.addEventListener('click', () => {
       if (button.dataset.mode === mode) return
-      interruptAiReading()
-      dismissAiQuestion()
+      stopAi()
       const input = byId('grossSalary')
       mainValues[mode] = input.value
       applyMode(button.dataset.mode)
@@ -1371,9 +920,8 @@ document.addEventListener('DOMContentLoaded', function () {
     mainValues.inverso = ''
     showError('')
     hideResults()
-    cancelAiReading()
+    stopAi()
     setText('phraseFeedback', '')
-    setRulesOnce(false)
     showDoubt(null)
   })
 
@@ -1400,11 +948,8 @@ document.addEventListener('DOMContentLoaded', function () {
           // depois, lê de novo em vez de reescrever no lugar errado.
           if (phraseInput.value === askedText) {
             phraseInput.value = answerSalaryDoubt(askedText, doubt, choice)
-            // A frase reescrita já não é ambígua: as regras a leem na hora.
-            applyPhrase({ rulesOnly: true })
-          } else {
-            applyPhrase()
           }
+          applyPhrase()
         },
       })),
     )
@@ -1432,12 +977,8 @@ document.addEventListener('DOMContentLoaded', function () {
     })
   }
 
-  // Preenche o formulário com a leitura e calcula. source "ia" marca a
-  // leitura da IA do navegador; note é uma linha antes do resumo.
-  function fillFromReading(reading, { source, note } = {}) {
-    const summary = describeSalaryPhrase(reading, source)
-    setText('phraseFeedback', note ? `${note} ${summary}` : summary)
-    setRulesOnce(source === 'ia')
+  function fillFromReading(reading) {
+    setText('phraseFeedback', describeSalaryPhrase(reading))
     showDoubt(
       reading.main === undefined ? null : reading.doubts[0] || null,
       phraseInput.value,
@@ -1478,16 +1019,11 @@ document.addEventListener('DOMContentLoaded', function () {
   let aiLoaded = false
   let aiPercent = 0
   let aiError = ''
+  let aiNote = ''
   let aiReading = null
   let aiQuestionOpen = false
-  let readingCount = 0
 
   const aiActive = () => ai?.estado === 'pronto' && !ai.soRegras
-
-  function setRulesOnce(show) {
-    const button = byId('phraseRulesOnce')
-    if (button) button.hidden = !show
-  }
 
   function renderAi() {
     if (!ai || !aiBox) return
@@ -1498,17 +1034,21 @@ document.addEventListener('DOMContentLoaded', function () {
     let status = ''
     let action = ''
     if (aiBusy === 'baixando') {
-      status = `Baixando o modelo… ${aiPercent}%`
+      status = `Baixando o modelo… ${aiPercent}%. Enquanto isso, as frases seguem pelas regras.`
     } else if (aiBusy === 'carregando') {
       status = `Preparando a IA do navegador… ${aiPercent}%`
     } else if (ai.estado === 'pronto') {
-      status = ai.soRegras
-        ? 'Frases lidas pelas regras.'
-        : 'Frases lidas pela IA do navegador, no aparelho.'
+      if (ai.soRegras) status = 'Frases lidas só pelas regras.'
+      else if (aiReading) status = 'Vendo com a IA o que ficou de fora…'
+      else {
+        status =
+          aiNote ||
+          'Se sobrar um número na frase, a IA do navegador ajuda a entender. Tudo no aparelho.'
+      }
       action = ai.soRegras ? 'Usar a IA do navegador' : 'Usar só as regras'
     } else {
       status = aiError
-      action = 'Ler frases com a IA do Chrome (o Chrome baixa o modelo uma vez)'
+      action = 'Usar também a IA do Chrome (baixa cerca de 4 GB uma vez)'
     }
     setText('phraseAiStatus', status)
     aiAction.textContent = action
@@ -1548,7 +1088,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!ai || aiBusy) return
     if (ai.estado === 'pronto') {
       ai.soRegras = !ai.soRegras
-      if (ai.soRegras) cancelAiReading()
+      if (ai.soRegras) stopAi()
       renderAi()
       return
     }
@@ -1567,98 +1107,71 @@ document.addEventListener('DOMContentLoaded', function () {
       .catch(() => {})
   }
 
-  function cancelAiReading() {
-    readingCount += 1
+  function stopAi() {
+    if (!aiReading && !aiNote && !aiQuestionOpen) return
     aiReading?.abort()
     aiReading = null
+    aiNote = ''
+    if (aiQuestionOpen) showDoubt(null)
+    renderAi()
   }
 
-  function interruptAiReading() {
-    if (!aiReading) return
-    cancelAiReading()
-    setText('phraseFeedback', AI_TEXTS.interrupted)
+  // Dúvida das regras vem antes da IA: a resposta reescreve a frase e muda o que sobra.
+  function applyPhrase() {
+    if (!phraseInput || !phraseInput.value.trim()) return
+    stopAi()
+    const text = phraseInput.value
+    const reading = interpretSalaryPhrase(text)
+    fillFromReading(reading)
+    if (reading.doubts.length === 0 && aiActive()) askAi(text, reading)
   }
 
-  function fillFromAi(reading, rules, text) {
-    const { reading: confirmed, extras } = splitAiExtras(reading, rules)
-    if (extras.length === 0) {
-      fillFromReading(reading, { source: 'ia' })
+  async function askAi(text, reading) {
+    const numbers = leftoverNumbers(reading)
+    if (numbers.length === 0) return
+    const controller = new AbortController()
+    const { signal } = controller
+    aiReading = controller
+    renderAi()
+    const answers = await Promise.allSettled(
+      numbers.map((valor) => ai.ler(salaryAiQuestion(text, valor), { signal })),
+    )
+    if (signal.aborted) return
+    aiReading = null
+    aiNote = answers.some(({ status }) => status === 'rejected')
+      ? 'A IA do navegador não respondeu direito; confira os números que ficaram de fora.'
+      : ''
+    renderAi()
+    const found = answers
+      .map(({ value }, i) => ({ tipo: value?.tipo, valor: numbers[i] }))
+      .filter((answer) => acceptsAiType(reading, answer))
+    confirmAi(reading, found, [])
+  }
+
+  function confirmAi(reading, [current, ...rest], confirmed) {
+    if (!current) {
+      showDoubt(null)
       return
     }
-    fillFromReading(confirmed, { source: 'ia' })
-    showQuestion(AI_TEXTS.confirm(extras), [
+    const { tipo, valor } = current
+    if (!acceptsAiType(withConfirmed(reading, confirmed), current)) {
+      confirmAi(reading, rest, confirmed)
+      return
+    }
+    const { question, yes } = AI_QUESTIONS[tipo]
+    showQuestion(question(valor), [
       {
-        label: 'Sim, usar',
+        label: yes(valor),
         onChoose: () => {
-          if (phraseInput.value === text) {
-            fillFromReading(reading, { source: 'ia' })
-          } else {
-            applyPhrase()
-          }
+          const accepted = [...confirmed, current]
+          fillFromReading(withConfirmed(reading, accepted))
+          confirmAi(reading, rest, accepted)
         },
       },
-      { label: 'Não usar', onChoose: () => showDoubt(null) },
+      { label: 'Não', onChoose: () => confirmAi(reading, rest, confirmed) },
     ])
     aiQuestionOpen = true
   }
-
-  // "Sim, usar" regrava o formulário inteiro e apagaria o que a pessoa corrigiu.
-  function dismissAiQuestion() {
-    if (aiQuestionOpen) showDoubt(null)
-  }
-
-  // Lê a frase pela IA, quando ativa, ou pelas regras. Na IA, qualquer erro
-  // volta às regras com uma linha dizendo isso.
-  function applyPhrase({ rulesOnly = false } = {}) {
-    if (!phraseInput || !phraseInput.value.trim()) return undefined
-    const text = phraseInput.value
-    cancelAiReading()
-    if (rulesOnly || !aiActive()) {
-      fillFromReading(interpretSalaryPhrase(text))
-      return undefined
-    }
-
-    const current = readingCount
-    const controller = new AbortController()
-    aiReading = controller
-    setText('phraseFeedback', AI_TEXTS.reading)
-    setRulesOnce(false)
-    showDoubt(null)
-    return ai
-      .ler(text, { signal: controller.signal })
-      .then((json) => readingFromAi(json, text))
-      .then(
-        (reading) => {
-          if (current !== readingCount) return
-          aiReading = null
-          const diverged = reading.unused.some(
-            (item) => item.motivo === 'divergente',
-          )
-          const rules = interpretSalaryPhrase(text)
-          if (
-            diverged ||
-            (reading.main === undefined && rules.main !== undefined)
-          ) {
-            fillFromReading(rules, {
-              note: diverged ? AI_TEXTS.diverged : AI_TEXTS.noMain,
-            })
-            return
-          }
-          fillFromAi(reading, rules, text)
-        },
-        (error) => {
-          if (current !== readingCount) return
-          aiReading = null
-          fillFromReading(interpretSalaryPhrase(text), {
-            note: AI_TEXTS.fallback[error?.name] ?? AI_TEXTS.fallback.default,
-          })
-        },
-      )
-  }
-
-  byId('phraseRulesOnce')?.addEventListener('click', () =>
-    applyPhrase({ rulesOnly: true }),
-  )
 
   byId('applyPhrase')?.addEventListener('click', () => applyPhrase())
   // Enter no campo da frase preenche, em vez de enviar o formulário.
@@ -1671,7 +1184,6 @@ document.addEventListener('DOMContentLoaded', function () {
   // Event listener do formulário
   salaryForm.addEventListener('submit', function (e) {
     e.preventDefault()
-    interruptAiReading()
 
     hideResults()
     showError('')
@@ -1749,7 +1261,9 @@ if (typeof module !== 'undefined' && module.exports) {
     describeSalaryPhrase,
     answerSalaryDoubt,
     PHRASE_DOUBTS,
-    readingFromAi,
+    leftoverNumbers,
+    withConfirmed,
     SALARY_AI_TASK,
+    salaryAiQuestion,
   }
 }
