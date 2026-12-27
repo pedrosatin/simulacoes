@@ -658,8 +658,8 @@ const SimulationController = {
 
   // Inicializar aplicação
   async init() {
-    this.bindEvents()
     this.setupFormValidation()
+    this.bindEvents()
     buscarFocus().then((focus) => {
       this.focus = focus
       if (focus && this.enviado) {
@@ -795,12 +795,19 @@ const SimulationController = {
       input.classList.add('error')
     }
 
-    // Validação específica para valor à vista
-    if (input === elements.cashValue) {
-      const productValue = Utils.getNumericValue(elements.productValue)
-      if (Utils.isValidPositiveNumber(productValue) && value > productValue) {
-        input.classList.add('error')
-      }
+    if (input === elements.cashValue || input === elements.productValue) {
+      const cash = elements.cashValue
+      const amount = Utils.getNumericValue(cash)
+      const price = Utils.getNumericValue(elements.productValue)
+      const invalid = cash.value && !Utils.isValidPositiveNumber(amount)
+      let message = ''
+      if (invalid) message = 'Informe um preço à vista maior que zero.'
+      else if (price > 0 && amount > price)
+        message = 'O preço à vista não pode superar o valor do produto.'
+      cash.classList.toggle('error', Boolean(message))
+      cash.setAttribute('aria-invalid', String(Boolean(message)))
+      const hint = byId('cashValue-help')
+      if (hint) hint.textContent = message || 'Vazio: 5% de desconto.'
     }
 
     // A mensagem do último envio sai assim que o formulário fica válido;

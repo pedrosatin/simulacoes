@@ -989,6 +989,22 @@ describe('SimulationController', () => {
   })
 
   describe('validateInput', () => {
+    it('explica o preço à vista inválido e revalida ao mudar o produto', () => {
+      const hint = document.createElement('span')
+      hint.id = 'cashValue-help'
+      document.body.append(hint)
+      elements.productValue.value = '10,00'
+      elements.cashValue.value = '11,00'
+      SimulationController.validateInput({ target: elements.cashValue })
+      expect(hint.textContent).toContain('não pode superar')
+      expect(elements.cashValue.getAttribute('aria-invalid')).toBe('true')
+      elements.productValue.value = '12,00'
+      SimulationController.validateInput({ target: elements.productValue })
+      expect(elements.cashValue.classList.contains('error')).toBe(false)
+      expect(hint.textContent).toContain('5%')
+      hint.remove()
+    })
+
     it('should clear the form message once the fields become valid', () => {
       elements.productValue.value = '100'
       elements.cashValue.value = '110'
