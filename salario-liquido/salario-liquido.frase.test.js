@@ -415,9 +415,8 @@ describe('phrase on the page', () => {
     expect(text('phraseFeedback')).toBe(
       'Entendi: salário bruto de R$ 6.000,00, 2 dependentes e plano de saúde de R$ 300,00.',
     )
-    // Mesmo resultado de preencher à mão (ver evidência da PR #154).
     expect(byId('salaryResults').style.display).toBe('block')
-    expect(text('displayNetSalary')).toBe('R$ 4.860,16')
+    expect(text('displayNetSalary')).toBe('R$ 4.777,66')
   })
 
   it('switches to the reverse calculation for a desired net', () => {

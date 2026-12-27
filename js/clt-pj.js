@@ -25,7 +25,7 @@
 // - MEI: limite anual e mensal (art. 18-A, §§ 1º e 2º). A LC 238/2026 leva o
 //   limite a R$ 110.000,00 em 2027 e a R$ 140.000,00 a partir de 2028.
 //   https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp238.htm
-// - DAS do MEI: 5% do salário mínimo (vem de inssTable, em js/folha.js) mais
+// - DAS do MEI: 5% do mínimo do ano (js/utils.js) mais
 //   R$ 1,00 de ICMS e R$ 5,00 de ISS (art. 18-A, § 3º, V).
 // - PLR: tabela exclusiva da Receita (Lei 10.101/2000, art. 3º, § 5º).
 //   https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026
@@ -98,6 +98,10 @@ const MEI = {
   inssPercentual: 0.05,
   icms: 1,
   iss: 5,
+  // Res. CGSN 190, de 04/08/2026, anexo único (2027 e 2028).
+  // https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/152832/anexo/85784
+  cbs2027: 0.994,
+  ibs2027: 0.006,
   // LC 238/2026, art. 2º e art. 10: R$ 110.000,00 em 2027 (R$ 9.166,67 por
   // mês para quem abrir no ano) e R$ 140.000,00 a partir de 2028.
   proximos: [
@@ -189,6 +193,8 @@ function cppAnexoIII(rbt12) {
  * Fator R: folha de salários de 12 meses ÷ receita bruta de 12 meses (art.
  * 18, § 24). A folha soma o pró-labore e a CPP efetivamente recolhida,
  * inclusive a que vem dentro do DAS. Não há FGTS sobre pró-labore.
+ * Desde 2027, exclui-se também o mês anterior (Res. CGSN 190/2026,
+ * art. 26 da Res. 140). Com meses idênticos, os dois totais se mantêm.
  */
 function fatorR(folha12, rbt12) {
   return rbt12 > 0 ? folha12 / rbt12 : 0
@@ -476,10 +482,13 @@ function mei({
   const limite = mesAbertura
     ? centavos(regra.limiteMensal * meses)
     : regra.limiteAnual
-  const inss = centavos(SALARIO_MINIMO * MEI.inssPercentual)
+  // Para 2028+, mostrar explicitamente a última referência disponível.
+  const anoDas = Math.min(regra.ano, 2027)
+  const inss = centavos(salarioMinimo(anoDas) * MEI.inssPercentual)
+  const consumo = anoDas >= 2027 ? MEI.cbs2027 + MEI.ibs2027 : 0
   const icms = atividade === 'servicos' ? 0 : MEI.icms
   const iss = atividade === 'comercio' ? 0 : MEI.iss
-  const dasMensal = centavos(inss + icms + iss)
+  const dasMensal = centavos(inss + icms + iss + consumo)
   const das = centavos(dasMensal * meses)
 
   const excedente = centavos(Math.max(0, receita - limite))
@@ -499,6 +508,7 @@ function mei({
     limite,
     limiteTolerancia: centavos(limite * (1 + MEI.tolerancia)),
     dasMensal,
+    anoDas,
     inssMensal: inss,
     das,
     cabe: excedente === 0,

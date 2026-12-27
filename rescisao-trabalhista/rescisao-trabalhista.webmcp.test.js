@@ -169,3 +169,11 @@ it('registra no DOMContentLoaded e calcula sem alterar o formulário', async () 
     frame.remove()
   }
 })
+
+it('usa o mínimo da data da rescisão na virada de 2027', async () => {
+  const dados = { ...base, salario_bruto: 1700 }
+  expect((await call({ ...dados, data_rescisao: '2026-12-31' })).aviso).toBe('')
+  expect(
+    (await call({ ...dados, data_rescisao: '2027-01-01' })).aviso,
+  ).toContain('1.743,00')
+})

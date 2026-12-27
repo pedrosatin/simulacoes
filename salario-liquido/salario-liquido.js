@@ -121,7 +121,7 @@ function salaryToolInputSchema(mainField, mainDescription) {
         description: `Dependentes para o IRRF. Cada um deduz ${formatCurrency(dependentDeduction)} da base.`,
       },
       plano_saude: money(
-        'Plano de saúde descontado em folha, em reais. Entra nas deduções da base do IRRF.',
+        'Plano de saúde descontado em folha, em reais. Reduz o líquido sem alterar o IRRF mensal.',
       ),
       vale_refeicao: money(
         'Vale-refeição ou vale-alimentação descontado em folha, em reais.',

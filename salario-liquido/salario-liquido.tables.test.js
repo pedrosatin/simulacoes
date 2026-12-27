@@ -59,7 +59,7 @@ describe('buildTaxTables', () => {
       ['Acima de R$ 4.664,68', '27,5%', 'R$ 908,73'],
     ])
     expect(normalize(tables.irrf.note)).toBe(
-      'Base de cálculo: salário bruto menos o maior valor entre as deduções legais (INSS, R$ 189,59 por dependente e plano de saúde) e o desconto simplificado de R$ 607,20.',
+      'Base de cálculo: salário bruto menos o maior valor entre as deduções legais (INSS e R$ 189,59 por dependente) e o desconto simplificado de R$ 607,20.',
     )
   })
 

@@ -442,6 +442,31 @@ describe('distribuicaoDividendos', () => {
 })
 
 describe('mei', () => {
+  it.each([
+    ['comercio', 89.15],
+    ['servicos', 93.15],
+    ['ambos', 94.15],
+  ])(
+    'soma CBS e IBS antes de arredondar o DAS de 2027 para %s',
+    (atividade, dasMensal) => {
+      expect(
+        mei({ ano: 2027, atividade, faturamento: 9000, mesAbertura: 12 }),
+      ).toMatchObject({
+        anoDas: 2027,
+        inssMensal: 87.15,
+        dasMensal,
+        das: dasMensal,
+      })
+    },
+  )
+  it('identifica a referência do DAS estimado em 2028', () => {
+    expect(mei({ ano: 2028, faturamento: 140000 })).toMatchObject({
+      anoDas: 2027,
+      limite: 140000,
+      dasMensal: 93.15,
+    })
+  })
+
   it('cabe no limite: faturamento menos 12 DAS de serviços', () => {
     // DAS: 81,05 (5% de 1.621) + 5 de ISS = 86,05; 12 × 86,05 = 1.032,60.
     // Líquido: 60.000 − 1.032,60 = 58.967,40.
