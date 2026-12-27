@@ -54,9 +54,8 @@ describe('calculateSalaryBalance', () => {
       salario: 3000,
       dataRescisao: new Date(2023, 9, 31), // Oct 31
     }
-    // Expected: (3000 / 30) * 31 = 3100
     const result = calculateSalaryBalance(dados)
-    expect(result).toBe(3100)
+    expect(result).toBe(3000)
   })
 
   it('should correctly calculate the salary balance for a rescision on the last day of a 28-day month (February)', () => {
@@ -64,9 +63,8 @@ describe('calculateSalaryBalance', () => {
       salario: 3000,
       dataRescisao: new Date(2023, 1, 28), // Feb 28
     }
-    // Expected: (3000 / 30) * 28 = 2800
     const result = calculateSalaryBalance(dados)
-    expect(result).toBe(2800)
+    expect(result).toBe(3000)
   })
 
   it('should correctly calculate the salary balance with a decimal salary', () => {
@@ -88,6 +86,15 @@ describe('calculateSalaryBalance', () => {
     // Expected: (3000 / 30) * 15 = 1500
     const result = calculateSalaryBalance(dados)
     expect(result).toBe(1500)
+  })
+
+  it('should pay only the days since admission when hired in the same month', () => {
+    const dados = {
+      salario: 3000,
+      dataAdmissao: new Date(2026, 5, 28),
+      dataRescisao: new Date(2026, 5, 30),
+    }
+    expect(calculateSalaryBalance(dados)).toBe(300)
   })
 
   it('should return 0 when salary is 0', () => {
@@ -298,15 +305,14 @@ describe('calculatePriorNotice', () => {
     expect(calculatePriorNotice(dados, periodo)).toBe(0)
   })
 
-  it('should calculate correctly for pedido-demissao when notice is given partially', () => {
+  it('should not pay notice to the employee on pedido-demissao with worked days', () => {
     const dados = {
       tipoRescisao: 'pedido-demissao',
       salario: 3000,
       diasAviso: 10,
     }
-    const periodo = { anos: 2 } // 30 + 6 = 36 days. 36 - 10 = 26 days to be paid
-    // expected: (3000 / 30) * 26 = 2600
-    expect(calculatePriorNotice(dados, periodo)).toBe(2600)
+    const periodo = { anos: 2 }
+    expect(calculatePriorNotice(dados, periodo)).toBe(0)
   })
 
   it('should calculate base 30 days for demissao-sem-justa-causa with 0 years worked', () => {
