@@ -552,6 +552,22 @@ describe('calculateVacationDue', () => {
     expect(calculateVacationDue({ ...base, feriasForaDoPrazo: 0.9 })).toBe(8000)
   })
 
+  it('não dobra a fração de vencidasAnteriores', () => {
+    // 1,5 informadas com ≥2 anteriores: teto da dobra é floor(1,5)=1
+    const dados = {
+      salario: 3000,
+      dataAdmissao: d('2020-03-01'),
+      dataRescisao: d('2023-06-15'),
+      feriasVencidas: 1.5,
+      feriasForaDoPrazo: 2,
+    }
+    expect(vacationSummary(dados).vencidasAnteriores).toBe(1.5)
+    expect(calculateVacationDue(dados)).toBe(10000)
+    expect(vacationNotes(dados)).toContain(
+      '1 período de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado',
+    )
+  })
+
   it('anota a dobra só quando há período fora do prazo', () => {
     const base = {
       salario: 3000,

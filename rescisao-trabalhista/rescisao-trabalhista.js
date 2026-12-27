@@ -680,7 +680,7 @@ function applyVacationBonus(valorFerias) {
 /** Só períodos anteriores cheios entram em dobro; o que fecha na saída não tem prazo. */
 function periodosForaDoPrazo(dados, ferias) {
   const fora = Math.floor(Math.max(0, Number(dados.feriasForaDoPrazo) || 0))
-  return Math.min(fora, ferias.vencidasAnteriores)
+  return Math.min(fora, Math.floor(ferias.vencidasAnteriores))
 }
 
 /**
@@ -906,7 +906,7 @@ function vacationNotes(dados) {
     notas.push(
       fora === 1
         ? '1 período de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado'
-        : `${formatNumber(fora, Number.isInteger(fora) ? 0 : 1)} períodos de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado`,
+        : `${formatNumber(fora, 0)} períodos de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado`,
     )
   }
   return notas
