@@ -320,9 +320,20 @@ function calculateRescisionBenefits(dados, periodo) {
  * Calcula saldo de salário (dias trabalhados no mês da rescisão)
  */
 function calculateSalaryBalance(dados) {
-  const diaRescisao = dados.dataRescisao.getDate()
+  const { dataAdmissao, dataRescisao } = dados
+  const ano = dataRescisao.getFullYear()
+  const mes = dataRescisao.getMonth()
+  const admitidoNoMes =
+    dataAdmissao?.getFullYear() === ano && dataAdmissao.getMonth() === mes
+  const primeiroDia = admitidoNoMes ? dataAdmissao.getDate() : 1
+  const ultimoDiaDoMes = new Date(ano, mes + 1, 0).getDate()
 
-  return (dados.salario / CONSTANTS.DIAS_MES) * diaRescisao
+  const dias =
+    primeiroDia === 1 && dataRescisao.getDate() === ultimoDiaDoMes
+      ? CONSTANTS.DIAS_MES
+      : Math.min(dataRescisao.getDate() - primeiroDia + 1, CONSTANTS.DIAS_MES)
+
+  return (dados.salario / CONSTANTS.DIAS_MES) * dias
 }
 
 /** Dias de aviso prévio: 30 mais 3 por ano completo, até 90 (Lei 12.506/2011) */
@@ -339,12 +350,15 @@ function diasAvisoProporcional(anosCompletos) {
  * trabalhados. No acordo, entra a metade (CLT, art. 484-A, I, a).
  */
 function diasAvisoIndenizado(dados, anosCompletos) {
-  // Justa causa não tem direito a aviso prévio
-  if (dados.tipoRescisao === 'demissao-justa-causa') return 0
+  // No pedido de demissão o aviso é devido pelo empregado (CLT, art. 487, § 2º)
+  if (
+    dados.tipoRescisao === 'demissao-justa-causa' ||
+    dados.tipoRescisao === 'pedido-demissao'
+  ) {
+    return 0
+  }
 
   const trabalhados = dados.diasAviso || 0
-  // Pedido de demissão: apenas se o empregado der aviso prévio ao empregador
-  if (dados.tipoRescisao === 'pedido-demissao' && trabalhados === 0) return 0
 
   const dias = Math.max(0, diasAvisoProporcional(anosCompletos) - trabalhados)
   return dados.tipoRescisao === 'acordo' ? dias * 0.5 : dias
