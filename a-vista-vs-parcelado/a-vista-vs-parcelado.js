@@ -800,11 +800,10 @@ const SimulationController = {
       const amount = Utils.getNumericValue(cash)
       const price = Utils.getNumericValue(elements.productValue)
       const invalid = cash.value && !Utils.isValidPositiveNumber(amount)
-      const message = invalid
-        ? 'Informe um preço à vista maior que zero.'
-        : price > 0 && amount > price
-          ? 'O preço à vista não pode superar o valor do produto.'
-          : ''
+      let message = ''
+      if (invalid) message = 'Informe um preço à vista maior que zero.'
+      else if (price > 0 && amount > price)
+        message = 'O preço à vista não pode superar o valor do produto.'
       cash.classList.toggle('error', Boolean(message))
       cash.setAttribute('aria-invalid', String(Boolean(message)))
       const hint = byId('cashValue-help')
