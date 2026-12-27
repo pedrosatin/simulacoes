@@ -536,6 +536,37 @@ describe('calculateVacationDue', () => {
       }),
     ).toBe(8000)
   })
+
+  it('ignora fração: só períodos cheios entram em dobro', () => {
+    const base = {
+      salario: 3000,
+      dataAdmissao: d('2020-03-01'),
+      dataRescisao: d('2023-06-15'),
+      feriasVencidas: 2,
+    }
+    expect(calculateVacationDue({ ...base, feriasForaDoPrazo: 1.9 })).toBe(
+      12000,
+    )
+    expect(calculateVacationDue({ ...base, feriasForaDoPrazo: 0.9 })).toBe(8000)
+  })
+
+  it('anota a dobra só quando há período fora do prazo', () => {
+    const base = {
+      salario: 3000,
+      dataAdmissao: d('2020-03-01'),
+      dataRescisao: d('2023-06-15'),
+      feriasVencidas: 2,
+    }
+    expect(vacationNotes({ ...base, feriasForaDoPrazo: 0 })).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/em dobro/)]),
+    )
+    expect(vacationNotes({ ...base, feriasForaDoPrazo: 1 })).toContain(
+      '1 período de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado',
+    )
+    expect(vacationNotes({ ...base, feriasForaDoPrazo: 1.7 })).toContain(
+      '1 período de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado',
+    )
+  })
 })
 
 describe('calculateWorkPeriod', () => {

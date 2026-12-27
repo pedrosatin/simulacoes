@@ -100,6 +100,15 @@ function setupEventListeners() {
     feriasVencidasInput.addEventListener('input', syncFeriasDobraUI)
   }
 
+  const feriasDobraLista = document.getElementById('feriasDobraLista')
+  if (feriasDobraLista) {
+    feriasDobraLista.addEventListener('change', function () {
+      if (validateBasicInputs()) {
+        calculateRescision()
+      }
+    })
+  }
+
   // "Calcular" envia o formulário; Enter num campo faz o mesmo
   const form = document.getElementById('rescisaoForm')
   form.addEventListener('submit', function (e) {
@@ -294,7 +303,7 @@ function syncFeriasDobraUI() {
     box.checked = marcados.has(String(i))
     label.appendChild(box)
     label.appendChild(
-      document.createTextNode(` Período ${i}: prazo de concessão já passou`),
+      document.createTextNode(` Período ${i}: passou dos 12 meses`),
     )
     lista.appendChild(label)
   }
@@ -671,16 +680,19 @@ function applyVacationBonus(valorFerias) {
   return valorFerias + adicionalUmTerco
 }
 
+/** Só períodos cheios entram em dobro; teto = vencidas efetivamente pagas. */
+function periodosForaDoPrazo(dados, salariosVencidas) {
+  const fora = Math.floor(Math.max(0, Number(dados.feriasForaDoPrazo) || 0))
+  return Math.min(fora, salariosVencidas)
+}
+
 /**
  * Calcula férias vencidas
  */
 function calculateVacationDue(dados) {
   // Art. 137: fora do prazo concessivo (art. 134) paga em dobro; sem marca, simples.
   const { salariosVencidas } = vacationSummary(dados)
-  const fora = Math.min(
-    Math.max(0, Number(dados.feriasForaDoPrazo) || 0),
-    salariosVencidas,
-  )
+  const fora = periodosForaDoPrazo(dados, salariosVencidas)
   const salarios = salariosVencidas + fora
   return applyVacationBonus(dados.salario * salarios)
 }
@@ -891,10 +903,7 @@ function vacationNotes(dados) {
 
   const periodos = ferias.vencidasAnteriores + ferias.periodosFechadosNaSaida
   if (periodos > 0) notas.push(formatVacationDueNote(periodos))
-  const fora = Math.min(
-    Math.max(0, Number(dados.feriasForaDoPrazo) || 0),
-    ferias.salariosVencidas,
-  )
+  const fora = periodosForaDoPrazo(dados, ferias.salariosVencidas)
   if (fora > 0) {
     notas.push(
       fora === 1
@@ -1018,12 +1027,12 @@ function rescisionWebMCPTools() {
               'Períodos de 12 meses fechados antes da saída, sem férias tiradas.',
           },
           periodos_ferias_fora_do_prazo: {
-            type: 'number',
+            type: 'integer',
             minimum: 0,
             maximum: 24,
             default: 0,
             description:
-              'Desses períodos, quantos já passaram do prazo de 12 meses para concessão (CLT, arts. 134 e 137). Pagos em dobro. Omita ou 0 para o pagamento simples.',
+              'Desses períodos inteiros, quantos já passaram do prazo de 12 meses para concessão (CLT, arts. 134 e 137). Pagos em dobro. Omita ou 0 para o pagamento simples.',
           },
           faltas_injustificadas: {
             type: 'integer',
