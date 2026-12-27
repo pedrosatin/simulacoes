@@ -393,6 +393,7 @@ function liquidoAnualPJ({
   contador = CONTADOR_PADRAO,
   planoSaude = 0,
   previdencia = 0,
+  mesInicioCustos = null,
 }) {
   const receita = centavos(naoNegativo(faturamento))
   const sugerido = proLaboreSugerido(receita)
@@ -415,9 +416,11 @@ function liquidoAnualPJ({
   const dividendos = distribuicaoDividendos(lucro)
   const retencaoDividendos = dividendos.retencao
 
+  const mesesCustos = mesesCustosPessoais(mesInicioCustos)
   const custosPessoais = {
-    planoSaude: centavos(naoNegativo(planoSaude) * 12),
-    previdencia: centavos(naoNegativo(previdencia) * 12),
+    planoSaude: centavos(naoNegativo(planoSaude) * mesesCustos),
+    previdencia: centavos(naoNegativo(previdencia) * mesesCustos),
+    meses: mesesCustos,
   }
   custosPessoais.total = centavos(
     custosPessoais.planoSaude + custosPessoais.previdencia,
@@ -468,10 +471,17 @@ function limitesMEI(ano = MEI.ano) {
   }
 }
 
+function mesesCustosPessoais(mesInicio = null) {
+  const mes = Number(mesInicio)
+  if (Number.isInteger(mes) && mes >= 1 && mes <= 12) return 13 - mes
+  return 12
+}
+
 function mei({
   faturamento,
   atividade = 'servicos',
   mesAbertura = null,
+  mesInicioCustos = null,
   planoSaude = 0,
   previdencia = 0,
   ano = MEI.ano,
@@ -497,8 +507,9 @@ function mei({
   if (excedente > 0) {
     excesso = percentualExcesso <= MEI.tolerancia ? 'ate20' : 'acima20'
   }
+  const mesesCustos = mesesCustosPessoais(mesInicioCustos)
   const custosPessoais = centavos(
-    (naoNegativo(planoSaude) + naoNegativo(previdencia)) * 12,
+    (naoNegativo(planoSaude) + naoNegativo(previdencia)) * mesesCustos,
   )
 
   return {
@@ -634,6 +645,7 @@ function compararCLTePJ({ clt, pj, incluirFGTS = true }) {
     faturamento: pj.faturamento,
     atividade: pj.atividade,
     mesAbertura: pj.mesAbertura,
+    mesInicioCustos: pj.mesInicioCustos,
     planoSaude: pj.planoSaude,
     previdencia: pj.previdencia,
     ano: pj.anoMEI,
@@ -683,6 +695,7 @@ const cltPJ = {
   liquidoAnualPJ,
   limitesMEI,
   mei,
+  mesesCustosPessoais,
   degrausEquilibrio,
   faturamentoEquilibrio,
   compararCLTePJ,

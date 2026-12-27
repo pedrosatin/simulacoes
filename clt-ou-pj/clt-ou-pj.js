@@ -164,6 +164,11 @@ function simularCLTPJ(entrada) {
   const mes = Number(entrada.abertura)
   const mesAbertura =
     Number.isInteger(mes) && mes >= 1 && mes <= 12 ? mes : null
+  const mesCustos = Number(entrada.inicioCustos)
+  const mesInicioCustos =
+    Number.isInteger(mesCustos) && mesCustos >= 1 && mesCustos <= 12
+      ? mesCustos
+      : null
   const anoMEI = lerAnoMEI(entrada.anoMEI)
 
   const comparacao = compararCLTePJ({
@@ -183,6 +188,7 @@ function simularCLTPJ(entrada) {
       previdencia: v.previdencia,
       atividade,
       mesAbertura,
+      mesInicioCustos,
       anoMEI,
     },
     incluirFGTS: entrada.incluirFGTS !== false,
@@ -445,6 +451,13 @@ function cltPjWebMCPTools() {
             description:
               'Mês de abertura no ano escolhido. Janeiro = 1. Omita se abriu antes.',
           },
+          mes_inicio_custos_pessoais: {
+            ...inteiro,
+            minimum: 1,
+            maximum: 12,
+            description:
+              'Mês em que plano de saúde e previdência próprios começaram (1–12). Omita para descontar os 12 meses.',
+          },
         },
         ['salario_bruto_mensal', 'faturamento_anual'],
       ),
@@ -533,6 +546,7 @@ function cltPjWebMCPTools() {
           atividade: input.atividade_mei,
           anoMEI: input.ano_mei,
           abertura: input.mes_abertura_mei,
+          inicioCustos: input.mes_inicio_custos_pessoais,
         })
         if (s.erro) return { aviso: s.erro.mensagem }
 
@@ -630,6 +644,7 @@ if (typeof document !== 'undefined') {
 
     const anoMei = byId('pjAnoMei')
     const abertura = byId('pjAbertura')
+    const inicioCustos = byId('pjInicioCustos')
     const atualizarOpcoesAbertura = (ano) => {
       const atual = abertura.value
       abertura.replaceChildren()
@@ -645,13 +660,33 @@ if (typeof document !== 'undefined') {
       })
       abertura.value = atual
     }
+    const atualizarOpcoesInicioCustos = (ano) => {
+      if (!inicioCustos) return
+      const atual = inicioCustos.value
+      inicioCustos.replaceChildren()
+      const anoTodo = document.createElement('option')
+      anoTodo.value = ''
+      anoTodo.textContent = 'O ano todo'
+      inicioCustos.appendChild(anoTodo)
+      MESES_DO_ANO.forEach((nome, i) => {
+        const option = document.createElement('option')
+        option.value = String(i + 1)
+        option.textContent = `A partir de ${nome} de ${ano}`
+        inicioCustos.appendChild(option)
+      })
+      inicioCustos.value = atual
+    }
     if (anoMei) {
       anoMei.value = String(anoMEIPadrao())
       anoMei.addEventListener('change', () => {
-        atualizarOpcoesAbertura(lerAnoMEI(anoMei.value))
+        const ano = lerAnoMEI(anoMei.value)
+        atualizarOpcoesAbertura(ano)
+        atualizarOpcoesInicioCustos(ano)
       })
     }
-    atualizarOpcoesAbertura(anoMei ? lerAnoMEI(anoMei.value) : MEI.ano)
+    const anoInicial = anoMei ? lerAnoMEI(anoMei.value) : MEI.ano
+    atualizarOpcoesAbertura(anoInicial)
+    atualizarOpcoesInicioCustos(anoInicial)
 
     // A sugestão de pró-labore acompanha o faturamento.
     const faturamento = byId('pjFaturamento')
@@ -882,6 +917,7 @@ if (typeof document !== 'undefined') {
         atividade: value('pjAtividade'),
         anoMEI: anoMei ? anoMei.value : MEI.ano,
         abertura: value('pjAbertura'),
+        inicioCustos: value('pjInicioCustos'),
       })
 
       showError(simulacao.erro ?? null)
