@@ -241,6 +241,26 @@ describe('CLT, PJ e MEI', () => {
     ).toEqual({ aviso: puro.erro.mensagem })
   })
 
+  it('proporcionaliza custos pessoais via mes_inicio_custos_pessoais', async () => {
+    const anoTodo = await call(cltPj, {
+      ...baseCLTPJ,
+      plano_saude_pj_mensal: 500,
+      previdencia_pj_mensal: 100,
+    })
+    const desdeJulho = await call(cltPj, {
+      ...baseCLTPJ,
+      plano_saude_pj_mensal: 500,
+      previdencia_pj_mensal: 100,
+      mes_inicio_custos_pessoais: 7,
+    })
+    expect(anoTodo.resultado.pj.custos_pessoais).toBe(7200)
+    expect(desdeJulho.resultado.pj.custos_pessoais).toBe(3600)
+    expect(
+      desdeJulho.resultado.pj.liquido_anual -
+        anoTodo.resultado.pj.liquido_anual,
+    ).toBe(3600)
+  })
+
   it.each([
     [{ salario_bruto_mensal: 0 }, 'exclusiveMinimum'],
     [{ faturamento_anual: 4800000.01 }, 'maximum'],
@@ -249,6 +269,8 @@ describe('CLT, PJ e MEI', () => {
     [{ anexo: 'IV' }, 'enum'],
     [{ atividade_mei: 1 }, 'type'],
     [{ mes_abertura_mei: 13 }, 'maximum'],
+    [{ mes_inicio_custos_pessoais: 13 }, 'maximum'],
+    [{ mes_inicio_custos_pessoais: 1.5 }, 'type'],
     [{ base: 0 }, 'additionalProperties'],
   ])('recusa %p pelo schema', async (campos, regra) => {
     await expect(cltPj.execute({ ...baseCLTPJ, ...campos })).rejects.toThrow(

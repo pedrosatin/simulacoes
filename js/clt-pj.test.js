@@ -515,6 +515,73 @@ describe('mei', () => {
     expect(mei({ faturamento: 41000, mesAbertura: 7 }).cabe).toBe(false)
   })
 
+  it('desconta 12 meses de custos pessoais quando o início não é informado', () => {
+    expect(
+      mei({ faturamento: 60000, planoSaude: 500, previdencia: 0 })
+        .custosPessoais,
+    ).toBe(6000)
+  })
+
+  it('proporcionaliza custos pessoais ao mês de início, separado da abertura', () => {
+    expect(
+      mei({
+        faturamento: 40000,
+        mesAbertura: 7,
+        mesInicioCustos: 7,
+        planoSaude: 500,
+      }),
+    ).toMatchObject({ meses: 6, custosPessoais: 3000, das: 516.3 })
+    expect(
+      mei({
+        faturamento: 40000,
+        mesAbertura: 7,
+        planoSaude: 500,
+      }).custosPessoais,
+    ).toBe(6000)
+    expect(
+      mei({
+        faturamento: 40000,
+        mesAbertura: 7,
+        mesInicioCustos: 1,
+        planoSaude: 500,
+      }).custosPessoais,
+    ).toBe(6000)
+  })
+
+  it('sem plano nem previdência, custos pessoais ficam zerados', () => {
+    expect(
+      mei({ faturamento: 40000, mesAbertura: 7, mesInicioCustos: 7 })
+        .custosPessoais,
+    ).toBe(0)
+  })
+
+  it('proporcionaliza custos do PJ ao mês de início', () => {
+    const anoTodo = liquidoAnualPJ({
+      faturamento: 120000,
+      planoSaude: 500,
+      previdencia: 100,
+    })
+    const desdeJulho = liquidoAnualPJ({
+      faturamento: 120000,
+      planoSaude: 500,
+      previdencia: 100,
+      mesInicioCustos: 7,
+    })
+    expect(anoTodo.custosPessoais).toMatchObject({
+      planoSaude: 6000,
+      previdencia: 1200,
+      total: 7200,
+      meses: 12,
+    })
+    expect(desdeJulho.custosPessoais).toMatchObject({
+      planoSaude: 3000,
+      previdencia: 600,
+      total: 3600,
+      meses: 6,
+    })
+    expect(desdeJulho.liquido - anoTodo.liquido).toBe(3600)
+  })
+
   it('aplica o limite do ano escolhido pela LC 238/2026 sem alterar MEI global', () => {
     expect(mei({ faturamento: 90000, ano: 2026 })).toMatchObject({
       ano: 2026,

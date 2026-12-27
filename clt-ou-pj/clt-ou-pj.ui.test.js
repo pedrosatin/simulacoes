@@ -239,6 +239,9 @@ describe('CLT ou PJ UI', () => {
     expect(byId('pjAbertura').options[12].textContent).toBe(
       'Em dezembro de 2027',
     )
+    expect(byId('pjInicioCustos').options[1].textContent).toBe(
+      'A partir de janeiro de 2027',
+    )
 
     fill({ cltSalario: '500000', pjFaturamento: '9000000' })
     submit()
@@ -252,5 +255,41 @@ describe('CLT ou PJ UI', () => {
     submit()
     expect(byId('cpMeiTable').hidden).toBe(true)
     expect(text('cpMeiExcesso')).toMatch(/limite do MEI de 2027, R\$ 9\.166,67/)
+  })
+
+  it('no Limpar, atualiza o ano nas opções de início dos custos pessoais', () => {
+    byId('pjAnoMei').value = '2027'
+    byId('pjAnoMei').dispatchEvent(new Event('change', { bubbles: true }))
+    expect(byId('pjInicioCustos').options[12].textContent).toBe(
+      'A partir de dezembro de 2027',
+    )
+
+    byId('cpForm').reset()
+    // O listener de reset usa setTimeout(0) para rodar depois do reset nativo.
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        expect(byId('pjAnoMei').value).toBe('2026')
+        expect(byId('pjInicioCustos').options[0].textContent).toBe('O ano todo')
+        expect(byId('pjInicioCustos').options[1].textContent).toBe(
+          'A partir de janeiro de 2026',
+        )
+        expect(byId('pjInicioCustos').options[12].textContent).toBe(
+          'A partir de dezembro de 2026',
+        )
+        resolve()
+      }, 0)
+    })
+  })
+
+  it('envia o mês de início dos custos pessoais no formulário', () => {
+    fill({
+      cltSalario: '300000',
+      pjFaturamento: '6000000',
+      pjPlano: '50000',
+    })
+    byId('pjInicioCustos').value = '7'
+    submit()
+    expect(byId('cpMeiTable').hidden).toBe(false)
+    expect(text('cpMeiLiquido')).toBe('R$ 55.967,40')
   })
 })
