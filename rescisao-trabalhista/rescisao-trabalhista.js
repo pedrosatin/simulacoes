@@ -266,10 +266,6 @@ function calculateRescision() {
   }
 }
 
-/**
- * Coleta dados do formulário
- */
-
 function countFeriasForaDoPrazo() {
   const lista = document.getElementById('feriasDobraLista')
   if (!lista) return 0
@@ -302,13 +298,14 @@ function syncFeriasDobraUI() {
     box.value = String(i)
     box.checked = marcados.has(String(i))
     label.appendChild(box)
-    label.appendChild(
-      document.createTextNode(` Período ${i}: passou dos 12 meses`),
-    )
+    label.appendChild(document.createTextNode(` Período ${i}`))
     lista.appendChild(label)
   }
 }
 
+/**
+ * Coleta dados do formulário
+ */
 function collectFormData() {
   return {
     salario: parseMoneyToFloat(document.getElementById('salario').value),
@@ -680,20 +677,21 @@ function applyVacationBonus(valorFerias) {
   return valorFerias + adicionalUmTerco
 }
 
-/** Só períodos cheios entram em dobro; teto = vencidas efetivamente pagas. */
-function periodosForaDoPrazo(dados, salariosVencidas) {
+/** Só períodos anteriores cheios entram em dobro; o que fecha na saída não tem prazo. */
+function periodosForaDoPrazo(dados, ferias) {
   const fora = Math.floor(Math.max(0, Number(dados.feriasForaDoPrazo) || 0))
-  return Math.min(fora, salariosVencidas)
+  return Math.min(fora, ferias.vencidasAnteriores)
 }
 
 /**
  * Calcula férias vencidas
  */
 function calculateVacationDue(dados) {
+  // Devidas em qualquer saída, inclusive por justa causa (CLT, art. 146)
   // Art. 137: fora do prazo concessivo (art. 134) paga em dobro; sem marca, simples.
-  const { salariosVencidas } = vacationSummary(dados)
-  const fora = periodosForaDoPrazo(dados, salariosVencidas)
-  const salarios = salariosVencidas + fora
+  const ferias = vacationSummary(dados)
+  const fora = periodosForaDoPrazo(dados, ferias)
+  const salarios = ferias.salariosVencidas + fora
   return applyVacationBonus(dados.salario * salarios)
 }
 
@@ -903,7 +901,7 @@ function vacationNotes(dados) {
 
   const periodos = ferias.vencidasAnteriores + ferias.periodosFechadosNaSaida
   if (periodos > 0) notas.push(formatVacationDueNote(periodos))
-  const fora = periodosForaDoPrazo(dados, ferias.salariosVencidas)
+  const fora = periodosForaDoPrazo(dados, ferias)
   if (fora > 0) {
     notas.push(
       fora === 1
@@ -1142,6 +1140,8 @@ if (typeof module !== 'undefined' && module.exports) {
     collectFormData,
     initializeCalculator,
     setDefaultDates,
+    syncFeriasDobraUI,
+    countFeriasForaDoPrazo,
     formatWorkPeriod,
     formatVacationDueNote,
     updateObservations,

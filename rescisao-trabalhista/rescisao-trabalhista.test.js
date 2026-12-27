@@ -18,6 +18,8 @@ const {
   collectFormData,
   initializeCalculator,
   setDefaultDates,
+  syncFeriasDobraUI,
+  countFeriasForaDoPrazo,
   formatWorkPeriod,
   formatVacationDueNote,
   updateObservations,
@@ -566,6 +568,76 @@ describe('calculateVacationDue', () => {
     expect(vacationNotes({ ...base, feriasForaDoPrazo: 1.7 })).toContain(
       '1 período de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado',
     )
+  })
+
+  it('não dobra o período que fecha na própria saída', () => {
+    // 1 anterior + 1 fechado na saída; 3 informados e 3 marcados → dobra só 1
+    const dados = {
+      salario: 3000,
+      dataAdmissao: d('2021-01-01'),
+      dataRescisao: d('2022-12-31'),
+      feriasVencidas: 3,
+      feriasForaDoPrazo: 3,
+    }
+    expect(vacationSummary(dados)).toMatchObject({
+      vencidasAnteriores: 1,
+      periodosFechadosNaSaida: 1,
+      salariosVencidas: 2,
+    })
+    expect(calculateVacationDue(dados)).toBe(12000)
+    expect(vacationNotes(dados)).toContain(
+      '1 período de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado',
+    )
+  })
+})
+
+describe('syncFeriasDobraUI', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <form id="rescisaoForm">
+        <input id="feriasVencidas" value="" />
+        <div id="feriasDobraField" hidden>
+          <div id="feriasDobraLista"></div>
+        </div>
+        <button type="reset">Limpar</button>
+      </form>
+    `
+  })
+
+  it('marca um período, Limpar desmarca, e reduzir de 2 para 1 descarta a 2ª marca', () => {
+    const input = document.getElementById('feriasVencidas')
+    input.value = '2'
+    syncFeriasDobraUI()
+    expect(
+      document.querySelectorAll('#feriasDobraLista input[type="checkbox"]'),
+    ).toHaveLength(2)
+    expect(
+      [...document.querySelectorAll('#feriasDobraLista label')].map((el) =>
+        el.textContent.trim(),
+      ),
+    ).toEqual(['Período 1', 'Período 2'])
+
+    document.getElementById('feriasDobra1').checked = true
+    document.getElementById('feriasDobra2').checked = true
+    expect(countFeriasForaDoPrazo()).toBe(2)
+
+    document.getElementById('rescisaoForm').reset()
+    syncFeriasDobraUI()
+    expect(countFeriasForaDoPrazo()).toBe(0)
+    expect(document.getElementById('feriasDobraField').hidden).toBe(true)
+
+    input.value = '2'
+    syncFeriasDobraUI()
+    document.getElementById('feriasDobra1').checked = true
+    document.getElementById('feriasDobra2').checked = true
+    input.value = '1'
+    syncFeriasDobraUI()
+    expect(
+      document.querySelectorAll('#feriasDobraLista input[type="checkbox"]'),
+    ).toHaveLength(1)
+    expect(document.getElementById('feriasDobra1').checked).toBe(true)
+    expect(document.getElementById('feriasDobra2')).toBeNull()
+    expect(countFeriasForaDoPrazo()).toBe(1)
   })
 })
 
