@@ -113,6 +113,24 @@ it.each([
   },
 )
 
+it('aplica dobra via periodos_ferias_fora_do_prazo', async () => {
+  const simples = await call({
+    ...base,
+    periodos_ferias_vencidas: 2,
+    periodos_ferias_fora_do_prazo: 0,
+  })
+  const umFora = await call({
+    ...base,
+    periodos_ferias_vencidas: 2,
+    periodos_ferias_fora_do_prazo: 1,
+  })
+  expect(simples.resultado.ferias_vencidas).toBe(8000)
+  expect(umFora.resultado.ferias_vencidas).toBe(12000)
+  expect(umFora.resultado.observacoes).toEqual(
+    expect.arrayContaining([expect.stringMatching(/em dobro/)]),
+  )
+})
+
 it.each([
   [{ salario_bruto: null }, 'required'],
   [{ salario_bruto: 0 }, 'minimum'],
@@ -123,6 +141,8 @@ it.each([
   [{ dias_aviso_trabalhado: 91 }, 'maximum'],
   [{ dias_aviso_trabalhado: 1.5 }, 'type'],
   [{ periodos_ferias_vencidas: 24.1 }, 'maximum'],
+  [{ periodos_ferias_fora_do_prazo: 1.5 }, 'type'],
+  [{ periodos_ferias_fora_do_prazo: 25 }, 'maximum'],
   [{ faltas_injustificadas: 367 }, 'maximum'],
   [{ saldo_fgts: -0.01 }, 'minimum'],
   [{ saque_aniversario: 'sim' }, 'type'],
