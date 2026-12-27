@@ -45,6 +45,7 @@ function initializeCalculator() {
   document.getElementById('dataRescisao').value = ''
   document.getElementById('dataAdmissao').value = ''
   setDefaultDates()
+  syncFeriasDobraUI()
 }
 
 /**
@@ -94,6 +95,11 @@ function setupEventListeners() {
     }
   })
 
+  const feriasVencidasInput = document.getElementById('feriasVencidas')
+  if (feriasVencidasInput) {
+    feriasVencidasInput.addEventListener('input', syncFeriasDobraUI)
+  }
+
   // "Calcular" envia o formulário; Enter num campo faz o mesmo
   const form = document.getElementById('rescisaoForm')
   form.addEventListener('submit', function (e) {
@@ -108,6 +114,7 @@ function setupEventListeners() {
       document.getElementById('dataRescisao').value = ''
       document.getElementById('dataAdmissao').value = ''
       setDefaultDates()
+      syncFeriasDobraUI()
       updateFormBasedOnRescisionType({ recalculate: false })
     })
     document.getElementById('resultado').style.display = 'none'
@@ -253,6 +260,46 @@ function calculateRescision() {
 /**
  * Coleta dados do formulário
  */
+
+function countFeriasForaDoPrazo() {
+  const lista = document.getElementById('feriasDobraLista')
+  if (!lista) return 0
+  return lista.querySelectorAll('input[type="checkbox"]:checked').length
+}
+
+// Frações (ex.: 1,5) não ganham caixa: só períodos cheios entram em dobro.
+function syncFeriasDobraUI() {
+  const input = document.getElementById('feriasVencidas')
+  const field = document.getElementById('feriasDobraField')
+  const lista = document.getElementById('feriasDobraLista')
+  if (!input || !field || !lista) return
+
+  const informados = Math.max(0, parseFloat(input.value) || 0)
+  const inteiros = Math.min(24, Math.floor(informados))
+  const marcados = new Set(
+    [...lista.querySelectorAll('input[type="checkbox"]:checked')].map(
+      (el) => el.value,
+    ),
+  )
+  lista.replaceChildren()
+  field.hidden = inteiros < 1
+  for (let i = 1; i <= inteiros; i++) {
+    const id = `feriasDobra${i}`
+    const label = document.createElement('label')
+    label.className = 'checkbox'
+    const box = document.createElement('input')
+    box.type = 'checkbox'
+    box.id = id
+    box.value = String(i)
+    box.checked = marcados.has(String(i))
+    label.appendChild(box)
+    label.appendChild(
+      document.createTextNode(` Período ${i}: prazo de concessão já passou`),
+    )
+    lista.appendChild(label)
+  }
+}
+
 function collectFormData() {
   return {
     salario: parseMoneyToFloat(document.getElementById('salario').value),
@@ -266,6 +313,7 @@ function collectFormData() {
     diasAviso: parseInt(document.getElementById('diasAviso').value) || 0,
     feriasVencidas:
       parseFloat(document.getElementById('feriasVencidas').value) || 0,
+    feriasForaDoPrazo: countFeriasForaDoPrazo(),
     faltas: Math.max(
       0,
       parseInt(document.getElementById('faltas')?.value) || 0,
@@ -627,9 +675,14 @@ function applyVacationBonus(valorFerias) {
  * Calcula férias vencidas
  */
 function calculateVacationDue(dados) {
-  // Devidas em qualquer saída, inclusive por justa causa (CLT, art. 146)
+  // Art. 137: fora do prazo concessivo (art. 134) paga em dobro; sem marca, simples.
   const { salariosVencidas } = vacationSummary(dados)
-  return applyVacationBonus(dados.salario * salariosVencidas)
+  const fora = Math.min(
+    Math.max(0, Number(dados.feriasForaDoPrazo) || 0),
+    salariosVencidas,
+  )
+  const salarios = salariosVencidas + fora
+  return applyVacationBonus(dados.salario * salarios)
 }
 
 /**
@@ -838,6 +891,17 @@ function vacationNotes(dados) {
 
   const periodos = ferias.vencidasAnteriores + ferias.periodosFechadosNaSaida
   if (periodos > 0) notas.push(formatVacationDueNote(periodos))
+  const fora = Math.min(
+    Math.max(0, Number(dados.feriasForaDoPrazo) || 0),
+    ferias.salariosVencidas,
+  )
+  if (fora > 0) {
+    notas.push(
+      fora === 1
+        ? '1 período de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado'
+        : `${formatNumber(fora, Number.isInteger(fora) ? 0 : 1)} períodos de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado`,
+    )
+  }
   return notas
 }
 
@@ -953,6 +1017,14 @@ function rescisionWebMCPTools() {
             description:
               'Períodos de 12 meses fechados antes da saída, sem férias tiradas.',
           },
+          periodos_ferias_fora_do_prazo: {
+            type: 'number',
+            minimum: 0,
+            maximum: 24,
+            default: 0,
+            description:
+              'Desses períodos, quantos já passaram do prazo de 12 meses para concessão (CLT, arts. 134 e 137). Pagos em dobro. Omita ou 0 para o pagamento simples.',
+          },
           faltas_injustificadas: {
             type: 'integer',
             minimum: 0,
@@ -991,6 +1063,7 @@ function rescisionWebMCPTools() {
           tipoRescisao: input.tipo_rescisao ?? 'demissao-sem-justa-causa',
           diasAviso: input.dias_aviso_trabalhado ?? 0,
           feriasVencidas: input.periodos_ferias_vencidas ?? 0,
+          feriasForaDoPrazo: input.periodos_ferias_fora_do_prazo ?? 0,
           faltas: input.faltas_injustificadas ?? 0,
           saldoFGTS: asShown(input.saldo_fgts ?? 0),
           saqueAniversario: input.saque_aniversario ?? false,

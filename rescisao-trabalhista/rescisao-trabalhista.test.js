@@ -490,6 +490,52 @@ describe('calculateVacationDue', () => {
     // 4500 + 1/3 of 4500 (1500) = 6000
     expect(calculateVacationDue(dados)).toBe(6000)
   })
+
+  it('sem períodos fora do prazo, mantém o pagamento simples', () => {
+    const dados = {
+      salario: 3000,
+      dataAdmissao: d('2020-03-01'),
+      dataRescisao: d('2023-06-15'),
+      feriasVencidas: 2,
+      feriasForaDoPrazo: 0,
+    }
+    expect(calculateVacationDue(dados)).toBe(8000)
+  })
+
+  it('aplica dobra só nos períodos marcados fora do prazo', () => {
+    const base = {
+      salario: 3000,
+      dataAdmissao: d('2020-03-01'),
+      dataRescisao: d('2023-06-15'),
+      feriasVencidas: 2,
+    }
+    expect(calculateVacationDue({ ...base, feriasForaDoPrazo: 1 })).toBe(12000)
+    expect(calculateVacationDue({ ...base, feriasForaDoPrazo: 2 })).toBe(16000)
+  })
+
+  it('com 0 períodos vencidos, dobra não altera o total', () => {
+    expect(
+      calculateVacationDue({
+        salario: 3000,
+        dataAdmissao: d('2020-03-01'),
+        dataRescisao: d('2023-06-15'),
+        feriasVencidas: 0,
+        feriasForaDoPrazo: 2,
+      }),
+    ).toBe(0)
+  })
+
+  it('não dobra além dos períodos efetivamente pagos', () => {
+    expect(
+      calculateVacationDue({
+        salario: 3000,
+        dataAdmissao: d('2020-03-01'),
+        dataRescisao: d('2023-06-15'),
+        feriasVencidas: 1,
+        feriasForaDoPrazo: 2,
+      }),
+    ).toBe(8000)
+  })
 })
 
 describe('calculateWorkPeriod', () => {
