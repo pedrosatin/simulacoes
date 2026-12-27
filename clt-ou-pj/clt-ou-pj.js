@@ -892,7 +892,9 @@ if (typeof document !== 'undefined') {
       setTimeout(() => {
         if (anoMei) {
           anoMei.value = String(anoMEIPadrao())
-          atualizarOpcoesAbertura(lerAnoMEI(anoMei.value))
+          const ano = lerAnoMEI(anoMei.value)
+          atualizarOpcoesAbertura(ano)
+          atualizarOpcoesInicioCustos(ano)
         }
         syncSugestao()
       })
