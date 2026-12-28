@@ -170,7 +170,7 @@ function seguroDesempregoWebMCPTools() {
     defineWebMCPTool({
       name: 'calcular_seguro_desemprego',
       title: 'Calcular seguro-desemprego',
-      description: `Simula o direito do trabalhador formal pelo tipo de saída e tempo de vínculo. Calcula o número de parcelas e seus valores em reais pela tabela de ${TABELA_SEGURO_DESEMPREGO.ano}.`,
+      description: `Simula o direito do trabalhador formal pelo tipo de saída e tempo de vínculo. Calcula o número de parcelas e seus valores em reais pelas faixas de ${TABELA_SEGURO_DESEMPREGO.ano} com piso de ${formatCurrency(salarioMinimo(new Date().getFullYear()))}.`,
       annotations: { readOnlyHint: true },
       inputSchema: {
         type: 'object',

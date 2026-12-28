@@ -48,7 +48,7 @@ const OPTIONAL_ROWS = [
 const MODE_TEXTS = {
   direto: {
     label: 'Salário bruto mensal',
-    hint: 'Valor da carteira, antes de qualquer desconto.',
+    hint: '',
     title: 'Salário líquido',
     empty:
       'Preencha o salário bruto e calcule para ver o líquido, a proporção de cada desconto e o detalhamento.',
@@ -121,7 +121,7 @@ function salaryToolInputSchema(mainField, mainDescription) {
         description: `Dependentes para o IRRF. Cada um deduz ${formatCurrency(dependentDeduction)} da base.`,
       },
       plano_saude: money(
-        'Plano de saúde descontado em folha, em reais. Entra nas deduções da base do IRRF.',
+        'Plano de saúde descontado em folha, em reais. Reduz o líquido sem alterar o IRRF mensal.',
       ),
       vale_refeicao: money(
         'Vale-refeição ou vale-alimentação descontado em folha, em reais.',
@@ -516,14 +516,16 @@ function doubtOf(origin) {
  * frase. Campos que a frase não cita voltam a vazio: a frase descreve o caso
  * inteiro.
  */
-function interpretSalaryPhrase(text) {
-  // Valores até o teto do cálculo inverso (R$ 100 milhões).
-  const fields = PHRASE_FIELDS.map((field) =>
+function salaryPhraseFields() {
+  return PHRASE_FIELDS.map((field) =>
     field.tipo === 'valor'
       ? Object.assign({}, field, { maximo: MAX_TARGET_NET })
       : field,
   )
-  const { valores, naoUsados, origens } = lerFrase(text, fields)
+}
+
+function interpretSalaryPhrase(text) {
+  const { valores, naoUsados, origens } = lerFrase(text, salaryPhraseFields())
   const inverse = valores.liquido !== undefined
   const deductions = {}
   PHRASE_DEDUCTIONS.forEach(([key]) => {
@@ -542,6 +544,104 @@ function interpretSalaryPhrase(text) {
     unused: naoUsados,
     doubts,
   }
+}
+
+// O Gemini Nano lê "recebo 4 mil" ora como bruto, ora como líquido: só classifica o que sobrou.
+const SALARY_AI_SCHEMA = {
+  type: 'object',
+  properties: {
+    tipo: { type: 'string', enum: ['dependentes', 'desconto', 'fora'] },
+  },
+  required: ['tipo'],
+  additionalProperties: false,
+}
+
+const SALARY_AI_INSTRUCTIONS = `Uma pessoa descreveu o próprio salário numa frase. Diga o que é UM número da frase. Responda só com JSON, com o campo tipo:
+"dependentes": quantidade de filhos ou dependentes (moleques, guris, meninas). Animais e outras pessoas não contam.
+"desconto": dinheiro que a empresa tira do salário, na folha ou no contracheque (academia, clube, previdência, associação, refeitório descontados).
+"fora": todo o resto. Gastos que a pessoa paga por conta própria (aluguel, mercado, escola, carro, compras), idade, ano, horas, bônus, investimentos.
+Na dúvida, responda "fora".`
+
+// O modelo só acha 45,50 na frase se o número vier escrito igual.
+const salaryAiQuestion = (text, value) =>
+  `Frase: "${text}"\nNúmero: ${Number.isInteger(value) ? value : value.toFixed(2).replace('.', ',')}`
+
+const SALARY_AI_EXAMPLES = [
+  ['ganho 5 mil, pago 700 de aluguel', 700, 'fora'],
+  ['salário 4 mil, descontam 80 do clube na folha', 80, 'desconto'],
+  ['ganho 6 mil, três pestinhas em casa', 3, 'dependentes'],
+  ['salário 7 mil, 44 horas por semana', 44, 'fora'],
+  ['ganho 9 mil, previdência de 400', 400, 'desconto'],
+  ['ganho 3 mil, luz e água dão 250', 250, 'fora'],
+  ['ganho 5 mil, tenho 2 cachorros', 2, 'fora'],
+  ['salário de 6 mil desde 2024', 2024, 'fora'],
+].map(([text, value, tipo]) => ({
+  frase: salaryAiQuestion(text, value),
+  resposta: { tipo },
+}))
+
+const SALARY_AI_TASK = {
+  instrucoes: SALARY_AI_INSTRUCTIONS,
+  exemplos: SALARY_AI_EXAMPLES,
+  esquema: SALARY_AI_SCHEMA,
+}
+
+const AI_MAX_NUMBERS = 4
+
+function leftoverNumbers(reading) {
+  if (reading.main === undefined) return []
+  return reading.unused
+    .filter(
+      ({ valor, percentual, motivo }) =>
+        !percentual && !motivo && valor > 0 && valor < reading.main,
+    )
+    .map(({ valor }) => valor)
+    .slice(0, AI_MAX_NUMBERS)
+}
+
+function acceptsAiType(reading, { tipo, valor }) {
+  if (tipo === 'desconto') return true
+  return (
+    tipo === 'dependentes' &&
+    reading.dependents === undefined &&
+    Number.isInteger(valor) &&
+    valor <= 20
+  )
+}
+
+function withConfirmed(reading, confirmed) {
+  const result = {
+    ...reading,
+    deductions: { ...reading.deductions },
+    unused: [...reading.unused],
+  }
+  confirmed.forEach(({ tipo, valor }) => {
+    if (tipo === 'dependentes') result.dependents = valor
+    else {
+      result.deductions.otherDeductions =
+        (result.deductions.otherDeductions ?? 0) + valor
+    }
+    const at = result.unused.findIndex(
+      (item) => item.valor === valor && !item.percentual && !item.motivo,
+    )
+    result.unused.splice(at, 1)
+  })
+  return result
+}
+
+const AI_QUESTIONS = {
+  desconto: {
+    question: (value) =>
+      `${formatCurrency(value)}: é descontado do seu salário na folha?`,
+    yes: () => 'Sim, descontar',
+  },
+  dependentes: {
+    question: (value) =>
+      value === 1
+        ? '1: é um dependente no Imposto de Renda?'
+        : `${value}: são dependentes no Imposto de Renda?`,
+    yes: (value) => `Sim, ${pluralize(value, 'dependente', 'dependentes')}`,
+  },
 }
 
 /** A frase com a resposta de uma dúvida aplicada. */
@@ -701,6 +801,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   salaryForm.addEventListener('input', ({ target }) => {
+    stopAi()
     if (target.id === 'salaryPhrase') return
     hideResults()
     showError('')
@@ -725,6 +826,14 @@ document.addEventListener('DOMContentLoaded', function () {
     })
     setText('grossSalaryLabel', texts.label)
     setText('grossSalary-help', texts.hint)
+    const help = byId('grossSalary-help')
+    const salaryInput = byId('grossSalary')
+    if (help) help.hidden = !texts.hint
+    if (salaryInput) {
+      if (texts.hint)
+        salaryInput.setAttribute('aria-describedby', 'grossSalary-help')
+      else salaryInput.removeAttribute('aria-describedby')
+    }
     setText('salaryResultTitle', texts.title)
     setText('salaryEmpty', texts.empty)
     byId('inverseContext').hidden = mode !== 'inverso'
@@ -734,6 +843,7 @@ document.addEventListener('DOMContentLoaded', function () {
   modeButtons.forEach((button) => {
     button.addEventListener('click', () => {
       if (button.dataset.mode === mode) return
+      stopAi()
       const input = byId('grossSalary')
       mainValues[mode] = input.value
       applyMode(button.dataset.mode)
@@ -809,7 +919,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Em uma coluna o resultado fica abaixo do botão: rola até ele. Em duas
     // colunas ele já está à vista, ao lado do formulário.
-    scrollToResult(resultsSection)
+    if (fillingFromPhrase && !doubtBox.hidden) scrollToQuestion()
+    else scrollToResult(resultsSection)
   }
 
   // "Limpar" volta o formulário e o resultado ao estado inicial.
@@ -818,6 +929,7 @@ document.addEventListener('DOMContentLoaded', function () {
     mainValues.inverso = ''
     showError('')
     hideResults()
+    stopAi()
     setText('phraseFeedback', '')
     showDoubt(null)
   })
@@ -827,44 +939,67 @@ document.addEventListener('DOMContentLoaded', function () {
   const phraseInput = byId('salaryPhrase')
   const doubtBox = byId('phraseQuestion')
   const doubtChoices = byId('phraseChoices')
+  let fillingFromPhrase = false
+
+  function scrollToQuestion() {
+    scrollToResult(doubtBox, { block: 'nearest' })
+  }
 
   // Uma dúvida por vez, depois do cálculo: a resposta reescreve a frase e
   // preenche de novo.
   function showDoubt(doubt, askedText) {
-    if (!doubtBox || !doubtChoices) return
-    doubtChoices.replaceChildren()
-    doubtBox.hidden = !doubt
-    if (!doubt) return
+    if (!doubt) {
+      showQuestion('', [])
+      return
+    }
     const config = PHRASE_DOUBTS[doubt.kind]
-    setText('phraseQuestionText', config.question(doubt.value))
-    config.choices.forEach((choice) => {
+    showQuestion(
+      config.question(doubt.value),
+      config.choices.map((choice) => ({
+        label: choice.label,
+        onChoose: () => {
+          // As posições valem para o texto da pergunta. Se a frase mudou
+          // depois, lê de novo em vez de reescrever no lugar errado.
+          if (phraseInput.value === askedText) {
+            phraseInput.value = answerSalaryDoubt(askedText, doubt, choice)
+          }
+          applyPhrase()
+        },
+      })),
+    )
+  }
+
+  function showQuestion(question, choices) {
+    if (!doubtBox || !doubtChoices) return
+    aiQuestionOpen = false
+    doubtChoices.replaceChildren()
+    doubtBox.hidden = choices.length === 0
+    if (choices.length === 0) return
+    setText('phraseQuestionText', question)
+    choices.forEach(({ label, onChoose }) => {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'btn btn--ghost'
-      button.textContent = choice.label
+      button.textContent = label
       button.addEventListener('click', () => {
-        // As posições valem para o texto da pergunta. Se a frase mudou
-        // depois, lê de novo em vez de reescrever no lugar errado.
-        if (phraseInput.value === askedText) {
-          phraseInput.value = answerSalaryDoubt(askedText, doubt, choice)
-        }
-        applyPhrase()
-        // Próxima dúvida, se houver; senão, de volta à frase.
+        onChoose()
         const next = doubtChoices.querySelector('button')
-        ;(next || phraseInput).focus()
+        // No campo da frase, o foco abriria o teclado do celular sobre o resultado.
+        ;(next || byId('applyPhrase')).focus({ preventScroll: true })
       })
       doubtChoices.append(button)
     })
   }
 
-  function applyPhrase() {
-    if (!phraseInput || !phraseInput.value.trim()) return
-    const reading = interpretSalaryPhrase(phraseInput.value)
+  function fillFromReading(reading, askNext) {
     setText('phraseFeedback', describeSalaryPhrase(reading))
-    showDoubt(
-      reading.main === undefined ? null : reading.doubts[0] || null,
-      phraseInput.value,
-    )
+    if (askNext) askNext()
+    else {
+      showDoubt(
+        reading.main === undefined ? null : reading.doubts[0] || null,
+        phraseInput.value,
+      )
+    }
     if (reading.main === undefined) return
 
     if (reading.mode !== mode) {
@@ -884,10 +1019,191 @@ document.addEventListener('DOMContentLoaded', function () {
     const disclosure = byId('healthPlan').closest('details')
     if (disclosure && anyDeduction) disclosure.open = true
 
-    salaryForm.requestSubmit()
+    fillingFromPhrase = true
+    try {
+      salaryForm.requestSubmit()
+    } finally {
+      fillingFromPhrase = false
+    }
   }
 
-  byId('applyPhrase')?.addEventListener('click', applyPhrase)
+  // --- IA do navegador (js/frase-ia.js) ---
+  // Sem motor, nada aparece e a frase segue pelas regras.
+  const aiBox = byId('phraseAi')
+  const aiAction = byId('phraseAiAction')
+  const aiProgress = byId('phraseAiProgress')
+  const ai =
+    aiBox && typeof window.criarIaDaFrase === 'function'
+      ? window.criarIaDaFrase(SALARY_AI_TASK)
+      : null
+  // 'baixando' (download que a pessoa pediu) ou 'carregando' (do cache).
+  let aiBusy = null
+  let aiLoaded = false
+  let aiPercent = 0
+  let aiError = ''
+  let aiNote = ''
+  let aiReading = null
+  let aiQuestionOpen = false
+
+  const aiActive = () => ai?.estado === 'pronto' && !ai.soRegras
+
+  function renderAi() {
+    if (!ai || !aiBox) return
+    aiBox.hidden = ai.estado === 'indisponivel'
+    if (aiBox.hidden) return
+    aiProgress.hidden = aiBusy === null
+    aiProgress.value = aiPercent
+    let status = ''
+    let action = ''
+    if (aiBusy === 'baixando') {
+      status = `Baixando o modelo… ${aiPercent}%. Enquanto isso, as frases seguem pelas regras.`
+    } else if (aiBusy === 'carregando') {
+      status = `Preparando a IA do navegador… ${aiPercent}%`
+    } else if (ai.estado === 'pronto') {
+      if (ai.soRegras) status = 'Frases lidas só pelas regras.'
+      else if (aiReading) status = 'Vendo com a IA o que ficou de fora…'
+      else {
+        status =
+          aiNote ||
+          'Se sobrar um número na frase, a IA do navegador ajuda a entender. Tudo no aparelho.'
+      }
+      action = ai.soRegras ? 'Usar a IA do navegador' : 'Usar só as regras'
+    } else {
+      status = aiError
+      action = 'Usar também a IA do Chrome (baixa cerca de 4 GB uma vez)'
+    }
+    setText('phraseAiStatus', status)
+    aiAction.textContent = action
+    aiAction.hidden = !action
+  }
+
+  // preparar() roda direto no clique: o download do Chrome exige a ativação.
+  function prepareAi(busy) {
+    aiBusy = busy
+    aiPercent = 0
+    aiError = ''
+    const ready = ai.preparar({
+      aoProgresso: (fraction) => {
+        aiPercent = Math.min(100, Math.max(0, Math.round(fraction * 100)))
+        renderAi()
+      },
+    })
+    renderAi()
+    return ready.then(
+      () => {
+        aiBusy = null
+        aiLoaded = true
+        renderAi()
+      },
+      (error) => {
+        aiBusy = null
+        if (busy === 'baixando') {
+          const reason = error?.message || 'erro desconhecido'
+          aiError = `Não deu para baixar o modelo (${reason}). As frases seguem pelas regras.`
+        }
+        renderAi()
+      },
+    )
+  }
+
+  aiAction?.addEventListener('click', () => {
+    if (!ai || aiBusy) return
+    if (ai.estado === 'pronto') {
+      ai.soRegras = !ai.soRegras
+      if (ai.soRegras) stopAi()
+      renderAi()
+      return
+    }
+    ai.soRegras = false
+    prepareAi('baixando')
+  })
+
+  // Com o modelo já no aparelho, carrega ao focar a frase, antes de ler.
+  phraseInput?.addEventListener('focus', () => {
+    if (aiActive() && !aiBusy && !aiLoaded) prepareAi('carregando')
+  })
+
+  if (ai) {
+    ai.detectar()
+      .then(() => renderAi())
+      .catch(() => {})
+  }
+
+  function stopAi() {
+    if (!aiReading && !aiNote && !aiQuestionOpen) return
+    aiReading?.abort()
+    aiReading = null
+    aiNote = ''
+    if (aiQuestionOpen) showDoubt(null)
+    renderAi()
+  }
+
+  // Dúvida das regras vem antes da IA: a resposta reescreve a frase e muda o que sobra.
+  function applyPhrase() {
+    if (!phraseInput || !phraseInput.value.trim()) return
+    stopAi()
+    const text = phraseInput.value
+    const reading = interpretSalaryPhrase(text)
+    fillFromReading(reading)
+    if (reading.doubts.length === 0 && aiActive()) askAi(text, reading)
+  }
+
+  async function askAi(text, reading) {
+    const numbers = leftoverNumbers(reading)
+    if (numbers.length === 0) return
+    const controller = new AbortController()
+    const { signal } = controller
+    aiReading = controller
+    renderAi()
+    const answers = await Promise.allSettled(
+      numbers.map((valor) => ai.ler(salaryAiQuestion(text, valor), { signal })),
+    )
+    if (signal.aborted) return
+    aiReading = null
+    aiNote = answers.some(({ status }) => status === 'rejected')
+      ? 'A IA do navegador não respondeu direito; confira os números que ficaram de fora.'
+      : ''
+    renderAi()
+    const found = answers
+      .map(({ value }, i) => ({ tipo: value?.tipo, valor: numbers[i] }))
+      .filter((answer) => acceptsAiType(reading, answer))
+    confirmAi(reading, found, [])
+  }
+
+  function confirmAi(reading, [current, ...rest], confirmed) {
+    if (!current) {
+      showDoubt(null)
+      return
+    }
+    const { tipo, valor } = current
+    if (!acceptsAiType(withConfirmed(reading, confirmed), current)) {
+      confirmAi(reading, rest, confirmed)
+      return
+    }
+    const { question, yes } = AI_QUESTIONS[tipo]
+    showQuestion(question(valor), [
+      {
+        label: yes(valor),
+        onChoose: () => {
+          const accepted = [...confirmed, current]
+          fillFromReading(withConfirmed(reading, accepted), () =>
+            confirmAi(reading, rest, accepted),
+          )
+        },
+      },
+      {
+        label: 'Não',
+        onChoose: () => {
+          confirmAi(reading, rest, confirmed)
+          if (!aiQuestionOpen) scrollToResult(resultsSection)
+        },
+      },
+    ])
+    aiQuestionOpen = true
+    scrollToQuestion()
+  }
+
+  byId('applyPhrase')?.addEventListener('click', () => applyPhrase())
   // Enter no campo da frase preenche, em vez de enviar o formulário.
   phraseInput?.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return
@@ -975,5 +1291,9 @@ if (typeof module !== 'undefined' && module.exports) {
     describeSalaryPhrase,
     answerSalaryDoubt,
     PHRASE_DOUBTS,
+    leftoverNumbers,
+    withConfirmed,
+    SALARY_AI_TASK,
+    salaryAiQuestion,
   }
 }

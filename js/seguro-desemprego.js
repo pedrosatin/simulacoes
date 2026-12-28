@@ -15,7 +15,7 @@
 const TABELA_SEGURO_DESEMPREGO = {
   ano: 2026,
   vigencia: '11/01/2026',
-  piso: 1621,
+  piso: salarioMinimo(2026),
   limiteFaixa1: 2222.17,
   limiteFaixa2: 3703.99,
   fatorFaixa1: 0.8,
@@ -52,10 +52,6 @@ const PARCELAS_SEGURO_DESEMPREGO = [
     { meses: 6, parcelas: 3 },
   ],
 ]
-
-// Do 7º ao 120º dia contados do dia seguinte à dispensa (Resolução CODEFAT
-// 957/2022, art. 41).
-const PRAZO_SEGURO_DESEMPREGO = { inicio: 7, fim: 120 }
 
 const MOTIVOS_SEM_DIREITO = {
   'justa-causa':
@@ -151,7 +147,7 @@ function mediaDosSalarios(salarios) {
  * `calculado` é o resultado da faixa e `valor` o mesmo número já com o piso do
  * salário mínimo. Média que não é um número positivo devolve null.
  */
-function valorDaParcela(mediaSalarios) {
+function valorDaParcela(mediaSalarios, ano = new Date().getFullYear()) {
   if (!(mediaSalarios > 0) || !isFinite(mediaSalarios)) return null
 
   const t = TABELA_SEGURO_DESEMPREGO
@@ -175,7 +171,7 @@ function valorDaParcela(mediaSalarios) {
       )
   }
 
-  const piso = emCentavos(t.piso)
+  const piso = emCentavos(salarioMinimo(ano))
   return {
     media: media / 100,
     faixa,
@@ -190,7 +186,6 @@ if (typeof module !== 'undefined' && module.exports) {
     TABELA_SEGURO_DESEMPREGO,
     CARENCIA_SEGURO_DESEMPREGO,
     PARCELAS_SEGURO_DESEMPREGO,
-    PRAZO_SEGURO_DESEMPREGO,
     carenciaDaSolicitacao,
     temDireito,
     numeroDeParcelas,

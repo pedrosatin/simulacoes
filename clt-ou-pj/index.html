@@ -456,6 +456,22 @@
                     >
                   </div>
                   <div class="field">
+                    <label class="field__label" for="pjInicioCustos"
+                      >Início dos custos pessoais</label
+                    >
+                    <select
+                      id="pjInicioCustos"
+                      class="select"
+                      aria-describedby="pjInicioCustos-help"
+                    >
+                      <option value="" selected>O ano todo</option>
+                    </select>
+                    <span id="pjInicioCustos-help" class="field__hint"
+                      >Mês em que você começou a pagar o plano e a
+                      previdência.</span
+                    >
+                  </div>
+                  <div class="field">
                     <label class="field__label" for="pjAnexo"
                       >Anexo do Simples</label
                     >
@@ -494,7 +510,7 @@
                   </div>
                   <div class="field">
                     <label class="field__label" for="pjAnoMei"
-                      >Ano do limite do MEI</label
+                      >Ano do MEI</label
                     >
                     <select
                       id="pjAnoMei"
@@ -506,12 +522,12 @@
                       </option>
                       <option value="2027">2027 (até R$ 110 mil)</option>
                       <option value="2028">
-                        2028 em diante (até R$ 140 mil)
+                        2028 (até R$ 140 mil)
                       </option>
                     </select>
                     <span id="pjAnoMei-help" class="field__hint"
-                      >A LC 238/2026 sobe o teto do MEI; INSS, IR e DAS ainda
-                      usam as tabelas de 2026.</span
+                      >O ano muda o teto e o DAS do MEI. Em 2028, estimamos o DAS
+                      com valores de 2027. CLT e PJ usam as tabelas de 2026.</span
                     >
                   </div>
                   <div class="field">
@@ -1038,6 +1054,15 @@
               CGSN 140/2018, art. 26, § 1º).
             </p>
             <p>
+              A partir de janeiro de 2027, o fator R exclui também o mês
+              anterior à apuração. Para janeiro, entram dezembro de 2025 a
+              novembro de 2026. Como a simulação supõe receita, pró-labore e
+              CPP constantes, o resultado é o mesmo. Empresas nos dois
+              primeiros meses de atividade ficam fora da simulação. Nesses
+              meses, o fator é 28% pela
+              <a href="https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=152832">Resolução CGSN 190/2026</a>.
+            </p>
+            <p>
               A conta é circular: o anexo define a CPP, e a CPP define o anexo.
               A calculadora supõe um histórico estável no Anexo III e usa a
               parte da CPP no DAS dele: 43,4% da 1ª à 5ª faixa (na 5ª, com o
@@ -1068,7 +1093,18 @@
               81,05 de INSS (5% do salário mínimo) mais R$ 1,00 de ICMS no
               comércio e R$ 5,00 de ISS nos serviços. A LC 238/2026 sobe o
               limite para R$ 110.000,00 em 2027 e R$ 140.000,00 a partir de
-              2028. Quem passa do limite em até 20% paga em janeiro o DAS do
+              2028. O art. 3º condiciona o aumento à previsão da renúncia
+              nas leis orçamentárias de 2027 a 2029.
+            </p>
+            <p>
+              Em 2027, 5% do
+              <a href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d13219.htm">mínimo de R$ 1.743,00</a>
+              dão R$ 87,15 de INSS. Além do ICMS e do ISS conforme a atividade,
+              entram R$ 0,994 de CBS e R$ 0,006 de IBS pelo
+              <a href="https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/152832/anexo/85784">anexo da Resolução CGSN 190/2026</a>.
+            </p>
+            <p>
+              Quem passa do limite em até 20% paga em janeiro o DAS do
               Simples sobre o excesso e vira microempresa no ano seguinte; acima
               de 20%, o desenquadramento volta a janeiro do ano do excesso, ou à
               abertura.

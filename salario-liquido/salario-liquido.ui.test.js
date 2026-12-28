@@ -41,6 +41,25 @@ describe('Salário Líquido UI', () => {
     expect(document.getElementById('dependents').value).toBe('0')
   })
 
+  it('toggles grossSalary help visibility and aria-describedby when switching modes', () => {
+    const help = document.getElementById('grossSalary-help')
+    const input = document.getElementById('grossSalary')
+    const inverso = document.querySelector('[data-mode="inverso"]')
+    const direto = document.querySelector('[data-mode="direto"]')
+
+    expect(help.hidden).toBe(true)
+    expect(input.hasAttribute('aria-describedby')).toBe(false)
+
+    inverso.click()
+    expect(help.hidden).toBe(false)
+    expect(help.textContent).toContain('caia na conta')
+    expect(input.getAttribute('aria-describedby')).toBe('grossSalary-help')
+
+    direto.click()
+    expect(help.hidden).toBe(true)
+    expect(input.hasAttribute('aria-describedby')).toBe(false)
+  })
+
   it('should show inline error and abort when gross salary is 0 or negative', () => {
     document.getElementById('grossSalary').value = '0'
     document.getElementById('salaryForm').dispatchEvent(new Event('submit'))

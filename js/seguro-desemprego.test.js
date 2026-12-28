@@ -102,6 +102,12 @@ describe('numeroDeParcelas', () => {
   })
 })
 
+it('troca só o piso em janeiro de 2027', () => {
+  expect(valorDaParcela(2100, 2026).valor).toBe(1680)
+  expect(valorDaParcela(2100, 2027).valor).toBe(1743)
+  expect(valorDaParcela(3000, 2027)).toEqual(valorDaParcela(3000, 2026))
+})
+
 describe('valorDaParcela (tabela de 2026)', () => {
   it('fixa os valores publicados pelo MTE', () => {
     expect(TABELA_SEGURO_DESEMPREGO).toMatchObject({
@@ -123,7 +129,7 @@ describe('valorDaParcela (tabela de 2026)', () => {
     [3704, 3, 2518.65],
     [30000, 3, 2518.65],
   ])('média %d cai na faixa %i e paga %d', (media, faixa, valor) => {
-    expect(valorDaParcela(media)).toMatchObject({
+    expect(valorDaParcela(media, 2026)).toMatchObject({
       faixa,
       valor,
       pisoAplicado: false,
@@ -137,7 +143,7 @@ describe('valorDaParcela (tabela de 2026)', () => {
     [2026.25, 1621, false],
     [2026.27, 1621.02, false],
   ])('média %d: conta %d, piso aplicado %s', (media, calculado, piso) => {
-    expect(valorDaParcela(media)).toMatchObject({
+    expect(valorDaParcela(media, 2026)).toMatchObject({
       calculado,
       valor: Math.max(calculado, 1621),
       pisoAplicado: piso,

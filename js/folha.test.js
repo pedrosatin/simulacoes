@@ -70,12 +70,12 @@ describe('calculateIRRF', () => {
 
 describe('calculateIRRFBase', () => {
   it('usa o desconto simplificado quando ele é maior que as deduções', () => {
-    expect(calculateIRRFBase(3000, 248.6, 0, 0)).toBeCloseTo(2392.8, 2)
+    expect(calculateIRRFBase(3000, 248.6, 0)).toBeCloseTo(2392.8, 2)
   })
 
   it('usa INSS e dependentes quando somam mais que o simplificado', () => {
     // 10.000 − (988,09 + 2 × 189,59)
-    expect(calculateIRRFBase(10000, 988.09, 2, 0)).toBeCloseTo(8632.73, 2)
+    expect(calculateIRRFBase(10000, 988.09, 2)).toBeCloseTo(8632.73, 2)
   })
 })
 

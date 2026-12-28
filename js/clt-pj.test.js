@@ -442,6 +442,31 @@ describe('distribuicaoDividendos', () => {
 })
 
 describe('mei', () => {
+  it.each([
+    ['comercio', 89.15],
+    ['servicos', 93.15],
+    ['ambos', 94.15],
+  ])(
+    'soma CBS e IBS antes de arredondar o DAS de 2027 para %s',
+    (atividade, dasMensal) => {
+      expect(
+        mei({ ano: 2027, atividade, faturamento: 9000, mesAbertura: 12 }),
+      ).toMatchObject({
+        anoDas: 2027,
+        inssMensal: 87.15,
+        dasMensal,
+        das: dasMensal,
+      })
+    },
+  )
+  it('identifica a referência do DAS estimado em 2028', () => {
+    expect(mei({ ano: 2028, faturamento: 140000 })).toMatchObject({
+      anoDas: 2027,
+      limite: 140000,
+      dasMensal: 93.15,
+    })
+  })
+
   it('cabe no limite: faturamento menos 12 DAS de serviços', () => {
     // DAS: 81,05 (5% de 1.621) + 5 de ISS = 86,05; 12 × 86,05 = 1.032,60.
     // Líquido: 60.000 − 1.032,60 = 58.967,40.
@@ -488,6 +513,73 @@ describe('mei', () => {
       cabe: true,
     })
     expect(mei({ faturamento: 41000, mesAbertura: 7 }).cabe).toBe(false)
+  })
+
+  it('desconta 12 meses de custos pessoais quando o início não é informado', () => {
+    expect(
+      mei({ faturamento: 60000, planoSaude: 500, previdencia: 0 })
+        .custosPessoais,
+    ).toBe(6000)
+  })
+
+  it('proporcionaliza custos pessoais ao mês de início, separado da abertura', () => {
+    expect(
+      mei({
+        faturamento: 40000,
+        mesAbertura: 7,
+        mesInicioCustos: 7,
+        planoSaude: 500,
+      }),
+    ).toMatchObject({ meses: 6, custosPessoais: 3000, das: 516.3 })
+    expect(
+      mei({
+        faturamento: 40000,
+        mesAbertura: 7,
+        planoSaude: 500,
+      }).custosPessoais,
+    ).toBe(6000)
+    expect(
+      mei({
+        faturamento: 40000,
+        mesAbertura: 7,
+        mesInicioCustos: 1,
+        planoSaude: 500,
+      }).custosPessoais,
+    ).toBe(6000)
+  })
+
+  it('sem plano nem previdência, custos pessoais ficam zerados', () => {
+    expect(
+      mei({ faturamento: 40000, mesAbertura: 7, mesInicioCustos: 7 })
+        .custosPessoais,
+    ).toBe(0)
+  })
+
+  it('proporcionaliza custos do PJ ao mês de início', () => {
+    const anoTodo = liquidoAnualPJ({
+      faturamento: 120000,
+      planoSaude: 500,
+      previdencia: 100,
+    })
+    const desdeJulho = liquidoAnualPJ({
+      faturamento: 120000,
+      planoSaude: 500,
+      previdencia: 100,
+      mesInicioCustos: 7,
+    })
+    expect(anoTodo.custosPessoais).toMatchObject({
+      planoSaude: 6000,
+      previdencia: 1200,
+      total: 7200,
+      meses: 12,
+    })
+    expect(desdeJulho.custosPessoais).toMatchObject({
+      planoSaude: 3000,
+      previdencia: 600,
+      total: 3600,
+      meses: 6,
+    })
+    expect(desdeJulho.liquido - anoTodo.liquido).toBe(3600)
   })
 
   it('aplica o limite do ano escolhido pela LC 238/2026 sem alterar MEI global', () => {

@@ -237,6 +237,27 @@
                 >Opcional. A frase preenche os campos abaixo e calcula. Nada
                 sai do seu aparelho.</span
               >
+              <div id="phraseAi" class="phrase__ai" hidden>
+                <span
+                  id="phraseAiStatus"
+                  class="field__hint"
+                  aria-live="polite"
+                ></span>
+                <button
+                  type="button"
+                  id="phraseAiAction"
+                  class="phrase__link"
+                  hidden
+                ></button>
+                <progress
+                  id="phraseAiProgress"
+                  class="phrase__progress"
+                  max="100"
+                  value="0"
+                  aria-label="Download do modelo"
+                  hidden
+                ></progress>
+              </div>
               <p
                 id="phraseFeedback"
                 class="field__hint phrase__feedback"
@@ -291,12 +312,10 @@
                     placeholder="0,00"
                     autocomplete="off"
                     required
-                    aria-describedby="grossSalary-help" aria-errormessage="salaryError"
+                    aria-errormessage="salaryError"
                   />
                 </div>
-                <span id="grossSalary-help" class="field__hint"
-                  >Valor da carteira, antes de qualquer desconto.</span
-                >
+                <span id="grossSalary-help" class="field__hint" hidden></span>
               </div>
 
               <div class="field">
@@ -359,7 +378,7 @@
                       />
                     </div>
                     <span id="healthPlan-help" class="field__hint"
-                      >Também entra como dedução do IRRF.</span
+                      >Reduz o líquido. O IRRF mensal permanece igual.</span
                     >
                   </div>
                   <div class="field">
@@ -638,7 +657,7 @@
             <p>
               Primeiro sai o INSS, cobrado por faixas: cada parte do salário paga
               a alíquota da sua faixa, até o teto. Depois vem o IRRF, que incide
-              sobre o bruto menos o INSS, os dependentes e o plano de saúde, ou
+              sobre o bruto menos o INSS e a dedução por dependentes, ou
               menos o desconto simplificado, o que for maior.
             </p>
             <p>
@@ -716,6 +735,7 @@
     <script src="../js/ui.js"></script>
     <script src="../js/folha.js"></script>
     <script src="../js/frase.js"></script>
+    <script src="../js/frase-ia.js"></script>
     <script src="../js/webmcp.js"></script>
     <script src="salario-liquido.js"></script>
   </body>

@@ -25,8 +25,6 @@ const CONSTANTS = {
   AVISO_PREVIO_MAXIMO: 90, // Lei 12.506/2011, art. 1º, parágrafo único
   MULTA_FGTS_DEMISSAO: 0.4, // 40%
   MULTA_FGTS_ACORDO: 0.2, // 20%
-  // Atualizar anualmente conforme decreto do salário mínimo nacional
-  SALARIO_MINIMO_VIGENTE: 1621, // Salário mínimo 2026
 }
 
 // Inicialização da aplicação
@@ -47,6 +45,7 @@ function initializeCalculator() {
   document.getElementById('dataRescisao').value = ''
   document.getElementById('dataAdmissao').value = ''
   setDefaultDates()
+  syncFeriasDobraUI()
 }
 
 /**
@@ -96,6 +95,20 @@ function setupEventListeners() {
     }
   })
 
+  const feriasVencidasInput = document.getElementById('feriasVencidas')
+  if (feriasVencidasInput) {
+    feriasVencidasInput.addEventListener('input', syncFeriasDobraUI)
+  }
+
+  const feriasDobraLista = document.getElementById('feriasDobraLista')
+  if (feriasDobraLista) {
+    feriasDobraLista.addEventListener('change', function () {
+      if (validateBasicInputs()) {
+        calculateRescision()
+      }
+    })
+  }
+
   // "Calcular" envia o formulário; Enter num campo faz o mesmo
   const form = document.getElementById('rescisaoForm')
   form.addEventListener('submit', function (e) {
@@ -110,6 +123,7 @@ function setupEventListeners() {
       document.getElementById('dataRescisao').value = ''
       document.getElementById('dataAdmissao').value = ''
       setDefaultDates()
+      syncFeriasDobraUI()
       updateFormBasedOnRescisionType({ recalculate: false })
     })
     document.getElementById('resultado').style.display = 'none'
@@ -184,8 +198,8 @@ function validateDates() {
   return !warning
 }
 
-function rescisionSalaryWarning(salario) {
-  const minimo = CONSTANTS.SALARIO_MINIMO_VIGENTE
+function rescisionSalaryWarning(salario, dataRescisao) {
+  const minimo = salarioMinimo(dataRescisao.getFullYear())
   return salario < minimo
     ? `O salário informado (${formatMoney(salario)}) está abaixo do salário mínimo (${formatMoney(minimo)}).`
     : ''
@@ -232,7 +246,7 @@ function calculateRescision() {
     // Coleta dados do formulário
     const dados = collectFormData()
 
-    const warning = rescisionSalaryWarning(dados.salario)
+    const warning = rescisionSalaryWarning(dados.salario, dados.dataRescisao)
     if (warning && !confirm(`${warning} Deseja continuar?`)) return
 
     // Calcula período trabalhado
@@ -252,6 +266,43 @@ function calculateRescision() {
   }
 }
 
+function countFeriasForaDoPrazo() {
+  const lista = document.getElementById('feriasDobraLista')
+  if (!lista) return 0
+  return lista.querySelectorAll('input[type="checkbox"]:checked').length
+}
+
+// Frações (ex.: 1,5) não ganham caixa: só períodos cheios entram em dobro.
+function syncFeriasDobraUI() {
+  const input = document.getElementById('feriasVencidas')
+  const field = document.getElementById('feriasDobraField')
+  const lista = document.getElementById('feriasDobraLista')
+  if (!input || !field || !lista) return
+
+  const informados = Math.max(0, parseFloat(input.value) || 0)
+  const inteiros = Math.min(24, Math.floor(informados))
+  const marcados = new Set(
+    [...lista.querySelectorAll('input[type="checkbox"]:checked')].map(
+      (el) => el.value,
+    ),
+  )
+  lista.replaceChildren()
+  field.hidden = inteiros < 1
+  for (let i = 1; i <= inteiros; i++) {
+    const id = `feriasDobra${i}`
+    const label = document.createElement('label')
+    label.className = 'checkbox'
+    const box = document.createElement('input')
+    box.type = 'checkbox'
+    box.id = id
+    box.value = String(i)
+    box.checked = marcados.has(String(i))
+    label.appendChild(box)
+    label.appendChild(document.createTextNode(` Período ${i}`))
+    lista.appendChild(label)
+  }
+}
+
 /**
  * Coleta dados do formulário
  */
@@ -268,6 +319,7 @@ function collectFormData() {
     diasAviso: parseInt(document.getElementById('diasAviso').value) || 0,
     feriasVencidas:
       parseFloat(document.getElementById('feriasVencidas').value) || 0,
+    feriasForaDoPrazo: countFeriasForaDoPrazo(),
     faltas: Math.max(
       0,
       parseInt(document.getElementById('faltas')?.value) || 0,
@@ -320,9 +372,20 @@ function calculateRescisionBenefits(dados, periodo) {
  * Calcula saldo de salário (dias trabalhados no mês da rescisão)
  */
 function calculateSalaryBalance(dados) {
-  const diaRescisao = dados.dataRescisao.getDate()
+  const { dataAdmissao, dataRescisao } = dados
+  const ano = dataRescisao.getFullYear()
+  const mes = dataRescisao.getMonth()
+  const admitidoNoMes =
+    dataAdmissao?.getFullYear() === ano && dataAdmissao.getMonth() === mes
+  const primeiroDia = admitidoNoMes ? dataAdmissao.getDate() : 1
+  const ultimoDiaDoMes = new Date(ano, mes + 1, 0).getDate()
 
-  return (dados.salario / CONSTANTS.DIAS_MES) * diaRescisao
+  const dias =
+    primeiroDia === 1 && dataRescisao.getDate() === ultimoDiaDoMes
+      ? CONSTANTS.DIAS_MES
+      : Math.min(dataRescisao.getDate() - primeiroDia + 1, CONSTANTS.DIAS_MES)
+
+  return (dados.salario / CONSTANTS.DIAS_MES) * dias
 }
 
 /** Dias de aviso prévio: 30 mais 3 por ano completo, até 90 (Lei 12.506/2011) */
@@ -339,12 +402,15 @@ function diasAvisoProporcional(anosCompletos) {
  * trabalhados. No acordo, entra a metade (CLT, art. 484-A, I, a).
  */
 function diasAvisoIndenizado(dados, anosCompletos) {
-  // Justa causa não tem direito a aviso prévio
-  if (dados.tipoRescisao === 'demissao-justa-causa') return 0
+  // No pedido de demissão o aviso é devido pelo empregado (CLT, art. 487, § 2º)
+  if (
+    dados.tipoRescisao === 'demissao-justa-causa' ||
+    dados.tipoRescisao === 'pedido-demissao'
+  ) {
+    return 0
+  }
 
   const trabalhados = dados.diasAviso || 0
-  // Pedido de demissão: apenas se o empregado der aviso prévio ao empregador
-  if (dados.tipoRescisao === 'pedido-demissao' && trabalhados === 0) return 0
 
   const dias = Math.max(0, diasAvisoProporcional(anosCompletos) - trabalhados)
   return dados.tipoRescisao === 'acordo' ? dias * 0.5 : dias
@@ -611,13 +677,22 @@ function applyVacationBonus(valorFerias) {
   return valorFerias + adicionalUmTerco
 }
 
+/** Só períodos anteriores cheios entram em dobro; o que fecha na saída não tem prazo. */
+function periodosForaDoPrazo(dados, ferias) {
+  const fora = Math.floor(Math.max(0, Number(dados.feriasForaDoPrazo) || 0))
+  return Math.min(fora, Math.floor(ferias.vencidasAnteriores))
+}
+
 /**
  * Calcula férias vencidas
  */
 function calculateVacationDue(dados) {
   // Devidas em qualquer saída, inclusive por justa causa (CLT, art. 146)
-  const { salariosVencidas } = vacationSummary(dados)
-  return applyVacationBonus(dados.salario * salariosVencidas)
+  // Art. 137: fora do prazo concessivo (art. 134) paga em dobro; sem marca, simples.
+  const ferias = vacationSummary(dados)
+  const fora = periodosForaDoPrazo(dados, ferias)
+  const salarios = ferias.salariosVencidas + fora
+  return applyVacationBonus(dados.salario * salarios)
 }
 
 /**
@@ -826,6 +901,14 @@ function vacationNotes(dados) {
 
   const periodos = ferias.vencidasAnteriores + ferias.periodosFechadosNaSaida
   if (periodos > 0) notas.push(formatVacationDueNote(periodos))
+  const fora = periodosForaDoPrazo(dados, ferias)
+  if (fora > 0) {
+    notas.push(
+      fora === 1
+        ? '1 período de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado'
+        : `${formatNumber(fora, 0)} períodos de férias vencidas em dobro (CLT, art. 137): prazo de concessão ultrapassado`,
+    )
+  }
   return notas
 }
 
@@ -895,7 +978,7 @@ function rescisionWebMCPTools() {
       name: 'calcular_rescisao_trabalhista',
       title: 'Calcular rescisão trabalhista',
       description:
-        'Calcula em reais as verbas brutas da rescisão, incluindo aviso prévio, férias, 13º e multa do FGTS. Usa o salário mínimo de 2026 para o aviso sobre remuneração.',
+        'Calcula em reais as verbas brutas da rescisão, incluindo aviso prévio, férias, 13º e multa do FGTS. Usa o salário mínimo de 2026 ou 2027 conforme a data de saída para o aviso sobre remuneração.',
       annotations: { readOnlyHint: true },
       inputSchema: {
         type: 'object',
@@ -941,6 +1024,14 @@ function rescisionWebMCPTools() {
             description:
               'Períodos de 12 meses fechados antes da saída, sem férias tiradas.',
           },
+          periodos_ferias_fora_do_prazo: {
+            type: 'integer',
+            minimum: 0,
+            maximum: 24,
+            default: 0,
+            description:
+              'Desses períodos inteiros, quantos já passaram do prazo de 12 meses para concessão (CLT, arts. 134 e 137). Pagos em dobro. Omita ou 0 para o pagamento simples.',
+          },
           faltas_injustificadas: {
             type: 'integer',
             minimum: 0,
@@ -979,6 +1070,7 @@ function rescisionWebMCPTools() {
           tipoRescisao: input.tipo_rescisao ?? 'demissao-sem-justa-causa',
           diasAviso: input.dias_aviso_trabalhado ?? 0,
           feriasVencidas: input.periodos_ferias_vencidas ?? 0,
+          feriasForaDoPrazo: input.periodos_ferias_fora_do_prazo ?? 0,
           faltas: input.faltas_injustificadas ?? 0,
           saldoFGTS: asShown(input.saldo_fgts ?? 0),
           saqueAniversario: input.saque_aniversario ?? false,
@@ -1002,7 +1094,7 @@ function rescisionWebMCPTools() {
         }
 
         return {
-          aviso: rescisionSalaryWarning(dados.salario),
+          aviso: rescisionSalaryWarning(dados.salario, dados.dataRescisao),
           resultado: {
             saldo_salario: asShown(verbas.saldoSalario),
             aviso_previo: asShown(verbas.avisoPrevio),
@@ -1048,6 +1140,8 @@ if (typeof module !== 'undefined' && module.exports) {
     collectFormData,
     initializeCalculator,
     setDefaultDates,
+    syncFeriasDobraUI,
+    countFeriasForaDoPrazo,
     formatWorkPeriod,
     formatVacationDueNote,
     updateObservations,
