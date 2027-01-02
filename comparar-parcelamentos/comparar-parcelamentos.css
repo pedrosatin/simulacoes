@@ -66,6 +66,11 @@
   padding-right: var(--space-6);
 }
 
+.offers thead th {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .offers.has-third :is(th, td):not(:first-child) {
   font-size: var(--text-sm);
 }
@@ -81,7 +86,8 @@
 @container (max-width: 560px) {
   .offers.has-third tr {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(7.5rem, 1fr));
+    column-gap: var(--space-3);
     padding: var(--space-3) var(--space-6);
     border-bottom: var(--border-1) solid var(--color-rule);
   }
@@ -91,6 +97,7 @@
   }
 
   .offers.has-third tr > :is(th, td):is(*, :first-child, :last-child) {
+    min-width: 0;
     padding: 0;
     border: 0;
   }
@@ -103,6 +110,17 @@
   .offers.has-third tfoot tr {
     border-top: var(--border-2) solid var(--color-rule-strong);
     border-bottom: 0;
+  }
+}
+
+@media (max-width: 479px) {
+  .offers.has-third tr {
+    column-gap: var(--space-2);
+  }
+
+  #breakEvenBlock {
+    flex-direction: column;
+    gap: var(--space-2);
   }
 }
 
@@ -125,6 +143,7 @@
   display: grid;
   gap: var(--space-2);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .ranking-list li {
@@ -132,6 +151,8 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ranking-list__diff {
@@ -141,4 +162,6 @@
 .break-even-list {
   display: grid;
   gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

@@ -114,10 +114,16 @@
   white-space: nowrap;
 }
 
-/* Os nomes das dívidas quitadas podem quebrar linha. */
+.timeline .ref-table th:last-child,
+.timeline .ref-table td:last-child {
+  text-align: left;
+}
+
 .timeline .ref-table td:last-child {
   min-width: 6rem;
+  max-width: 16rem;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .timeline .ref-table tbody th {

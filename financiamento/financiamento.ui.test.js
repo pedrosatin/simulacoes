@@ -276,4 +276,27 @@ describe('Financiamento UI', () => {
     expect(byId('amortizationSection').hidden).toBe(true)
     expect(byId('loanEmpty').hidden).toBe(false)
   })
+
+  it('mantém o comparativo em contêiner rolável com 420 meses e valores altos', () => {
+    const wrapper = byId('loanResults').querySelector(
+      '.ledger-scroll > table.ledger.comparison',
+    )
+    expect(wrapper).not.toBeNull()
+
+    fill({
+      assetValue: '1500000000',
+      downPayment: '150000000',
+      rate: '12,50',
+      ratePeriod: 'ano',
+      term: '420',
+      insurance: '285000',
+      adminFee: '45000',
+      trRate: '0,15',
+    })
+    submit()
+
+    expect(byId('loanResults').hidden).toBe(false)
+    expect(rows('monthlyBody')).toHaveLength(420)
+    expect(text('priceTotal')).toMatch(/^R\$ /)
+  })
 })
