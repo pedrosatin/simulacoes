@@ -533,6 +533,7 @@ if (typeof document !== 'undefined') {
     let cdiEditado = false
     let focus = null
     let focusPendente = true
+    let focusVisivel = false
     let exibido = null
 
     const setText = (id, text) => {
@@ -587,15 +588,22 @@ if (typeof document !== 'undefined') {
     const showError = (error) => renderFormError(errorBox, FIELDS, error)
     const hideResults = () => {
       exibido = null
+      focusVisivel = false
       resultCard.hidden = true
       resultEmpty.hidden = false
     }
 
     function exibirFocus() {
       const { dados, dataCompra } = exibido
-      if (!focus && focusPendente) {
+      if (!focus && (focusPendente || focusVisivel)) {
+        focusVisivel = true
         byId('focusNote').hidden = false
-        setText('focusText', 'Consultando o Boletim Focus no Banco Central…')
+        setText(
+          'focusText',
+          focusPendente
+            ? 'Consultando o Boletim Focus no Banco Central…'
+            : 'Boletim Focus indisponível no momento.',
+        )
         return
       }
       byId('focusNote').hidden = !focus

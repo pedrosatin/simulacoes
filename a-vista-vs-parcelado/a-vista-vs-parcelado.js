@@ -655,6 +655,7 @@ function mesesDoParcelamento({ installments }) {
 const SimulationController = {
   focus: null,
   focusPendente: false,
+  focusVisivel: false,
   enviado: null,
 
   // Inicializar aplicação
@@ -662,6 +663,7 @@ const SimulationController = {
     this.setupFormValidation()
     this.bindEvents()
     this.focusPendente = true
+    this.focusVisivel = false
     buscarFocus().then((focus) => {
       this.focus = focus
       this.focusPendente = false
@@ -845,6 +847,7 @@ const SimulationController = {
 
   hideResults() {
     this.enviado = null
+    this.focusVisivel = false
     elements.results.style.display = 'none'
     if (elements.resultsEmpty) elements.resultsEmpty.hidden = false
   },
@@ -951,22 +954,26 @@ const SimulationController = {
     })
   },
 
+  displayFocusPlaceholder() {
+    this.focusVisivel = true
+    elements.focusRow.hidden = false
+    elements.focusNote.hidden = false
+    const marcador = this.focusPendente ? '…' : '—'
+    for (const el of [elements.cashFocusCost, elements.installmentFocusCost]) {
+      if (!el) continue
+      el.hidden = false
+      el.textContent = marcador
+      el.classList.remove('is-loser')
+    }
+    elements.focusText.textContent = this.focusPendente
+      ? 'Consultando o Boletim Focus no Banco Central…'
+      : 'Boletim Focus indisponível no momento.'
+  },
+
   displayFocus(comFocus) {
     if (!elements.focusRow) return
-    if (!comFocus && this.focusPendente) {
-      elements.focusRow.hidden = false
-      elements.focusNote.hidden = false
-      for (const el of [
-        elements.cashFocusCost,
-        elements.installmentFocusCost,
-      ]) {
-        if (!el) continue
-        el.hidden = false
-        el.textContent = '…'
-        el.classList.remove('is-loser')
-      }
-      elements.focusText.textContent =
-        'Consultando o Boletim Focus no Banco Central…'
+    if (!comFocus && (this.focusPendente || this.focusVisivel)) {
+      this.displayFocusPlaceholder()
       return
     }
     elements.focusRow.hidden = !comFocus

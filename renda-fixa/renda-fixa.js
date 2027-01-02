@@ -626,6 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let campoComErro = null
   let focus = null
   let focusPendente = true
+  let focusVisivel = false
   let enviado = null
 
   /** Mostra `erro` ({ campo, mensagem }) e marca o campo; null limpa. */
@@ -668,7 +669,8 @@ document.addEventListener('DOMContentLoaded', () => {
     )
 
     // Resumo: produtos por líquido, do maior para o menor
-    const mostrarFocus = Boolean(comFocus || focusPendente)
+    if (focusPendente) focusVisivel = true
+    const mostrarFocus = Boolean(comFocus || focusPendente || focusVisivel)
     const ordenados = produtos.toSorted((a, b) => {
       if (a.disponivel !== b.disponivel) return a.disponivel ? -1 : 1
       return b.liquido - a.liquido
@@ -693,11 +695,12 @@ document.addEventListener('DOMContentLoaded', () => {
         tr.append(th, taxa, liquido)
         if (mostrarFocus) {
           const peloFocus = document.createElement('td')
+          const marcador = focusPendente ? '…' : '—'
           peloFocus.textContent = comFocus
             ? formatCurrency(
                 comFocus.produtos.find((outro) => outro.id === p.id).liquido,
               )
-            : '…'
+            : marcador
           tr.append(peloFocus)
         }
         return tr
@@ -748,6 +751,8 @@ document.addEventListener('DOMContentLoaded', () => {
       )
     } else if (focusPendente) {
       setText('rfFocusTexto', 'Consultando o Boletim Focus no Banco Central…')
+    } else if (focusVisivel) {
+      setText('rfFocusTexto', 'Boletim Focus indisponível no momento.')
     }
 
     setText('rfEquivalencia', textoEquivalencia(resultado, dados.cdbPct))
@@ -793,6 +798,7 @@ document.addEventListener('DOMContentLoaded', () => {
   form.addEventListener('reset', () => {
     mostrarErro(null)
     enviado = null
+    focusVisivel = false
     resultsSection.style.display = 'none'
     byId('rfDetalheSection').hidden = true
     if (emptyState) emptyState.hidden = false

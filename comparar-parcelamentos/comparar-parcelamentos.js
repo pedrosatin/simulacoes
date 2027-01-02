@@ -329,6 +329,7 @@ if (typeof document !== 'undefined') {
       cdiRate: CDI_REFERENCIA_PARCELAMENTOS,
       focus: null,
       focusPendente: true,
+      focusVisivel: false,
       enviado: null,
       execucao: 0,
     }
@@ -344,6 +345,7 @@ if (typeof document !== 'undefined') {
     const hideResults = () => {
       state.execucao++
       state.enviado = null
+      state.focusVisivel = false
       resultCard.hidden = true
       resultEmpty.hidden = false
     }
@@ -470,16 +472,22 @@ if (typeof document !== 'undefined') {
     function exibirFocus(entrada) {
       const focusRow = byId('focusRow')
       const focusNote = byId('focusNote')
-      if (!state.focus && state.focusPendente) {
+      if (!state.focus && (state.focusPendente || state.focusVisivel)) {
+        state.focusVisivel = true
         SLOTS.forEach((slot, index) => {
           const cell = byId(`focusCost${slot.key}`)
           const oferta = entrada.ofertas[index]
           cell.hidden = !oferta
           if (!oferta) return
-          cell.textContent = '…'
+          cell.textContent = state.focusPendente ? '…' : '—'
           cell.classList.remove('is-loser')
         })
-        setText('focusText', 'Consultando o Boletim Focus no Banco Central…')
+        setText(
+          'focusText',
+          state.focusPendente
+            ? 'Consultando o Boletim Focus no Banco Central…'
+            : 'Boletim Focus indisponível no momento.',
+        )
         focusRow.hidden = false
         focusNote.hidden = false
         return
