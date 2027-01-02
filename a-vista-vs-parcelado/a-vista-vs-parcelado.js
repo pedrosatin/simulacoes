@@ -654,15 +654,20 @@ function mesesDoParcelamento({ installments }) {
 // Controlador principal da simulação
 const SimulationController = {
   focus: null,
+  focusPendente: false,
+  focusVisivel: false,
   enviado: null,
 
   // Inicializar aplicação
   async init() {
     this.setupFormValidation()
     this.bindEvents()
+    this.focusPendente = true
+    this.focusVisivel = false
     buscarFocus().then((focus) => {
       this.focus = focus
-      if (focus && this.enviado) {
+      this.focusPendente = false
+      if (this.enviado) {
         this.displayFocus(this.cenarioDoFocus(this.enviado))
       }
     })
@@ -842,6 +847,7 @@ const SimulationController = {
 
   hideResults() {
     this.enviado = null
+    this.focusVisivel = false
     elements.results.style.display = 'none'
     if (elements.resultsEmpty) elements.resultsEmpty.hidden = false
   },
@@ -948,8 +954,28 @@ const SimulationController = {
     })
   },
 
+  displayFocusPlaceholder() {
+    this.focusVisivel = true
+    elements.focusRow.hidden = false
+    elements.focusNote.hidden = false
+    const marcador = this.focusPendente ? '…' : '—'
+    for (const el of [elements.cashFocusCost, elements.installmentFocusCost]) {
+      if (!el) continue
+      el.hidden = false
+      el.textContent = marcador
+      el.classList.remove('is-loser')
+    }
+    elements.focusText.textContent = this.focusPendente
+      ? 'Consultando o Boletim Focus no Banco Central…'
+      : 'Boletim Focus indisponível no momento.'
+  },
+
   displayFocus(comFocus) {
     if (!elements.focusRow) return
+    if (!comFocus && (this.focusPendente || this.focusVisivel)) {
+      this.displayFocusPlaceholder()
+      return
+    }
     elements.focusRow.hidden = !comFocus
     elements.focusNote.hidden = !comFocus
     if (!comFocus) return

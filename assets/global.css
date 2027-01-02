@@ -32,6 +32,7 @@ html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scrollbar-gutter: stable;
 }
 
 /* Controles respondem ao toque sem o atraso do duplo toque, e o
@@ -466,6 +467,7 @@ a {
 .meta {
   margin-top: var(--space-4);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--color-text-muted);
 }
 
@@ -1387,6 +1389,10 @@ form.loading {
   border-width: var(--border-1) 0 0;
   border-radius: 0;
   padding-inline: var(--space-6);
+}
+
+.note--focus {
+  min-block-size: calc(4lh + 2 * var(--space-4));
 }
 
 @media (max-width: 400px) {

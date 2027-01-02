@@ -111,6 +111,11 @@
     </script>
 
     <meta name="color-scheme" content="light dark" />
+    <script>
+      if ('LanguageModel' in window) {
+        document.documentElement.dataset.phraseAi = ''
+      }
+    </script>
     <link rel="stylesheet" href="../assets/tokens.css" />
     <link rel="stylesheet" href="../assets/global.css" />
     <link rel="stylesheet" href="salario-liquido.css" />
@@ -237,26 +242,28 @@
                 >Opcional. A frase preenche os campos abaixo e calcula. Nada
                 sai do seu aparelho.</span
               >
-              <div id="phraseAi" class="phrase__ai" hidden>
-                <span
-                  id="phraseAiStatus"
-                  class="field__hint"
-                  aria-live="polite"
-                ></span>
-                <button
-                  type="button"
-                  id="phraseAiAction"
-                  class="phrase__link"
-                  hidden
-                ></button>
-                <progress
-                  id="phraseAiProgress"
-                  class="phrase__progress"
-                  max="100"
-                  value="0"
-                  aria-label="Download do modelo"
-                  hidden
-                ></progress>
+              <div class="phrase__ai-slot">
+                <div id="phraseAi" class="phrase__ai" hidden>
+                  <span
+                    id="phraseAiStatus"
+                    class="field__hint"
+                    aria-live="polite"
+                  ></span>
+                  <button
+                    type="button"
+                    id="phraseAiAction"
+                    class="phrase__link"
+                    hidden
+                  ></button>
+                  <progress
+                    id="phraseAiProgress"
+                    class="phrase__progress"
+                    max="100"
+                    value="0"
+                    aria-label="Download do modelo"
+                    hidden
+                  ></progress>
+                </div>
               </div>
               <p
                 id="phraseFeedback"

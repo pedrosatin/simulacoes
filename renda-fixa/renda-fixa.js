@@ -625,6 +625,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let campoComErro = null
   let focus = null
+  let focusPendente = true
+  let focusVisivel = false
   let enviado = null
 
   /** Mostra `erro` ({ campo, mensagem }) e marca o campo; null limpa. */
@@ -667,6 +669,8 @@ document.addEventListener('DOMContentLoaded', () => {
     )
 
     // Resumo: produtos por líquido, do maior para o menor
+    if (focusPendente) focusVisivel = true
+    const mostrarFocus = Boolean(comFocus || focusPendente || focusVisivel)
     const ordenados = produtos.toSorted((a, b) => {
       if (a.disponivel !== b.disponivel) return a.disponivel ? -1 : 1
       return b.liquido - a.liquido
@@ -689,11 +693,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const liquido = document.createElement('td')
         liquido.textContent = formatCurrency(p.liquido)
         tr.append(th, taxa, liquido)
-        if (comFocus) {
+        if (mostrarFocus) {
           const peloFocus = document.createElement('td')
-          peloFocus.textContent = formatCurrency(
-            comFocus.produtos.find((outro) => outro.id === p.id).liquido,
-          )
+          const marcador = focusPendente ? '…' : '—'
+          peloFocus.textContent = comFocus
+            ? formatCurrency(
+                comFocus.produtos.find((outro) => outro.id === p.id).liquido,
+              )
+            : marcador
           tr.append(peloFocus)
         }
         return tr
@@ -730,16 +737,22 @@ document.addEventListener('DOMContentLoaded', () => {
     )
     byId('rfDetalheSection').hidden = false
 
-    byId('rfFocusColuna').hidden = !comFocus
-    setText('rfPrazoColuna', comFocus ? 'Taxa de hoje' : 'No prazo')
-    byId('rfResumo').closest('table').classList.toggle('has-focus', !!comFocus)
-    byId('rfFocus').hidden = !comFocus
+    byId('rfFocusColuna').hidden = !mostrarFocus
+    setText('rfPrazoColuna', mostrarFocus ? 'Taxa de hoje' : 'No prazo')
+    byId('rfResumo')
+      .closest('table')
+      .classList.toggle('has-focus', mostrarFocus)
+    byId('rfFocus').hidden = !mostrarFocus
     if (comFocus) {
       const { melhor: lider } = comFocus
       setText(
         'rfFocusTexto',
         `Se a Selic e o IPCA seguirem a expectativa do mercado (Boletim Focus de ${focus.data}), o maior rendimento é ${lider.nome}: ${formatCurrency(lider.liquido)}. O prefixado não muda. Depois de ${focus.ultimoAnoSelic} (Selic) e de ${focus.ultimoAnoIpca} (IPCA), vale a última expectativa.`,
       )
+    } else if (focusPendente) {
+      setText('rfFocusTexto', 'Consultando o Boletim Focus no Banco Central…')
+    } else if (focusVisivel) {
+      setText('rfFocusTexto', 'Boletim Focus indisponível no momento.')
     }
 
     setText('rfEquivalencia', textoEquivalencia(resultado, dados.cdbPct))
@@ -785,6 +798,7 @@ document.addEventListener('DOMContentLoaded', () => {
   form.addEventListener('reset', () => {
     mostrarErro(null)
     enviado = null
+    focusVisivel = false
     resultsSection.style.display = 'none'
     byId('rfDetalheSection').hidden = true
     if (emptyState) emptyState.hidden = false
@@ -814,7 +828,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   buscarFocus().then((resposta) => {
     focus = resposta
-    if (focus && enviado) mostrarEnviado()
+    focusPendente = false
+    if (enviado) mostrarEnviado()
   })
 
   buscarTaxas().then((resposta) => {

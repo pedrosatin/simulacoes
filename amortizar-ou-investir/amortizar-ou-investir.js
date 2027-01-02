@@ -393,6 +393,8 @@ if (typeof document !== 'undefined') {
     ]
     let cdiEditado = false
     let focus = null
+    let focusPendente = true
+    let focusVisivel = false
     let exibido = null
     const setText = (id, text) => {
       byId(id).textContent = text
@@ -447,12 +449,29 @@ if (typeof document !== 'undefined') {
     const showError = (error) => renderFormError(errorBox, FIELDS, error)
     const hideResults = () => {
       exibido = null
+      focusVisivel = false
       result.hidden = true
       empty.hidden = false
     }
 
     function exibirFocus() {
       const { r, dados, dataBase } = exibido
+      if (!focus && (focusPendente || focusVisivel)) {
+        focusVisivel = true
+        byId('focusRow').hidden = false
+        byId('focusNote').hidden = false
+        for (const caminho of CAMINHOS) {
+          setText(`${caminho}Focus`, focusPendente ? '…' : '—')
+          byId(`${caminho}Focus`).classList.remove('is-best')
+        }
+        setText(
+          'focusText',
+          focusPendente
+            ? 'Consultando o Boletim Focus no Banco Central…'
+            : 'Boletim Focus indisponível no momento.',
+        )
+        return
+      }
       byId('focusRow').hidden = !focus
       byId('focusNote').hidden = !focus
       if (!focus) return
@@ -476,6 +495,7 @@ if (typeof document !== 'undefined') {
 
     buscarFocus().then((resposta) => {
       focus = resposta
+      focusPendente = false
       if (exibido) exibirFocus()
     })
 

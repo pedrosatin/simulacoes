@@ -30,3 +30,13 @@
 .ci-retry {
   margin-top: var(--space-3);
 }
+
+@media (max-width: 520px) {
+  #ciMeta {
+    min-block-size: 2lh;
+  }
+}
+
+#ciFimHint {
+  min-block-size: 1lh;
+}

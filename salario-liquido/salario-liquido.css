@@ -68,6 +68,18 @@
   margin-top: var(--space-2);
 }
 /* IA do navegador: status e oferta discretos, abaixo da dica. */
+html[data-phrase-ai] .phrase__ai-slot {
+  display: flow-root;
+  font-size: var(--text-sm);
+  min-block-size: calc(1lh + var(--space-2));
+}
+
+@media (max-width: 479px) {
+  html[data-phrase-ai] .phrase__ai-slot {
+    min-block-size: calc(2lh + var(--space-2));
+  }
+}
+
 .phrase__ai {
   display: flex;
   flex-wrap: wrap;

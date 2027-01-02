@@ -116,12 +116,28 @@ describe('tabelas de referência', () => {
 
 describe('CLT ou PJ UI', () => {
   beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 4, 10, 30),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'queueMicrotask',
+        'nextTick',
+      ],
+    })
     document.body.innerHTML = MARKUP
     jest.isolateModules(() => {
       window.initSteppers = require('../js/ui.js').initSteppers
       require('./clt-ou-pj.js')
     })
     document.dispatchEvent(new Event('DOMContentLoaded'))
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   it('carrega o JS compartilhado na ordem certa', () => {

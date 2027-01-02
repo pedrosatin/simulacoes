@@ -266,4 +266,28 @@ describe('Renda fixa UI com o Boletim Focus', () => {
       document.querySelectorAll('#rfResumo tr:first-child td'),
     ).toHaveLength(2)
   })
+
+  it('mantém a geometria do Focus se a consulta falhar depois do cálculo', async () => {
+    let falhar
+    const espera = new Promise((_, reject) => (falhar = reject))
+    await abrirPagina(fetchCom(() => espera))
+    preencher({ prazo: '24' })
+    submeter()
+
+    expect(document.getElementById('rfFocusColuna').hidden).toBe(false)
+    expect(document.getElementById('rfFocus').hidden).toBe(false)
+    expect(text('rfFocusTexto')).toContain('Consultando o Boletim Focus')
+
+    falhar(new Error('timeout'))
+    await flush()
+    await flush()
+    await flush()
+
+    expect(document.getElementById('rfFocusColuna').hidden).toBe(false)
+    expect(document.getElementById('rfFocus').hidden).toBe(false)
+    expect(text('rfFocusTexto')).toBe('Boletim Focus indisponível no momento.')
+    const celulas = document.querySelectorAll('#rfResumo tr:first-child td')
+    expect(celulas).toHaveLength(3)
+    expect(celulas[2].textContent).toBe('—')
+  })
 })
