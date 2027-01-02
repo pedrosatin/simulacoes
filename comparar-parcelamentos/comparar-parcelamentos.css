@@ -86,7 +86,7 @@
 @container (max-width: 560px) {
   .offers.has-third tr {
     display: grid;
-    grid-template-columns: repeat(3, minmax(7.5rem, 1fr));
+    grid-template-columns: repeat(3, minmax(9rem, 1fr));
     column-gap: var(--space-3);
     padding: var(--space-3) var(--space-6);
     border-bottom: var(--border-1) solid var(--color-rule);
