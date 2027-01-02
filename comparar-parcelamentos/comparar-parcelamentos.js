@@ -328,6 +328,7 @@ if (typeof document !== 'undefined') {
       hasThird: false,
       cdiRate: CDI_REFERENCIA_PARCELAMENTOS,
       focus: null,
+      focusPendente: true,
       enviado: null,
       execucao: 0,
     }
@@ -423,7 +424,8 @@ if (typeof document !== 'undefined') {
 
     buscarFocus().then((focus) => {
       state.focus = focus
-      if (focus && state.enviado) exibirFocus(state.enviado)
+      state.focusPendente = false
+      if (state.enviado) exibirFocus(state.enviado)
     })
 
     function lerFormulario() {
@@ -468,6 +470,20 @@ if (typeof document !== 'undefined') {
     function exibirFocus(entrada) {
       const focusRow = byId('focusRow')
       const focusNote = byId('focusNote')
+      if (!state.focus && state.focusPendente) {
+        SLOTS.forEach((slot, index) => {
+          const cell = byId(`focusCost${slot.key}`)
+          const oferta = entrada.ofertas[index]
+          cell.hidden = !oferta
+          if (!oferta) return
+          cell.textContent = '…'
+          cell.classList.remove('is-loser')
+        })
+        setText('focusText', 'Consultando o Boletim Focus no Banco Central…')
+        focusRow.hidden = false
+        focusNote.hidden = false
+        return
+      }
       if (!state.focus) {
         focusRow.hidden = true
         focusNote.hidden = true

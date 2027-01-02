@@ -393,6 +393,7 @@ if (typeof document !== 'undefined') {
     ]
     let cdiEditado = false
     let focus = null
+    let focusPendente = true
     let exibido = null
     const setText = (id, text) => {
       byId(id).textContent = text
@@ -453,6 +454,16 @@ if (typeof document !== 'undefined') {
 
     function exibirFocus() {
       const { r, dados, dataBase } = exibido
+      if (!focus && focusPendente) {
+        byId('focusRow').hidden = false
+        byId('focusNote').hidden = false
+        for (const caminho of CAMINHOS) {
+          setText(`${caminho}Focus`, '…')
+          byId(`${caminho}Focus`).classList.remove('is-best')
+        }
+        setText('focusText', 'Consultando o Boletim Focus no Banco Central…')
+        return
+      }
       byId('focusRow').hidden = !focus
       byId('focusNote').hidden = !focus
       if (!focus) return
@@ -476,6 +487,7 @@ if (typeof document !== 'undefined') {
 
     buscarFocus().then((resposta) => {
       focus = resposta
+      focusPendente = false
       if (exibido) exibirFocus()
     })
 

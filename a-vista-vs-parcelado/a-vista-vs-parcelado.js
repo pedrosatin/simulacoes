@@ -654,15 +654,18 @@ function mesesDoParcelamento({ installments }) {
 // Controlador principal da simulação
 const SimulationController = {
   focus: null,
+  focusPendente: false,
   enviado: null,
 
   // Inicializar aplicação
   async init() {
     this.setupFormValidation()
     this.bindEvents()
+    this.focusPendente = true
     buscarFocus().then((focus) => {
       this.focus = focus
-      if (focus && this.enviado) {
+      this.focusPendente = false
+      if (this.enviado) {
         this.displayFocus(this.cenarioDoFocus(this.enviado))
       }
     })
@@ -950,6 +953,22 @@ const SimulationController = {
 
   displayFocus(comFocus) {
     if (!elements.focusRow) return
+    if (!comFocus && this.focusPendente) {
+      elements.focusRow.hidden = false
+      elements.focusNote.hidden = false
+      for (const el of [
+        elements.cashFocusCost,
+        elements.installmentFocusCost,
+      ]) {
+        if (!el) continue
+        el.hidden = false
+        el.textContent = '…'
+        el.classList.remove('is-loser')
+      }
+      elements.focusText.textContent =
+        'Consultando o Boletim Focus no Banco Central…'
+      return
+    }
     elements.focusRow.hidden = !comFocus
     elements.focusNote.hidden = !comFocus
     if (!comFocus) return

@@ -532,6 +532,7 @@ if (typeof document !== 'undefined') {
     ]
     let cdiEditado = false
     let focus = null
+    let focusPendente = true
     let exibido = null
 
     const setText = (id, text) => {
@@ -592,6 +593,11 @@ if (typeof document !== 'undefined') {
 
     function exibirFocus() {
       const { dados, dataCompra } = exibido
+      if (!focus && focusPendente) {
+        byId('focusNote').hidden = false
+        setText('focusText', 'Consultando o Boletim Focus no Banco Central…')
+        return
+      }
       byId('focusNote').hidden = !focus
       if (!focus) return
       const { cdi } = cenarioFocus(focus, dataCompra, dados.prazo)
@@ -608,6 +614,7 @@ if (typeof document !== 'undefined') {
 
     buscarFocus().then((resposta) => {
       focus = resposta
+      focusPendente = false
       if (exibido) exibirFocus()
     })
 
