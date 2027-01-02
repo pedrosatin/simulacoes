@@ -333,4 +333,29 @@ describe('Comparar parcelamentos UI com o Boletim Focus', () => {
     expect(text('focusCostA')).toMatch(/^R\$/)
     expect(text('focusCostB')).toMatch(/^R\$/)
   })
+
+  it('envolve o comparativo em contêiner rolável para 3 ofertas com nomes longos', async () => {
+    const wrapper = byId('offersTable').closest('.ledger-scroll')
+    expect(wrapper).not.toBeNull()
+    expect(wrapper.getAttribute('tabindex')).toBe('0')
+
+    byId('addOfferBtn').click()
+    fill({
+      offerAName: 'MegaEletroDistribuidoraInternacionalSA-A',
+      offerAPrice: '125000000',
+      offerAInstallments: '60',
+      offerBName: 'HiperMercadoFinanceiroNacionalLtda-B2026',
+      offerBPrice: '118050000',
+      offerBInstallments: '48',
+      offerCName: 'DistribuidoraComercialSulAmericana-OferC',
+      offerCPrice: '99875000',
+      offerCInstallments: '24',
+    })
+    submit()
+    await flush()
+
+    expect(byId('offersTable').classList.contains('has-third')).toBe(true)
+    expect(text('headA')).toContain('MegaEletroDistribuidoraInternacionalSA-A')
+    expect(text('headC')).toContain('DistribuidoraComercialSulAmericana-OferC')
+  })
 })

@@ -603,7 +603,7 @@ a {
 
 @media (min-width: 560px) {
   .field-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1089,8 +1089,18 @@ form.loading {
 }
 
 .result > .ledger,
+.result > .ledger-scroll,
 .result > .result__body {
   border-top: var(--border-1) solid var(--color-rule);
+}
+
+.ledger-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.ledger-scroll:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus);
 }
 
 .result__label {
@@ -1098,6 +1108,7 @@ form.loading {
   font-weight: var(--weight-medium);
   letter-spacing: 0;
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .result__figure {
@@ -1112,6 +1123,7 @@ form.loading {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .result__context strong {
@@ -1128,6 +1140,7 @@ form.loading {
   padding-top: var(--space-4);
   font-size: var(--text-sm);
   border-top: var(--border-1) solid var(--color-rule);
+  overflow-wrap: anywhere;
 }
 
 .result__verdict:empty {
@@ -1363,6 +1376,13 @@ form.loading {
   background: var(--color-surface-sunken);
   border: var(--border-1) solid var(--color-rule);
   border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.note > :not(.note__tag) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .note:empty {
@@ -1416,7 +1436,7 @@ form.loading {
 
 @media (min-width: 760px) {
   .ref__grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ref__grid > .ref__wide {

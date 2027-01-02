@@ -184,4 +184,32 @@ describe('Quitar dívidas UI', () => {
     expect(input(0, 'balance').value).toBe('')
     expect(byId('debtResults').style.display).toBe('none')
   })
+
+  it('mantém o comparativo em contêiner rolável com nomes longos e valores altos', () => {
+    const table = byId('debtResults').querySelector(
+      '.ledger-scroll > table.ledger.comparison',
+    )
+    expect(table).not.toBeNull()
+
+    fillDebt(0, [
+      'Refinanciamento-Consignado-INSS-BancoInt',
+      '1250000000',
+      '1,85',
+      '35000000',
+    ])
+    fillDebt(1, [
+      'FinanciamentoVeicularComGarantiaFiduciar',
+      '89000000',
+      '2,40',
+      '6500000',
+    ])
+    type(byId('budget'), '150000000')
+    submit()
+
+    expect(byId('debtResults').style.display).toBe('block')
+    expect(text('avalancheTotal')).toMatch(/^R\$ /)
+    expect(text('timelineBody')).toContain(
+      'FinanciamentoVeicularComGarantiaFiduciar',
+    )
+  })
 })

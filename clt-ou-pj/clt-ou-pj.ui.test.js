@@ -308,4 +308,20 @@ describe('CLT ou PJ UI', () => {
     expect(byId('cpMeiTable').hidden).toBe(false)
     expect(text('cpMeiLiquido')).toBe('R$ 55.967,40')
   })
+
+  it('mantém o comparativo em contêiner rolável no limite do Simples Nacional', () => {
+    const table = byId('cpResults').querySelector(
+      '.ledger-scroll > table.ledger.comparison',
+    )
+    expect(table).not.toBeNull()
+
+    fill({
+      cltSalario: '8500000',
+      pjFaturamento: '480000000',
+    })
+    submit()
+
+    expect(byId('cpResults').style.display).toBe('block')
+    expect(text('cpPjTotal')).toMatch(/^R\$ /)
+  })
 })
